@@ -125,6 +125,11 @@ public final class PlayerOptionsStorage {
                 "flight_mode",
                 state.flightMode().get().serializedName()
         )));
+        state.setElytraCameraRoll(bool(
+                player,
+                "elytra_camera_roll",
+                state.elytraCameraRoll().get()
+        ));
         state.setConstructionMode(LegacyBehaviorMode.byName(string(
                 player,
                 "construction_mode",
@@ -203,6 +208,7 @@ public final class PlayerOptionsStorage {
         player.addProperty("main_hand", state.mainHand().get().name());
         player.addProperty("crafting_mode", state.craftingMode().get().serializedName());
         player.addProperty("flight_mode", state.flightMode().get().serializedName());
+        player.addProperty("elytra_camera_roll", state.elytraCameraRoll().get());
         player.addProperty("construction_mode", state.constructionMode().get().serializedName());
         player.addProperty("controller_cursor_sensitivity", state.controllerCursorSensitivity().get());
         player.addProperty("controller_camera_sensitivity", state.controllerCameraSensitivity().get());

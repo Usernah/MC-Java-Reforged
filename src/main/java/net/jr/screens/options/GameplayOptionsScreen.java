@@ -20,6 +20,7 @@ public final class GameplayOptionsScreen extends OptionsSubScreen {
         this.list.addSmall(
                 state.craftingMode(),
                 state.flightMode(),
+                state.elytraCameraRoll(),
                 state.constructionMode(),
                 state.autoJump(),
                 state.mainHand(),

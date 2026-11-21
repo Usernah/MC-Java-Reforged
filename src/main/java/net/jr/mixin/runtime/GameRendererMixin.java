@@ -5,6 +5,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.jr.api.client.local.Client;
 import net.jr.client.runtime.render.pass.*;
 import net.jr.client.runtime.render.tick.CameraTicker;
+import net.jr.client.runtime.render.tick.ElytraCameraRollTicker;
 import net.jr.client.runtime.viewport.ViewportProjection;
 import net.jr.client.runtime.render.tick.HandRendererTicker;
 import net.jr.client.runtime.render.target.ViewportRenderTargets;
@@ -126,6 +127,7 @@ public abstract class GameRendererMixin {
     @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;tick()V"))
     private void javaReforged$tickCamerasByClient(Camera ignoredVanillaCamera) {
         CameraTicker.tickConnectedClients();
+        ElytraCameraRollTicker.tickConnectedClients();
     }
 
     @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;tick()V"))

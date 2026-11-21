@@ -55,6 +55,7 @@ public final class OptionsState {
     private final OptionInstance<HumanoidArm> mainHand;
     private final OptionInstance<CraftingMode> craftingMode;
     private final OptionInstance<LegacyBehaviorMode> flightMode;
+    private final OptionInstance<Boolean> elytraCameraRoll;
     private final OptionInstance<LegacyBehaviorMode> constructionMode;
     private final OptionInstance<Double> controllerCursorSensitivity;
     private final OptionInstance<Double> controllerCameraSensitivity;
@@ -347,6 +348,24 @@ public final class OptionsState {
                 value -> this.save()
         );
         this.flightMode = this.legacyBehaviorMode("options.java_reforged.flight_mode");
+        this.elytraCameraRoll = new OptionInstance<>(
+                "options.java_reforged.elytra_camera_roll",
+                OptionInstance.noTooltip(),
+                (caption, value) -> Component.translatable(value
+                        ? "options.java_reforged.elytra_camera_roll.enabled"
+                        : "options.java_reforged.elytra_camera_roll.disabled"),
+                OptionInstance.BOOLEAN_VALUES,
+                true,
+                value -> {
+                    if (!value) {
+                        var client = ClientRuntime.INSTANCE.clients().clientOrNull(this.slotId);
+                        if (client != null) {
+                            client.render().elytraCameraRoll().clear();
+                        }
+                    }
+                    this.save();
+                }
+        );
         this.constructionMode = this.legacyBehaviorMode("options.java_reforged.construction_mode");
         this.controllerCursorSensitivity = this.controllerSensitivity(
                 "controls.java_reforged.cursor_sensitivity",
@@ -505,6 +524,8 @@ public final class OptionsState {
 
     public OptionInstance<LegacyBehaviorMode> flightMode() { return this.flightMode; }
 
+    public OptionInstance<Boolean> elytraCameraRoll() { return this.elytraCameraRoll; }
+
     public OptionInstance<LegacyBehaviorMode> constructionMode() { return this.constructionMode; }
 
     public OptionInstance<Double> controllerCursorSensitivity() {
@@ -638,6 +659,8 @@ public final class OptionsState {
     public void setCraftingMode(CraftingMode value) { this.craftingMode.set(value); }
 
     public void setFlightMode(LegacyBehaviorMode value) { this.flightMode.set(value); }
+
+    public void setElytraCameraRoll(boolean value) { this.elytraCameraRoll.set(value); }
 
     public void setConstructionMode(LegacyBehaviorMode value) { this.constructionMode.set(value); }
 

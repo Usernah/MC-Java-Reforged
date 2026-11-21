@@ -18,6 +18,7 @@ public final class ClientRenderState {
     private final HandState hands = new HandState();
     private final HudState hud = new HudState();
     private final FovState fovState = new FovState();
+    private final ElytraCameraRollState elytraCameraRoll = new ElytraCameraRollState();
     private final TerrainState terrain = new TerrainState();
     private final MinimapState minimap = new MinimapState();
     private final ParticleState particles = new ParticleState();
@@ -128,6 +129,10 @@ public final class ClientRenderState {
         return this.fovState;
     }
 
+    public ElytraCameraRollState elytraCameraRoll() {
+        return this.elytraCameraRoll;
+    }
+
     public TerrainState terrain() {
         return this.terrain;
     }
@@ -197,6 +202,7 @@ public final class ClientRenderState {
         this.aspectRatio = 1.0F;
         this.rainSoundTime = 0;
         this.fovState.clear();
+        this.elytraCameraRoll.clear();
         this.hands.clear();
         this.hud.clear();
         this.terrain.clear();
