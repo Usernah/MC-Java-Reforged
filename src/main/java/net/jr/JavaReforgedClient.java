@@ -8,6 +8,7 @@ import net.jr.client.render.pipeline.ModRenderPipelines;
 import net.jr.client.runtime.render.BuiltInGuiRenderObjects;
 import net.jr.client.ui.dsl.UiDocumentManager;
 import net.jr.client.ui.container.ContainerOriginClient;
+import net.jr.client.skin.SkinRegistryStore;
 import net.jr.network.ContainerOriginNetwork;
 import net.jr.api.client.render.font.FontRegister;
 import net.jr.api.client.render.glyph.GlyphProviders;
@@ -64,6 +65,7 @@ public class JavaReforgedClient {
         FontRegister.registerClientReloadListener(event);
         UiDocumentManager.registerClientReloadListener(event);
         GlyphProviders.registerClientReloadListener(event);
+        SkinRegistryStore.registerClientReloadListener(event);
     }
 
     @SubscribeEvent

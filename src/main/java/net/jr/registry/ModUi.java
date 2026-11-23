@@ -20,6 +20,7 @@ public final class ModUi implements IUiRegistryProvider, IUiDataRegistryProvider
     public static final UiScreenFile TRANSITION_SCREEN = REGISTRY.registerScreen("transition");
     public static final UiScreenFile PAUSE_SCN = REGISTRY.registerScreen("pause");
     public static final UiScreenFile OPTIONS_SCN = REGISTRY.registerScreen("options");
+    public static final UiScreenFile SKIN_SELECTION_SCN = REGISTRY.registerScreen("skin_selection");
     public static final UiContainerFile GENERIC_27 = REGISTRY.registerContainer("generic_27");
     public static final UiContainerFile GENERIC_54 = REGISTRY.registerContainer("generic_54");
     public static final UiContainerFile CRAFTING_2X2 = REGISTRY.registerContainer("crafting_2x2");
@@ -34,6 +35,7 @@ public final class ModUi implements IUiRegistryProvider, IUiDataRegistryProvider
     public static final UiDataFile CREATIVE_INVENTORY_DAT = DATA_REGISTRY.register("creative_inventory");
     public static final UiDataFile SURIVAL_INVENTORY_DAT = DATA_REGISTRY.register("survival_inventory");
     public static final UiDataFile PLAYER_MODEL_HUD_DAT = DATA_REGISTRY.register("player_model_hud");
+    public static final UiDataFile SKIN_SELECTION_DAT = DATA_REGISTRY.register("skin_selection");
 
 
     private ModUi() {

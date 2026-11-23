@@ -27,6 +27,8 @@ public final class UserManager {
 
     private final Map<UUID, UserProfile> localUsers = new LinkedHashMap<>();
     private final Map<Integer, UUID> activeUsers = new HashMap<>();
+    private final Map<Integer, UserProfile> activeProfiles = new HashMap<>();
+    private String minecraftSkinId = "";
     private boolean loaded;
     private Path file;
 
@@ -60,10 +62,12 @@ public final class UserManager {
             new UserIcon(DEFAULT_ICON),
             UserType.MINECRAFT,
             new UserOptions(),
+            this.minecraftSkinId,
             now,
             now
         );
         this.activeUsers.put(0, id);
+        this.activeProfiles.put(0, profile);
         return profile;
     }
 
@@ -86,6 +90,7 @@ public final class UserManager {
                 ),
                 UserType.LOCAL,
                 new UserOptions(),
+                "",
                 now,
                 now
             );
@@ -106,6 +111,7 @@ public final class UserManager {
             new UserIcon(DEFAULT_ICON),
             UserType.FALLBACK,
             new UserOptions(),
+            "",
             now,
             now
         );
@@ -123,13 +129,38 @@ public final class UserManager {
     public synchronized void bind(int slotId, UserProfile user) {
         ClientSlots.requireSlotId(slotId);
         this.activeUsers.put(slotId, user.id());
+        this.activeProfiles.put(slotId, user);
         this.markUsed(user);
     }
 
     public synchronized void unbind(int slotId) {
         if (slotId != 0) {
             this.activeUsers.remove(slotId);
+            this.activeProfiles.remove(slotId);
         }
+    }
+
+    public synchronized @Nullable UserProfile activeUser(int slotId) {
+        ClientSlots.requireSlotId(slotId);
+        this.ensureLoaded();
+        return this.activeProfiles.get(slotId);
+    }
+
+    public synchronized UserProfile selectSkin(UserProfile user, String skinId) {
+        this.ensureLoaded();
+        UserProfile updated = user.withSkinId(skinId);
+        if (user.type() == UserType.MINECRAFT) {
+            this.minecraftSkinId = skinId;
+        } else if (user.type() == UserType.LOCAL) {
+            this.localUsers.put(updated.id(), updated);
+        }
+        for (Map.Entry<Integer, UserProfile> entry : this.activeProfiles.entrySet()) {
+            if (entry.getValue().id().equals(updated.id())) {
+                entry.setValue(updated);
+            }
+        }
+        this.save();
+        return updated;
     }
 
     public synchronized @Nullable Integer activeSlot(UUID userId) {
@@ -158,6 +189,9 @@ public final class UserManager {
         Minecraft minecraft = Minecraft.getInstance();
         this.file = minecraft.gameDirectory.toPath().resolve(FILE_NAME);
         JsonObject root = JsonFileStore.read(this.file);
+        if (root != null && root.has("minecraft_skin")) {
+            this.minecraftSkinId = root.get("minecraft_skin").getAsString();
+        }
         if (root != null && root.get("users") instanceof JsonArray users) {
             for (JsonElement element : users) {
                 if (element instanceof JsonObject object) {
@@ -184,11 +218,13 @@ public final class UserManager {
             object.addProperty("icon", profile.icon().texture());
             object.addProperty("type", profile.type().name().toLowerCase(Locale.ROOT));
             object.add("options", new JsonObject());
+            object.addProperty("skin", profile.skinId());
             object.addProperty("created_at", profile.createdAt());
             object.addProperty("last_used_at", profile.lastUsedAt());
             users.add(object);
         }
         JsonObject root = new JsonObject();
+        root.addProperty("minecraft_skin", this.minecraftSkinId);
         root.add("users", users);
         JsonFileStore.write(this.file, root);
     }
@@ -206,12 +242,14 @@ public final class UserManager {
             long lastUsedAt = object.has("last_used_at")
                 ? object.get("last_used_at").getAsLong()
                 : createdAt;
+            String skinId = object.has("skin") ? object.get("skin").getAsString() : "";
             return new UserProfile(
                 id,
                 name,
                 new UserIcon(icon),
                 UserType.LOCAL,
                 new UserOptions(),
+                skinId,
                 createdAt,
                 lastUsedAt
             );

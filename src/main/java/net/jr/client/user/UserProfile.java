@@ -10,6 +10,7 @@ public record UserProfile(
     UserIcon icon,
     UserType type,
     UserOptions options,
+    String skinId,
     long createdAt,
     long lastUsedAt
 ) {
@@ -19,6 +20,7 @@ public record UserProfile(
         Objects.requireNonNull(icon, "icon");
         Objects.requireNonNull(type, "type");
         Objects.requireNonNull(options, "options");
+        Objects.requireNonNull(skinId, "skinId");
         if (displayName.isBlank()) {
             throw new IllegalArgumentException("User display name cannot be blank");
         }
@@ -35,8 +37,22 @@ public record UserProfile(
             this.icon,
             this.type,
             this.options,
+            this.skinId,
             this.createdAt,
             timestamp
+        );
+    }
+
+    public UserProfile withSkinId(String skinId) {
+        return new UserProfile(
+            this.id,
+            this.displayName,
+            this.icon,
+            this.type,
+            this.options,
+            skinId,
+            this.createdAt,
+            this.lastUsedAt
         );
     }
 }

@@ -6,6 +6,7 @@ import net.jr.api.client.ui.UiScreenFile;
 import net.jr.client.components.widgets.Button;
 import net.jr.client.runtime.session.DisconnectHandler;
 import net.jr.registry.ModUi;
+import net.jr.screens.skin.SkinSelectionScreen;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.CreditsAndAttributionScreen;
@@ -68,7 +69,8 @@ public class OptionsScreen extends Screen implements DslScreen, HasGamemasterPer
 
         new Button(this.dsl("chat")).onPress(button -> {this.minecraft.gui.setScreen(new ChatOptionsScreen(this, this.minecraft.options ));});
         new Button(this.dsl("controls")).onPress(button -> this.minecraft.gui.setScreen(new ControlsScreen(this, this.minecraft.options)));
-        new Button(this.dsl("skinCustomisation")).onPress(button -> {this.minecraft.gui.setScreen(new SkinCustomizationScreen(this , this.minecraft.options));});
+        new Button(this.dsl("skinCustomisation")).onPress(button ->
+            this.minecraft.gui.setScreen(new SkinSelectionScreen(this)));
 
         new Button(this.dsl("accessibility")).onPress(button ->  {this.minecraft.gui.setScreen(new AccessibilityOptionsScreen(this, this.options));});
         new Button(this.dsl("interface")).onPress(button ->

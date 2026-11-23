@@ -9,6 +9,7 @@ import net.jr.client.compat.create.CreateFlywheelLifecycle;
 import net.jr.client.runtime.context.ExecutionPhase;
 import net.jr.client.compat.create.CreateRuntimeState;
 import net.jr.client.runtime.audio.SlotSoundRouter;
+import net.jr.client.skin.UserSkinSelection;
 import net.jr.client.runtime.network.ConnectionSlotRegistry;
 import net.jr.client.runtime.player.PositionSync;
 import net.jr.client.runtime.player.SecondaryProfile;
@@ -213,6 +214,7 @@ public final class InstanceManager {
         if (session != null) {
             session.markPositionSynchronized(source);
         }
+        UserSkinSelection.syncSlot(slotId, listener);
     }
 
     public int resolveTickOwnerSlot() {

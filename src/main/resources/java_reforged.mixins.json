@@ -19,6 +19,7 @@
     "minigame.TntBlockMixin"
   ],
   "client": [
+    "runtime.AbstractClientPlayerMixin",
     "AbstractContainerScreenMixin",
     "AbstractSliderButtonMixin",
     "AbstractWidgetMixin",
