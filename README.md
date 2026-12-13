@@ -14,7 +14,7 @@ Java Reforged is a mod for Minecraft Java Edition that adds local split-screen m
 
 <p align="center">
   <img alt="Minecraft 26.2" src="https://img.shields.io/badge/Minecraft-26.2-43853d" />
-  <img alt="NeoForge" src="https://img.shields.io/badge/Mod_loader-NeoForge-orange" />
+  <a href="https://maven.neoforged.net/releases/net/neoforged/neoforge/26.2.0.67/"><img alt="NeoForge 26.2.0.67" src="https://img.shields.io/badge/NeoForge-26.2.0.67-orange" /></a>
   <img alt="Alpha" src="https://img.shields.io/badge/Status-Alpha-purple" />
 </p>
 
@@ -41,7 +41,7 @@ While much of the mod is inspired by Legacy, it also incorporates elements from 
 
 ## Installation
 
-1. Install NeoForge for the corresponding Minecraft version.
+1. Install [NeoForge 26.2.0.67](https://maven.neoforged.net/releases/net/neoforged/neoforge/26.2.0.67/) for Minecraft 26.2.
 2. Download Java Reforged from the [Releases](https://github.com/Usernah/MC-Java-Reforged/releases) section.
 3. Place the `.jar` file in the `mods` folder.
 4. Launch Minecraft.
