@@ -14,8 +14,8 @@ Java Reforged is a mod for Minecraft Java Edition that adds local split-screen m
 
 <p align="center">
   <img alt="Minecraft 26.2" src="https://img.shields.io/badge/Minecraft-26.2-43853d" />
-  <img alt="NeoForge" src="https://img.shields.io/badge/Mod_loader-NeoForge-gray" />
-  <img alt="Alpha" src="https://img.shields.io/badge/Status-Alpha-orange" />
+  <img alt="NeoForge" src="https://img.shields.io/badge/Mod_loader-NeoForge-orange" />
+  <img alt="Alpha" src="https://img.shields.io/badge/Status-Alpha-purple" />
 </p>
 
 <p align="center">
