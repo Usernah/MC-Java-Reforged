@@ -1,26 +1,63 @@
-# MC-Java-Reforged
+# Java Reforged
 
-JavaReforged is a Minecraft Java Edition overhaul focused on improving the local multiplayer, controller and user-interface experience.
+Java Reforged is a mod for Minecraft Java Edition that adds local split-screen multiplayer, controller support, and various features inspired by the console editions of Minecraft.
 
-The project aims to provide a more console-like and customizable experience while still running on Minecraft Java.
+<p align="center">
+  <img src="docs/screenshots/exploration.png" alt="Four-player split-screen exploration" width="100%" />
+</p>
 
-## Planned features
+<p align="center">
+  <img src="docs/screenshots/camp.png" alt="Four players at a campsite" width="32%" />
+  <img src="docs/screenshots/ship.png" alt="Four players aboard a ship" width="32%" />
+  <img src="docs/screenshots/survival.png" alt="Two-player split-screen survival" width="32%" />
+</p>
 
-- Split-screen multiplayer in a single Minecraft instance
-- Full controller support
-- Redesigned menus, HUD and gameplay screens
-- Per-player interfaces and input
-- Custom UI DSL for defining scenes, screens and reusable UI components
-- Improved support for local multiplayer workflows
+<p align="center">
+  <img alt="Minecraft 26.2" src="https://img.shields.io/badge/Minecraft-26.2-43853d" />
+  <img alt="NeoForge" src="https://img.shields.io/badge/Mod_loader-NeoForge-gray" />
+  <img alt="Alpha" src="https://img.shields.io/badge/Status-Alpha-orange" />
+</p>
 
-## Current status
+<p align="center">
+  <a href="https://github.com/Usernah/MC-Java-Reforged/releases">Downloads</a> ·
+  <a href="https://github.com/Usernah/MC-Java-Reforged/issues">Report issues</a>
+</p>
 
-JavaReforged is currently in early experimental development.
+## About the project
 
-Split-screen support is already functional with up to 4 local players, but many systems are still being developed, redesigned or tested.
+The project started as an attempt to bring some of the features of Minecraft Legacy Console Edition to Java Edition, mainly local multiplayer and controller support.
 
-A public alpha is planned for testing and feedback.
+While much of the mod is inspired by Legacy, it also incorporates elements from Bedrock Edition, Java Edition, and original designs.
+
+## Features
+
+- **Split-screen:** Up to four local players in a single Minecraft instance, with horizontal and vertical layouts for two players.
+- **Controller support:** Independent controls, interface navigation, and contextual control hints.
+- **ReforgeUI:** Redesigned menus, containers, screens, and HUD.
+- **Customization:** Per-player interface, control, and gameplay settings.
+- **Alternative modes:** Different crafting, flight, and building behaviors.
+- **Skin system:** Skin selection and registration of custom skins.
+- **Interface editor (Beta):** Edit interfaces using the ReforgeUI DSL.
+
+## Installation
+
+1. Install NeoForge for the corresponding Minecraft version.
+2. Download Java Reforged from the [Releases](https://github.com/Usernah/MC-Java-Reforged/releases) section.
+3. Place the `.jar` file in the `mods` folder.
+4. Launch Minecraft.
+
+## Compatibility
+
+Due to the changes required to implement local multiplayer in a single instance, Java Reforged may be incompatible with other mods, particularly those that modify rendering, interfaces, or the client itself.
+
+Compatibility with other mods is still being evaluated.
+
+## Development status
+
+Java Reforged is currently in Alpha. Some features are still in development and may change in future versions. Features shown here may not yet be available in the latest public release.
+
+You can report bugs in the [Issues](https://github.com/Usernah/MC-Java-Reforged/issues) section of GitHub or share suggestions on the Discord server.
 
 ## License
 
-All rights reserved for now.
+All rights reserved.
