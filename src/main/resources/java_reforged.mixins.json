@@ -6,7 +6,9 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "AdvancementDisplayMixin",
+    "ChunkMapMixin",
     "ClientTextTooltipMixin",
+    "PlayerListMixin",
     "ServerPlayerDeathMixin",
     "ServerPlayerRecipeMixin",
     "ServerPlayerVisibilityMixin",
