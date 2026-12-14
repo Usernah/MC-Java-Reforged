@@ -94,6 +94,7 @@
     "runtime.FogRendererMixin",
     "runtime.GameRendererMixin",
     "runtime.GlCommandEncoderMixin",
+    "runtime.VulkanCommandEncoderMixin",
     "runtime.GuiGraphicsExtractorMixin",
     "runtime.GuiMixin",
     "runtime.GuiRendererMixin",
