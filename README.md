@@ -3,11 +3,11 @@
 Java Reforged is a mod for Minecraft Java Edition that adds local split-screen multiplayer, controller support, and various features inspired by the console editions of Minecraft.
 
 <p align="center">
-  <img src="docs/screenshots/exploration.png" alt="Four-player split-screen exploration" width="100%" />
+  <img src="docs/screenshots/exploration-2026-12-15.png" alt="Four-player split-screen exploration" width="100%" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/camp.png" alt="Four players at a campsite" width="32%" />
+  <img src="docs/screenshots/camp-2026-12-15.png" alt="Four players at a campsite" width="32%" />
   <img src="docs/screenshots/ship.png" alt="Four players aboard a ship" width="32%" />
   <img src="docs/screenshots/survival.png" alt="Two-player split-screen survival" width="32%" />
 </p>
