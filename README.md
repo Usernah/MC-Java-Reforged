@@ -61,3 +61,22 @@ You can report bugs in the [Issues](https://github.com/Usernah/MC-Java-Reforged/
 ## License
 
 All rights reserved.
+
+All original source code and assets created for Java Reforged are protected under this license.
+
+Public access to the source code does not grant permission to reuse, modify, redistribute, or publish derivative works without prior authorization.
+
+Third-party components and assets remain subject to their respective licenses and copyright holders.
+
+## Third-party Dependencies
+
+Java Reforged uses the following third-party libraries:
+
+- [SDL3](https://github.com/libsdl-org/SDL)
+- [LibSDL4J (isXander's fork)](https://github.com/isXander/libsdl4j-controlify)
+- [JNA](https://github.com/java-native-access/jna)
+- [JavaCV](https://github.com/bytedeco/javacv)
+- [JavaCPP](https://github.com/bytedeco/javacpp)
+- [FFmpeg](https://ffmpeg.org/)
+
+All third-party libraries are subject to their respective licenses.
