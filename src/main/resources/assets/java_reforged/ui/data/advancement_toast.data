@@ -1,0 +1,32 @@
+width: 418
+height: 88
+top_margin: 65
+padding_y: 4
+
+background: ::ASSETS.toast_background
+background_config: if (${ui.fhd}) "fhd" else "hd"
+
+icon_size: 54
+icon_x: 12
+icon_y: 16
+
+font: ${fonts.java_reforged.minecraft_sevenv4}
+text_x: 72
+text_width: 250
+line_spacing: 6
+
+heading_y: 22
+heading_multiline_y: 28
+heading_scale: 3
+heading_color: #ffffff00
+challenge_heading_color: #ffff88ff
+heading_shadow: false
+heading_shadow_color: ::TEXT_BASE.shadow_color
+heading_legacy_shadow: false
+
+title_y: 46
+title_scale: 3
+title_color: ::TEXT_BASE.text_color
+title_shadow: false
+title_shadow_color: ::TEXT_BASE.shadow_color
+title_legacy_shadow: false

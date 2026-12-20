@@ -4,4 +4,6 @@ public interface IGamepadProfile {
     ControllerGlyphSet glyphs();
 
     IGamepadHaptics haptics();
+
+    IGamepadLights lights();
 }

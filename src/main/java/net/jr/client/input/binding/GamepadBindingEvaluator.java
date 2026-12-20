@@ -103,8 +103,8 @@ final class GamepadBindingEvaluator {
         this.latchedChords.clear();
     }
 
-    void suppressHeldInputs() {
-        for (GamepadDigitalInput input : GamepadDigitalInput.values()) {
+    void suppressHeldInputs(GamepadDigitalInput... inputs) {
+        for (GamepadDigitalInput input : inputs) {
             if (InputApi.isPressed(input)) {
                 this.suppressedInputs.add(input);
             }
@@ -145,11 +145,12 @@ final class GamepadBindingEvaluator {
         return chord.inputs().stream().allMatch(InputApi::isPressed);
     }
 
-    private static boolean isShadowedByPressedSuperset(BindingSample candidate, List<BindingSample> samples) {
+    private boolean isShadowedByPressedSuperset(BindingSample candidate, List<BindingSample> samples) {
         if (!candidate.physicallyDown()) {
             return false;
         }
         return samples.stream().anyMatch(other -> other.physicallyDown()
+            && !this.isSuppressed(other.chord())
             && other.chord().inputs().size() > candidate.chord().inputs().size()
             && other.chord().inputs().containsAll(candidate.chord().inputs()));
     }

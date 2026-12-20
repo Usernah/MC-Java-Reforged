@@ -18,7 +18,7 @@ import net.minecraft.util.Util;
 
 
 public final class JoinPromptRenderPass {
-    private static final int PANEL_WIDTH = 186;
+    private static final int PANEL_WIDTH = 223;
     private static final int PANEL_HEIGHT = 37;
     private static final int CONTROLLER_X = 6;
     private static final int CONTROLLER_Y = 4;
@@ -26,6 +26,7 @@ public final class JoinPromptRenderPass {
     private static final int CONTROLLER_HEIGHT = 29;
     private static final int TEXT_AREA_LEFT = 40;
     private static final int TEXT_AREA_RIGHT = 6;
+    private static final int TEXT_Y_OFFSET = 4;
     private static final float LABEL_SCALE = 1.0F;
     private static final int TEXT_COLOR = 0xFF4D4D4D;
     private static final long BLINK_PERIOD_MS = 1_000L;
@@ -69,13 +70,11 @@ public final class JoinPromptRenderPass {
 
         float canvasWidth = context.guiWidth() / presentationScale;
         float canvasHeight = context.guiHeight() / presentationScale;
-        float panelX = (canvasWidth - PANEL_WIDTH) / 2.0F;
-        float panelY = (canvasHeight - PANEL_HEIGHT) / 2.0F;
-
         graphics.pose().pushMatrix();
         graphics.pose().scale(presentationScale, presentationScale);
         try {
-            renderPrompt(graphics, prompt, panelX, panelY);
+            renderMessage(graphics, canvasWidth / 2.0F, canvasHeight / 2.0F - 4.0F,
+                prompt.gamepad(), 0xFFFFFFFF, true, 0.5F + 0.5F * blinkAlpha());
         } finally {
             graphics.pose().popMatrix();
         }
@@ -103,29 +102,34 @@ public final class JoinPromptRenderPass {
             CONTROLLER_HEIGHT
         ).alpha(blinkAlpha()).draw(graphics);
 
-        renderMessage(graphics, panelX, panelY, prompt.gamepad());
+        float areaX = panelX + TEXT_AREA_LEFT;
+        int areaWidth = PANEL_WIDTH - TEXT_AREA_LEFT - TEXT_AREA_RIGHT;
+        renderMessage(graphics, areaX + areaWidth / 2.0F,
+            panelY + PANEL_HEIGHT / 2.0F + TEXT_Y_OFFSET, prompt.gamepad(), TEXT_COLOR, false, 1.0F);
     }
 
     private static void renderMessage(
         GuiGraphicsExtractor graphics,
-        float panelX,
-        float panelY,
-        IGamepad gamepad
+        float x,
+        float y,
+        IGamepad gamepad,
+        int color,
+        boolean shadow,
+        float alpha
     ) {
         ControllerGlyphTheme theme = GamepadGlyphThemeState.themeForGamepad(gamepad);
-        float areaX = panelX + TEXT_AREA_LEFT;
-        int areaWidth = PANEL_WIDTH - TEXT_AREA_LEFT - TEXT_AREA_RIGHT;
         GamepadGlyphThemeState.withRenderTheme(theme, () -> {
             TextElement message = new TextElement(
                 Component.translatable("prompt.java_reforged.join"),
-                areaX + areaWidth / 2.0F,
-                0.0F,
+                x,
+                y,
                 graphics
             );
             message.setScale(LABEL_SCALE);
-            message.setColor(TEXT_COLOR);
+            message.setColor(color);
+            message.setShadow(shadow);
+            message.setAlpha(alpha);
             message.setAlign(Draw.TextAlign.CENTER);
-            message.setY(panelY + (PANEL_HEIGHT - message.height()) / 2.0F);
             message.draw();
         });
     }

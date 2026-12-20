@@ -10,7 +10,8 @@ import net.jr.client.runtime.client.ReadinessPolicy;
 import net.jr.experimental_features.pre_join.PreJoinWorldLoad;
 import net.jr.client.runtime.context.SlotExecution;
 import net.jr.client.runtime.slot.ClientSlots;
-import net.jr.screens.MessageScreen;
+import net.jr.screens.LoadingMessageScreen;
+import net.jr.screens.TransitionScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
@@ -53,7 +54,8 @@ public final class SlotScreenTransitionHandler {
         if (!(screen instanceof LevelLoadingScreen)) {
             return;
         }
-        if (PreJoinWorldLoad.shouldHoldLoadingScreen()) {
+        if (PreJoinWorldLoad.shouldHoldLoadingScreen()
+            || screen instanceof TransitionScreen transition && transition.waitsForCombinedProgress()) {
             return;
         }
         if (ReadinessPolicy.gameplayBound(0)) {
@@ -71,8 +73,8 @@ public final class SlotScreenTransitionHandler {
     public static void closeCompletedSecondaryJoiningScreens(Minecraft minecraft) {
         for (int slotId = 1; slotId < ClientSlots.MAX_SLOTS; slotId++) {
             Screen screen = ClientRuntime.INSTANCE.slots().slot(slotId).screenState().screen();
-            if (screen instanceof MessageScreen messageScreen
-                    && messageScreen.closesWhenGameplayReady()
+            if (screen instanceof LoadingMessageScreen loadingScreen
+                    && loadingScreen.closesWhenGameplayReady()
                     && ReadinessPolicy.gameplayReady(slotId)) {
                 ClientRuntime.INSTANCE.slots().slot(slotId).runForSlot(
                     () -> minecraft.gui.setScreen(null)
@@ -83,8 +85,8 @@ public final class SlotScreenTransitionHandler {
 
     public static void clearSecondaryJoiningScreen(Minecraft minecraft, int slotId) {
         Screen screen = ClientRuntime.INSTANCE.slots().slot(slotId).screenState().screen();
-        if (screen instanceof MessageScreen messageScreen
-                && messageScreen.closesWhenGameplayReady()) {
+        if (screen instanceof LoadingMessageScreen loadingScreen
+                && loadingScreen.closesWhenGameplayReady()) {
             ClientRuntime.INSTANCE.slots().slot(slotId).runForSlot(
                 () -> minecraft.gui.setScreen(null)
             );

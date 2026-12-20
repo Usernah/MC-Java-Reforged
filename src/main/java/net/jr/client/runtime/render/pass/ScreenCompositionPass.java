@@ -2,6 +2,7 @@ package net.jr.client.runtime.render.pass;
 
 import com.mojang.blaze3d.textures.FilterMode;
 import net.jr.api.client.render.gui.GuiRenderContext;
+import net.jr.api.client.ui.DslContainer;
 import net.jr.client.runtime.context.SlotExecution;
 import net.jr.client.runtime.slot.ClientSlots;
 import net.jr.client.ui.render.composition.GuiCompositionTarget;
@@ -14,14 +15,13 @@ import net.minecraft.client.gui.screens.Screen;
 
 
 public final class ScreenCompositionPass {
-    private static final float PIXEL_BIAS = 2.35F;
     private static final GuiCompositionTarget[] TARGETS =
         new GuiCompositionTarget[ClientSlots.MAX_SLOTS];
 
     private ScreenCompositionPass() {
     }
 
-    public static Screen extract(
+    public static void extract(
         Minecraft minecraft,
         Screen screen,
         GuiRenderContext parentContext,
@@ -30,6 +30,15 @@ public final class ScreenCompositionPass {
         int slotId = SlotExecution.currentSlotId();
         UiFramebufferLayout layout =
             ScreenFramebufferSpace.layout(parentContext.viewport());
+        var container = screen instanceof DslContainer dsl ? dsl.dslContext() : null;
+        boolean reserveHintSpace = container != null && !ScreenEditorHooks.activeFor(screen);
+        ControlHintPass.PreparedScreen hints = reserveHintSpace
+            ? ControlHintPass.prepareScreen(screen, parentContext.graphics()) : null;
+        int offsetY = hints == null || container == null ? 0
+            : hints.offsetToClear(container.originY() + container.height(), layout.scale());
+        if (container != null) {
+            container.setPresentationOffsetY(offsetY);
+        }
         int mouseX = ScreenPass.mouseX(
             minecraft, slotId, parentContext.viewport(), screen
         );
@@ -46,8 +55,8 @@ public final class ScreenCompositionPass {
             0.0F,
             layout.scale(),
             layout.scale(),
-            FilterMode.LINEAR,
-            PIXEL_BIAS,
+            FilterMode.NEAREST,
+            0.0F,
             layout.sampleFootprint(),
             layout.sampleFootprint(),
             mouseX,
@@ -57,14 +66,17 @@ public final class ScreenCompositionPass {
                     parentContext, compositionGraphics
                 );
                 ScreenEditorHooks.before(screen, compositionGraphics);
-                ScreenPass.extractKnown(
-                    minecraft,
-                    screen,
-                    compositionGraphics,
-                    mouseX,
-                    mouseY,
-                    partialTick
-                );
+                if (offsetY != 0) {
+                    compositionGraphics.pose().pushMatrix();
+                    compositionGraphics.pose().translate(0, offsetY);
+                }
+                try {
+                    ScreenPass.extractKnown(minecraft, screen, compositionGraphics, mouseX, mouseY, partialTick);
+                } finally {
+                    if (offsetY != 0) {
+                        compositionGraphics.pose().popMatrix();
+                    }
+                }
                 net.jr.api.client.render.gui.GuiRenderObjects.render(
                     net.jr.api.client.render.gui.GuiRenderPhase.SCREEN,
                     compositionContext
@@ -73,7 +85,11 @@ public final class ScreenCompositionPass {
                 ScreenEditorHooks.after(screen, compositionGraphics);
             }
         );
-        return screen;
+        if (reserveHintSpace) {
+            ControlHintPass.renderScreen(hints, parentContext.graphics());
+        } else {
+            ControlHintPass.renderScreen(screen, parentContext.graphics());
+        }
     }
 
     public static void closeAll() {
@@ -89,7 +105,7 @@ public final class ScreenCompositionPass {
     private static GuiCompositionTarget target(int slotId) {
         GuiCompositionTarget target = TARGETS[slotId];
         if (target == null) {
-            target = new GuiCompositionTarget();
+            target = GuiCompositionTarget.forScreen();
             TARGETS[slotId] = target;
         }
         return target;

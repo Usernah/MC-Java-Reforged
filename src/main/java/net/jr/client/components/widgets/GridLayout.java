@@ -5,13 +5,16 @@ import net.jr.client.components.elements.VisualState;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 
 public final class GridLayout implements VisualElementsInterface {
     private final VisualState visualState;
     private final List<VisualElementsInterface> children = new ArrayList<>();
+    private final Map<VisualElementsInterface, Integer> columnSpans = new IdentityHashMap<>();
 
     private int columns = 1;
     private int horizontalGap;
@@ -30,23 +33,36 @@ public final class GridLayout implements VisualElementsInterface {
     }
 
     public void addChild(VisualElementsInterface child) {
+        this.addChild(child, 1);
+    }
+
+    public void addChild(VisualElementsInterface child, int columnSpan) {
         if (child != null) {
             child.setLayoutParent(this);
             this.children.add(child);
+            if (columnSpan > 1) this.columnSpans.put(child, columnSpan);
             this.layoutChildren();
         }
     }
 
     public void removeChild(VisualElementsInterface child) {
         if (this.children.remove(child)) {
+            boolean spanning = !this.columnSpans.isEmpty();
+            if (spanning && !(child instanceof GridLayout)) {
+                child.setWidth(child.baseWidth());
+            }
+            this.columnSpans.remove(child);
+            if (spanning && this.columnSpans.isEmpty()) this.restoreChildWidths();
             child.setLayoutParent(null);
             this.layoutChildren();
         }
     }
 
     public void clearChildren() {
+        if (!this.columnSpans.isEmpty()) this.restoreChildWidths();
         this.children.forEach(child -> child.setLayoutParent(null));
         this.children.clear();
+        this.columnSpans.clear();
         this.setSize(0.0F, 0.0F);
     }
 
@@ -121,6 +137,10 @@ public final class GridLayout implements VisualElementsInterface {
             this.setSize(0.0F, 0.0F);
             return;
         }
+        if (!this.columnSpans.isEmpty()) {
+            this.layoutSpannedRows(visibleChildren);
+            return;
+        }
 
         GridMetrics metrics = this.measure(visibleChildren);
         this.setSize(metrics.width(), metrics.height());
@@ -140,6 +160,46 @@ public final class GridLayout implements VisualElementsInterface {
             }
             child.setPosition(childX, childY);
         }
+    }
+
+    private void restoreChildWidths() {
+        for (var child : this.children) {
+            if (!(child instanceof GridLayout)) child.setWidth(child.baseWidth());
+        }
+    }
+
+    private void layoutSpannedRows(List<VisualElementsInterface> visibleChildren) {
+        float columnWidth = 0.0F;
+        for (var child : visibleChildren) {
+            int span = this.columnSpan(child);
+            float width = child instanceof GridLayout ? child.width() : child.baseWidth();
+            columnWidth = Math.max(columnWidth, (width - (span - 1) * this.horizontalGap) / span);
+        }
+        var rows = GridRows.pack(visibleChildren.size(), this.columns,
+            index -> this.columnSpan(visibleChildren.get(index)));
+        float y = 0.0F;
+        for (var row : rows) {
+            float rowHeight = 0.0F;
+            for (int index = row.start(); index < row.end(); index++) {
+                rowHeight = Math.max(rowHeight, visibleChildren.get(index).height());
+            }
+            float x = 0.0F;
+            for (int index = row.start(); index < row.end(); index++) {
+                var child = visibleChildren.get(index);
+                float width = GridRows.spanWidth(columnWidth, this.horizontalGap, this.columnSpan(child));
+                if (!(child instanceof GridLayout)) child.setWidth(width);
+                float dy = this.direction.axis() == GridDirection.Axis.HORIZONTAL
+                    ? this.direction.crossOffset(rowHeight, child.height()) : 0.0F;
+                child.setPosition(x, y + dy);
+                x += width + this.horizontalGap;
+            }
+            y += rowHeight + this.verticalGap;
+        }
+        this.setSize(GridRows.spanWidth(columnWidth, this.horizontalGap, this.columns), y - this.verticalGap);
+    }
+
+    private int columnSpan(VisualElementsInterface child) {
+        return Math.min(this.columns, this.columnSpans.getOrDefault(child, 1));
     }
 
     private GridMetrics measure(List<VisualElementsInterface> visibleChildren) {

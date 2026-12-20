@@ -1,0 +1,138 @@
+container {
+    background {
+        ::GRAPHICS.panel_bounds(0, -24, 520, 580)
+
+        ::GRAPHICS.sprite(::ASSETS.brewing_stand_slots, 24, 59, 364, 240)
+    }
+
+    content {
+        ::TEXT_BASE.rInventoryTitleScaled(${brewing.title}, 26, 23, left, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${brewing.inventory_title}, 26, 300, left, 3)
+
+        loading_bar {
+            id: "fuel"
+            x: 152
+            y: 175
+            w: 72
+            h: 16
+            progress: ${brewing.fuel_progress}
+            direction: left_to_right
+
+            background {
+            }
+
+            fill {
+                ::GRAPHICS.sprite(::ASSETS.fuel_length, 0, 0, ${this.fill_w}, ${this.fill_h})
+            }
+        }
+
+        loading_bar {
+            id: "brew"
+            x: 300
+            y: 63
+            w: 32
+            h: 108
+            progress: ${brewing.brew_progress}
+            direction: top_to_bottom
+
+            background {
+            }
+
+            fill {
+                ::GRAPHICS.sprite(::ASSETS.brew_progress, 0, 0, ${this.fill_w}, ${this.fill_h})
+            }
+        }
+
+        loading_bar {
+            id: "bubbles"
+            x: 164
+            y: 55
+            w: 44
+            h: 112
+            progress: ${brewing.bubble_progress}
+            direction: bottom_to_top
+
+            background {
+            }
+
+            fill {
+                ::GRAPHICS.sprite(::ASSETS.bubbles, 0, 0, ${this.fill_w}, ${this.fill_h})
+            }
+        }
+
+        item_slots {
+            id: "menu"
+            map: "brewing_stand"
+
+            point {
+                group: "brewing_potions"
+                index: 0
+                x: 132
+                y: 199
+                size: 72
+                item_size: 64
+            }
+
+            point {
+                group: "brewing_potions"
+                index: 1
+                x: 224
+                y: 227
+                size: 72
+                item_size: 64
+            }
+
+            point {
+                group: "brewing_potions"
+                index: 2
+                x: 316
+                y: 199
+                size: 72
+                item_size: 64
+            }
+
+            point {
+                group: "brewing_ingredient"
+                index: 0
+                x: 224
+                y: 63
+                size: 72
+                item_size: 64
+            }
+
+            point {
+                group: "brewing_fuel"
+                index: 0
+                x: 24
+                y: 63
+                size: 72
+                item_size: 64
+            }
+
+            grid {
+                group: "player_inventory"
+                x: 26
+                y: 337
+                columns: 9
+                size: 52
+                item_size: 48
+
+                background {
+                    ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height})
+                }
+            }
+
+            line {
+                group: "player_hotbar"
+                x: 26
+                y: 505
+                size: 52
+                item_size: 48
+
+                background {
+                    ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height})
+                }
+            }
+        }
+    }
+}

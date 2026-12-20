@@ -38,11 +38,7 @@ public final class HudTransparencyFramebufferPass {
         int targetKind,
         Consumer<HudRenderContext> extractor
     ) {
-        double transparency = parentContext.slot()
-            .optionsState()
-            .hudTransparency()
-            .get();
-        float alpha = 1.0F - (float)Math.clamp(transparency, 0.0D, 1.0D);
+        float alpha = HudOpacityPass.opacity(parentContext);
         if (alpha <= 0.0F) {
             return;
         }

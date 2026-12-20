@@ -9,9 +9,11 @@ import net.jr.client.runtime.viewport.ViewportArea;
 import net.jr.client.runtime.viewport.ViewportGuiScale;
 import net.jr.api.client.ui.PresentationRebuildableScreen;
 import net.jr.client.ui.render.composition.ScreenFramebufferSpace;
+import net.jr.screens.ErrorScreen;
 import net.jr.screens.PauseScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 public final class SlotScreenManager {
     private SlotScreenManager() {
@@ -95,6 +97,7 @@ public final class SlotScreenManager {
             slot.runForSlot(
                 () -> {
                     SleepScreenController.synchronize(minecraft);
+                    synchronizeGamepadScreen(minecraft, slot);
                     Screen screen = slot.screenState().screen();
                     if (screen != null) {
                         ScreenEventRunner.run(
@@ -105,6 +108,21 @@ public final class SlotScreenManager {
                     }
                 }
             );
+        }
+    }
+
+    private static void synchronizeGamepadScreen(Minecraft minecraft, Slots slot) {
+        Screen screen = slot.screenState().screen();
+        if (screen instanceof ErrorScreen error) {
+            if (slot.input().hasGamepad() && !slot.input().hasDisconnectedGamepad()) {
+                error.restorePreviousScreen();
+            }
+        } else if (minecraft.player != null && slot.input().hasDisconnectedGamepad()) {
+            minecraft.gui.setScreen(new ErrorScreen(
+                Component.translatable("screen.java_reforged.gamepad_disconnected.title"),
+                Component.translatable("screen.java_reforged.gamepad_disconnected.reason"),
+                screen
+            ));
         }
     }
 

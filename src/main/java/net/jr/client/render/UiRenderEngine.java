@@ -423,7 +423,7 @@ public final class UiRenderEngine {
             this.activeLinearFiltering = state.blur
                 || state.antialiasing && this.needsAdaptiveFiltering(state, sourceWidth, sourceHeight, textureSize);
 
-            boolean pixelSnapApplied = this.applyPixelGeometry(graphics);
+            boolean pixelSnapApplied = this.applyPixelGeometry(graphics, state.isNineSlice);
 
             if (this.rotation != 0.0F) {
                 graphics.pose().pushMatrix();
@@ -477,9 +477,12 @@ public final class UiRenderEngine {
             }
         }
 
-        private boolean applyPixelGeometry(GuiGraphicsExtractor graphics) {
-            if ((!this.pixelSnap && !this.pixelCenterCorrection)
-                || this.width == 0.0F || this.height == 0.0F) {
+        private boolean applyPixelGeometry(GuiGraphicsExtractor graphics, boolean nineSlice) {
+            if (!this.pixelSnap && !this.pixelCenterCorrection) {
+                return !this.activeLinearFiltering && this.rotation == 0.0F
+                    && this.alignComposedImage(graphics, nineSlice);
+            }
+            if (this.width == 0.0F || this.height == 0.0F) {
                 return false;
             }
 
@@ -527,6 +530,41 @@ public final class UiRenderEngine {
             graphics.pose().translate(snappedX, snappedY);
             graphics.pose().scale(snappedWidth / sourceWidth, snappedHeight / sourceHeight);
             graphics.pose().translate(-sourceX, -sourceY);
+            return true;
+        }
+
+        private boolean alignComposedImage(GuiGraphicsExtractor graphics, boolean nineSlice) {
+            GuiCompositionScope.PixelGrid grid = GuiCompositionScope.pixelGrid(graphics.pose());
+            if (grid == null) {
+                return false;
+            }
+
+            float x = Math.round(this.x);
+            float y = Math.round(this.y);
+            float width = Math.round(this.width);
+            float height = Math.round(this.height);
+            float alignedX = grid.snapX(x);
+            float alignedY = grid.snapY(y);
+            if (!nineSlice) {
+                if (nearlyEqual(x, alignedX) && nearlyEqual(y, alignedY)) {
+                    return false;
+                }
+                graphics.pose().pushMatrix().translate(alignedX - x, alignedY - y);
+                return true;
+            }
+
+            // Adjacent panels must still share edges after snapping.
+            float alignedWidth = grid.snapX(x + width) - alignedX;
+            float alignedHeight = grid.snapY(y + height) - alignedY;
+            if (alignedWidth <= 0.0F || alignedHeight <= 0.0F
+                || (nearlyEqual(x, alignedX) && nearlyEqual(y, alignedY)
+                    && nearlyEqual(width, alignedWidth) && nearlyEqual(height, alignedHeight))) {
+                return false;
+            }
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(alignedX, alignedY);
+            graphics.pose().scale(alignedWidth / width, alignedHeight / height);
+            graphics.pose().translate(-x, -y);
             return true;
         }
 
@@ -1087,6 +1125,7 @@ public final class UiRenderEngine {
         private int x;
         private int y;
         private float scale = 1.0F;
+        private float glyphScale = 1.0F;
         private int color = 0xFFFFFFFF;
         private boolean shadow;
         private boolean legacyShadow;
@@ -1115,6 +1154,14 @@ public final class UiRenderEngine {
 
         public TextBuilder scale(float scale) {
             this.scale = scale;
+            return this;
+        }
+
+        public TextBuilder glyphScale(float scale) {
+            if (!Float.isFinite(scale) || scale <= 0.0F) {
+                throw new IllegalArgumentException("Glyph scale must be positive and finite");
+            }
+            this.glyphScale = scale;
             return this;
         }
 
@@ -1249,14 +1296,30 @@ public final class UiRenderEngine {
         }
 
         public void draw(GuiGraphicsExtractor graphics) {
+            this.draw(graphics, this.y, false);
+        }
+
+        public void drawCenteredVertically(GuiGraphicsExtractor graphics, float centerY) {
+            this.draw(graphics, centerY, true);
+        }
+
+        private void draw(GuiGraphicsExtractor graphics, float y, boolean centeredVertically) {
             if (this.usesInlineLayout()) {
-                this.inlineLayout().draw(graphics, this.x, this.y, this.align);
+                InlineTextRenderer.Layout layout = this.inlineLayout();
+                float originY = centeredVertically ? y - layout.centerY() : y;
+                layout.draw(graphics, this.x, originY, this.align);
                 return;
             }
 
             Font font = Minecraft.getInstance().font;
+            float originY = centeredVertically ? y - this.height() / 2.0F : y;
+            GuiCompositionScope.PixelGrid grid = GuiCompositionScope.pixelGrid(graphics.pose());
+            float originX = grid == null ? this.x : grid.snapX(this.x);
+            if (grid != null) {
+                originY = grid.snapY(originY);
+            }
             graphics.pose().pushMatrix();
-            graphics.pose().translate(this.x, this.y);
+            graphics.pose().translate(originX, originY);
             graphics.pose().scale(this.scale, this.scale);
 
             try {
@@ -1467,6 +1530,7 @@ public final class UiRenderEngine {
                     this.componentText,
                     new InlineTextRenderer.TextStyle(
                             this.scale,
+                            this.glyphScale,
                             this.color,
                             this.shadow,
                             this.legacyShadow,

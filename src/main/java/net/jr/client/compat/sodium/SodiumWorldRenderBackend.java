@@ -40,6 +40,10 @@ public final class SodiumWorldRenderBackend implements WorldRenderBackend {
 
     @Override
     public void beginExtractionFrame(List<WorldRenderView> views) {
+        if (this.renderer != null) {
+            this.terrainStates.releaseInactiveLevels(this.renderer);
+        }
+        SodiumSharedGeometry.INSTANCE.beginFrame();
         long currentFrame = ++this.frameSequence;
         for (WorldRenderView view : views) {
             this.viewStates[view.slotId()].beginFrame(currentFrame, view);
@@ -49,6 +53,10 @@ public final class SodiumWorldRenderBackend implements WorldRenderBackend {
     @Override
     public void beginRenderFrame(List<WorldRenderView> views) {
         this.renderViewCount = views.size();
+    }
+
+    public boolean hasMultipleRenderViews() {
+        return this.renderViewCount > 1;
     }
 
     @Override
@@ -129,7 +137,14 @@ public final class SodiumWorldRenderBackend implements WorldRenderBackend {
 
     public boolean routeLevelChange(Object renderer, @javax.annotation.Nullable ClientLevel level) {
         if (level == null) {
-            return this.renderer == renderer && WorldRenderContexts.currentOrNull() != null;
+            if (this.renderer != renderer) {
+                return false;
+            }
+            if (WorldRenderContexts.currentOrNull() != null) {
+                return true;
+            }
+            this.releaseAllRendererStates(renderer);
+            return false;
         }
         return this.terrainStates.bindExistingRenderer(renderer, level);
     }
@@ -140,6 +155,7 @@ public final class SodiumWorldRenderBackend implements WorldRenderBackend {
 
     public void releaseAllRendererStates(Object renderer) {
         this.terrainStates.releaseAllRendererStates(renderer);
+        SodiumSharedGeometry.INSTANCE.releaseUnusedAllocator();
         this.viewListEpoch = Integer.MIN_VALUE;
     }
 

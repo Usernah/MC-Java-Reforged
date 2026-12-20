@@ -1,70 +1,30 @@
-@@import asset.local("textures/gui/containers/container_panel.png") as container_panel
-@@import asset.local("textures/gui/containers/slot_gray.png") as slot_gray
 
 @@blueprint container_base() {
     compatible_blocks: [
         "minecraft:chest",
         "minecraft:trapped_chest",
+        "minecraft:copper_chest",
+        "minecraft:exposed_copper_chest",
+        "minecraft:weathered_copper_chest",
+        "minecraft:oxidized_copper_chest",
+        "minecraft:waxed_copper_chest",
+        "minecraft:waxed_exposed_copper_chest",
+        "minecraft:waxed_weathered_copper_chest",
+        "minecraft:waxed_oxidized_copper_chest",
         "minecraft:barrel"
     ]
 }
 
-@@blueprint container_size(w, h) {
-    bounds {
-        w: &w
-        h: &h
-    }
-
-    image {
-        texture: @container_panel
-        meta: true
-        config: "fhd"
-        x: 0
-        y: 0
-        w: &w
-        h: &h
-    }
-}
-
 @@blueprint container_bounds(x, y, w, h) {
-    bounds {
-        x: &x
-        y: &y
-        w: &w
-        h: &h
-    }
-
-    image {
-        texture: @container_panel
-        meta: true
-        config: "fhd"
-        x: 0
-        y: 0
-        w: &w
-        h: &h
-    }
+    ::GRAPHICS.panel_bounds(&x, &y, &w, &h)
 }
 
 @@blueprint label_text(x, y, size) {
-    text {
-        literal: ${container.title}
-        font: ${global.font}
-        x: &x
-        y: &y
-        scale: &size
-        color: #404040
-    }
+    ::TEXT_BASE.rInventoryTitle(${container.title}, &x, &y, left)
 }
 
 @@blueprint inventory_text(x, y, size) {
-    text {
-        literal: ${container.inventory_title}
-        font: ${global.font}
-        x: &x
-        y: &y
-        scale: &size
-        color: #404040
-    }
+    ::TEXT_BASE.rInventoryTitle(${container.inventory_title}, &x, &y, left)
 }
 
 @@blueprint slot_container(x, y, slot_size, item_size) {
@@ -77,14 +37,7 @@
         item_size: &item_size
 
         background {
-            image {
-                texture: @slot_gray
-                meta: true
-                x: 0
-                y: 0
-                w: &slot_size
-                h: &slot_size
-            }
+            ::GRAPHICS.slot(0,0,${this.width},${this.height})
         }
     }
 }
@@ -99,14 +52,7 @@
         item_size: &item_size
 
         background {
-            image {
-                texture: @slot_gray
-                meta: true
-                x: 0
-                y: 0
-                w: &slot_size
-                h: &slot_size
-            }
+            ::GRAPHICS.slot(0,0,${this.width},${this.height})
         }
     }
 }
@@ -120,14 +66,7 @@
         item_size: &item_size
 
         background {
-            image {
-                texture: @slot_gray
-                meta: true
-                x: 0
-                y: 0
-                w: &slot_size
-                h: &slot_size
-            }
+            ::GRAPHICS.slot(0,0,${this.width},${this.height})
         }
     }
 }

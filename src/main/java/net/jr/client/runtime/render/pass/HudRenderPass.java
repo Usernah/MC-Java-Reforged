@@ -76,14 +76,14 @@ public final class HudRenderPass {
         if (screen == null && !hud.isHidden()) {
             FullHdHudFramebufferPass.extract(
                 context,
-                GuiRenderObjects::renderHudFullHdFramebuffer
+                GuiRenderObjects::renderPlayerNameHud
             );
         }
         if (preparedHints != null) {
             ControlHintRenderPass.renderHud(
                 preparedHints,
                 context.graphics(),
-                hudOpacity(context)
+                HudOpacityPass.opacity(context)
             );
         }
     }
@@ -139,7 +139,13 @@ public final class HudRenderPass {
                 preparedHints
             )
         );
-        GuiRenderObjects.renderHudFramebuffer(context);
+        GuiRenderObjects.renderUnfadedHud(context);
+        try (ChatRouter.HudChatRenderScope ignoredChat = ChatRouter.renderHudChat()) {
+            ((HudAccessor)hud).javaReforged$extractChat(
+                context.graphics(),
+                context.deltaTracker()
+            );
+        }
     }
 
     private static void extractTransparentHudContents(
@@ -153,6 +159,7 @@ public final class HudRenderPass {
                 ? preparedHints.bottomInset()
                 : 0.0F;
         try (
+                ChatRouter.ChatDeferralScope ignoredChat = ChatRouter.deferHudChat();
                 ViewportHudLayout.BottomInsetScope ignoredInset =
                         ViewportHudLayout.pushBottomInset(bottomInset);
                 HudCameraOverlayScope ignoredCameraEffects =
@@ -169,14 +176,6 @@ public final class HudRenderPass {
             GuiRenderObjects.renderHud(context);
         }
         BottomHudFramebufferPass.extract(hud, context, bottomInset);
-    }
-
-    private static float hudOpacity(HudRenderContext context) {
-        double transparency = context.slot()
-            .optionsState()
-            .hudTransparency()
-            .get();
-        return 1.0F - (float)Math.clamp(transparency, 0.0D, 1.0D);
     }
 
     public static void extractTail(Hud hud, HudRenderContext context) {

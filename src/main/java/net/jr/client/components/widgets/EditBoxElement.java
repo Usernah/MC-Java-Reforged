@@ -1,20 +1,29 @@
 package net.jr.client.components.widgets;
 
+import net.jr.api.client.resource.Asset;
 import net.jr.client.components.interfaces.IWidgetRenderer;
+import net.jr.client.ui.dsl.DslNode;
+import net.jr.client.ui.dsl.UiDslKind;
+import net.jr.experimental_features.gamepad_keyboard.GamepadTextInput;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.util.Util;
-import net.jr.experimental_features.gamepad_keyboard.GamepadTextInput;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Objects;
 import java.util.function.Consumer;
 
 public class EditBoxElement extends JavaBaseWidget implements GamepadTextInput {
+    public static final UiDslKind<EditBoxElement> DSL = new UiDslKind<>("edit_box", EditBoxElement.class);
+    private static final int TEXT_INSET = 3;
+
     private String value = "";
     private int maxLength = 32;
     private int cursorPosition;
@@ -23,13 +32,68 @@ public class EditBoxElement extends JavaBaseWidget implements GamepadTextInput {
     private boolean canLoseFocus = true;
     private Component hint = Component.empty();
     private String suggestion = "";
+    private int textX = TEXT_INSET;
+    private int textY;
+    private int visibleTextWidth;
+    private int cursorMaxX = Integer.MAX_VALUE;
+    private float textScale = 1.0F;
     private Consumer<String> responder = ignored -> {};
     private IWidgetRenderer renderer;
     private Font font;
+    private Asset textFont;
     private long focusedTime = Util.getMillis();
 
     public EditBoxElement(int x, int y, int width, int height, Component message) {
         super(x, y, width, height, message);
+    }
+
+    public EditBoxElement(DslNode dsl) {
+        super(dsl, Component.empty());
+        this.font = Minecraft.getInstance().font;
+        Asset defaultFont = Asset.MC("default");
+        this.textFont = dsl.recover(defaultFont, () -> {
+            if (!dsl.hasProperty("font")) {
+                return defaultFont;
+            }
+            if (dsl.value("font") instanceof Asset asset) {
+                return asset;
+            }
+            throw dsl.error("'font' must be an asset");
+        });
+        this.setMaxLength(dsl.integerOr("max_length", this.maxLength));
+        this.setValue(dsl.textOr("value", ""));
+        this.setHint(Component.literal(dsl.textOr("hint", "")));
+        this.setSuggestion(dsl.textOr("suggestion", ""));
+        this.textX = dsl.integerOr("text_x", TEXT_INSET);
+        this.textY = dsl.integerOr("text_y", 0);
+        this.visibleTextWidth = dsl.integerOr("visible_text_width", this.textWidth());
+        this.cursorMaxX = dsl.integerOr("cursor_max_x", Integer.MAX_VALUE);
+        this.textScale = dsl.numberOr("text_scale", 1.0F);
+        this.completeDslConstruction(DSL);
+    }
+
+    @Override
+    protected Object resolveDslProperty(String name) {
+        return switch (name) {
+            case "value" -> this.value();
+            case "visible_text" -> this.visibleText(this.visibleTextWidth);
+            case "empty" -> this.value.isEmpty();
+            case "hint" -> this.hint().getString();
+            case "suggestion" -> this.suggestion();
+            case "text_x" -> this.textX;
+            case "text_y" -> this.textY;
+            case "text_scale" -> this.textScale;
+            case "text_width" -> this.visibleTextWidth;
+            case "cursor_x" -> this.textX + Math.min(
+                this.cursorMaxX,
+                Math.round(this.measureText(
+                    this.visibleStart(this.visibleTextWidth), this.cursorPosition
+                ) * this.textScale)
+            );
+            case "cursor_visible" -> this.isCursorVisible();
+            case "font" -> this.textFont;
+            default -> super.resolveDslProperty(name);
+        };
     }
 
     public String value() {
@@ -76,7 +140,7 @@ public class EditBoxElement extends JavaBaseWidget implements GamepadTextInput {
     }
 
     public boolean canConsumeInput() {
-        return this.isActive() && this.visible && this.isFocused() && this.isHovered() && this.editable;
+        return this.isActive() && this.visible && this.isFocused() && this.editable;
     }
 
     public void insertText(String text) {
@@ -277,18 +341,44 @@ public class EditBoxElement extends JavaBaseWidget implements GamepadTextInput {
     }
 
     public String visibleText(int pixelWidth) {
-        if (this.value.isEmpty() || this.font == null || pixelWidth <= 0) {
+        if (this.value.isEmpty() || this.font == null) {
             return this.value;
         }
+        if (pixelWidth <= 0) {
+            return this.textFont == null ? this.value : "";
+        }
+        int start = this.visibleStart(pixelWidth);
+        return this.visibleTextFrom(start, pixelWidth);
+    }
+
+    private String visibleTextFrom(int start, int pixelWidth) {
+        String text = this.value.substring(start);
+        if (this.textFont == null) {
+            return this.font.plainSubstrByWidth(text, pixelWidth);
+        }
+        return pixelWidth <= 0 ? "" : this.font.substrByWidth(this.styledText(text), pixelWidth).getString();
+    }
+
+    private int visibleStart(int pixelWidth) {
         int start = 0;
         while (start < this.cursorPosition
-                && this.font.width(this.value.substring(start, this.cursorPosition)) > pixelWidth) {
-            start++;
+                && this.measureText(start, this.cursorPosition) > pixelWidth) {
+            start = Math.min(this.cursorPosition, this.value.offsetByCodePoints(start, 1));
         }
-        String visible = this.value.substring(start);
-        return this.font.width(visible) <= pixelWidth
-                ? visible
-                : this.font.plainSubstrByWidth(visible, pixelWidth);
+        return start;
+    }
+
+    private int textWidth() {
+        return Math.max(0, this.getWidth() - 2 * TEXT_INSET);
+    }
+
+    private int measureText(int start, int end) {
+        String text = this.value.substring(start, end);
+        return this.textFont == null ? this.font.width(text) : this.font.width(this.styledText(text));
+    }
+
+    private FormattedText styledText(String text) {
+        return FormattedText.of(text, Style.EMPTY.withFont(this.textFont.asFontDescription()));
     }
 
     @Override
@@ -325,12 +415,14 @@ public class EditBoxElement extends JavaBaseWidget implements GamepadTextInput {
 
     @Override
     public void setFocused(boolean focused) {
-        if (!focused && !this.canLoseFocus) {
+        if (focused == this.isFocused() || (!focused && !this.canLoseFocus)) {
             return;
         }
         super.setFocused(focused);
         if (focused) {
             this.focusedTime = Util.getMillis();
+        } else {
+            this.cancelInteraction();
         }
     }
 
@@ -377,8 +469,10 @@ public class EditBoxElement extends JavaBaseWidget implements GamepadTextInput {
                 return true;
             }
             default -> {
-
-                return true;
+                return event.key() != GLFW.GLFW_KEY_ESCAPE
+                        && event.key() != GLFW.GLFW_KEY_TAB
+                        && event.key() != GLFW.GLFW_KEY_UP
+                        && event.key() != GLFW.GLFW_KEY_DOWN;
             }
         }
     }
@@ -424,14 +518,20 @@ public class EditBoxElement extends JavaBaseWidget implements GamepadTextInput {
         if (this.font == null || this.value.isEmpty()) {
             return mouseX <= this.getX() + this.getWidth() * 0.5 ? 0 : this.value.length();
         }
-        int relativeX = Math.max(0, (int)Math.round(mouseX - this.getX() - 3.0));
-        for (int position = 0; position <= this.value.length(); position++) {
-            int width = this.font.width(this.value.substring(0, position));
+        int relativeX = Math.max(0, (int)Math.round(mouseX - this.getX() - TEXT_INSET));
+        int pixelWidth = this.textWidth();
+        int start = this.textFont == null ? 0 : this.visibleStart(pixelWidth);
+        int end = this.textFont == null ? this.value.length() : start + this.visibleTextFrom(start, pixelWidth).length();
+        int previousWidth = 0;
+        for (int position = start; position < end;) {
+            int next = this.value.offsetByCodePoints(position, 1);
+            int width = this.measureText(start, next);
             if (relativeX < width) {
-                int previous = position == 0 ? 0 : this.font.width(this.value.substring(0, position - 1));
-                return relativeX - previous < width - relativeX ? position - 1 : position;
+                return relativeX - previousWidth < width - relativeX ? position : next;
             }
+            previousWidth = width;
+            position = next;
         }
-        return this.value.length();
+        return end;
     }
 }

@@ -1,0 +1,36 @@
+container {
+    background {
+        ::RECIPE_WORKSTATION.background()
+    }
+
+    content {
+        ::RECIPE_WORKSTATION.titles(${menu.title}, ${menu.inventory_title})
+
+        ::RECIPE_WORKSTATION.catalog("recipes") {
+            @@collection {
+                source: ${stonecutter.recipes}
+                action: entry.action
+                label: entry.label
+                tooltip: entry.label
+                ::RECIPE_WORKSTATION.recipe_cell() {
+                    item {
+                        stack: entry.stack
+                        x: mat((entry.width - ::RECIPE_WORKSTATION.work_item_size) / 2)
+                        y: mat((entry.height - ::RECIPE_WORKSTATION.work_item_size) / 2)
+                        size: ::RECIPE_WORKSTATION.work_item_size
+                    }
+                }
+            }
+        }
+
+        item_slots {
+            id: "menu"
+            map: "stonecutter"
+            ::RECIPE_WORKSTATION.work_slot("stonecutter_input", 0, 102)
+            ::RECIPE_WORKSTATION.work_slot("stonecutter_result", 0, 286)
+            ::RECIPE_WORKSTATION.inventory_slots()
+        }
+
+        ::RECIPE_WORKSTATION.work_arrow(200)
+    }
+}

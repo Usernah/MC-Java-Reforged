@@ -4,6 +4,7 @@ import net.jr.api.client.input.IScreenInput;
 import net.jr.api.client.ui.Viewport;
 import net.jr.client.runtime.ClientRuntime;
 import net.jr.client.runtime.viewport.ViewportArea;
+import net.jr.client.runtime.viewport.ViewportGuiScale;
 import net.jr.client.ui.render.composition.ScreenFramebufferSpace;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.screens.Screen;
@@ -39,16 +40,20 @@ final class SlotScreenInput implements IScreenInput {
     @Override
     public int guiWidth() {
         ViewportArea viewport = viewport();
+        Screen screen = screen();
         return ScreenFramebufferSpace.width(
-            screen(), viewport, viewport.logicalGuiWidth()
+            screen, viewport, screen == null
+                ? viewport.logicalGuiWidth() : ViewportGuiScale.screenLogicalWidth(viewport)
         );
     }
 
     @Override
     public int guiHeight() {
         ViewportArea viewport = viewport();
+        Screen screen = screen();
         return ScreenFramebufferSpace.height(
-            screen(), viewport, viewport.logicalGuiHeight()
+            screen, viewport, screen == null
+                ? viewport.logicalGuiHeight() : ViewportGuiScale.screenLogicalHeight(viewport)
         );
     }
 

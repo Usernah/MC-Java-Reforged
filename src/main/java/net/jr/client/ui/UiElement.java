@@ -5,6 +5,8 @@ import net.jr.client.ui.dsl.UiCompiledDocument;
 import net.jr.client.ui.dsl.UiCompiledDocument.AnimationDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.ConditionalRenderableDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.ImageDefinition;
+import net.jr.client.ui.dsl.UiCompiledDocument.ItemDefinition;
+import net.jr.client.ui.dsl.UiCompiledDocument.ItemPreviewDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.NineDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.RenderableDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.RectangleDefinition;
@@ -21,8 +23,15 @@ import net.jr.client.components.elements.TextBoxElement;
 import net.jr.client.components.elements.VideoElement;
 import net.jr.client.components.elements.VisualAnchor;
 import net.jr.client.components.elements.VisualElementsInterface;
+import net.jr.client.components.elements.CanvasElement;
+import net.jr.client.render.GuiGraphicsExtractorBridge;
+import net.jr.client.render.item.ItemRenderOpacity;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.ActiveTextCollector;
+import net.minecraft.client.gui.TextAlignment;
 import net.minecraft.network.chat.Component;
+import org.joml.Matrix3x2f;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,6 +52,12 @@ public final class UiElement {
         if (definition instanceof ImageDefinition image) {
             return new ElementImage(image);
         }
+        if (definition instanceof ItemDefinition item) {
+            return new ElementItem(item);
+        }
+        if (definition instanceof ItemPreviewDefinition preview) {
+            return new UiItemPreview(preview);
+        }
         if (definition instanceof VideoDefinition video) {
             return new ElementVideo(video);
         }
@@ -56,6 +71,63 @@ public final class UiElement {
             return new ElementTextBox(textBox);
         }
         throw new IllegalArgumentException("Unsupported compiled renderable: " + definition.getClass().getName());
+    }
+
+    private static final class ElementItem implements ElementRenderable {
+        private final ItemDefinition definition;
+        private final CanvasElement bounds = new CanvasElement();
+
+        private ElementItem(ItemDefinition definition) {
+            this.definition = definition;
+        }
+
+        @Override
+        public String id() {
+            return this.definition.id();
+        }
+
+        @Override
+        public void prepare(GuiGraphicsExtractor graphics, UiCompiledDocument.DataContext context,
+                            float originX, float originY) {
+            int size = this.definition.size().resolve(context);
+            this.bounds.setBounds(originX + this.definition.x().resolve(context),
+                originY + this.definition.y().resolve(context), size, size);
+        }
+
+        @Override
+        public void render(GuiGraphicsExtractor graphics, UiCompiledDocument.DataContext context,
+                           float originX, float originY) {
+            Object value = this.definition.stack().resolve(context);
+            if (!(value instanceof ItemStack stack)) {
+                throw new IllegalArgumentException("item.stack must be an item stack");
+            }
+            this.prepare(graphics, context, originX, originY);
+            int size = Math.round(this.bounds.width());
+            if (stack.isEmpty() || size <= 0) {
+                return;
+            }
+            float scale = size / 16.0F;
+            graphics.pose().pushMatrix();
+            try {
+                graphics.pose().translate(this.bounds.resolvedX(), this.bounds.resolvedY()).scale(scale, scale);
+                ItemRenderOpacity.draw(this.definition.alpha().resolve(context),
+                    () -> ((GuiGraphicsExtractorBridge)graphics).javaReforged$renderItemAtSize(
+                        stack, 0, 0, 0, size, false
+                    ));
+            } finally {
+                graphics.pose().popMatrix();
+            }
+        }
+
+        @Override
+        public Object dslValue(String property) {
+            return this.bounds.dslValue(property);
+        }
+
+        @Override
+        public void setLayoutParent(VisualElementsInterface parent) {
+            this.bounds.setLayoutParent(parent);
+        }
     }
 
     private static final class ConditionalElement implements ElementRenderable {
@@ -457,9 +529,14 @@ public final class UiElement {
             float originX,
             float originY
         ) {
-            Component content = this.definition.literal() != null
-                ? Component.literal(this.definition.literal().resolve(context))
-                : Component.translatable(this.definition.translatable().resolve(context));
+            Component content;
+            if (this.definition.component() != null) {
+                content = Component.empty().append(this.definition.component().resolve(context));
+            } else if (this.definition.literal() != null) {
+                content = Component.literal(this.definition.literal().resolve(context));
+            } else {
+                content = Component.translatable(this.definition.translatable().resolve(context));
+            }
             content = content.copy().withStyle(style -> style
                 .withBold(this.definition.bold().resolve(context))
                 .withItalic(this.definition.italic().resolve(context))
@@ -475,6 +552,7 @@ public final class UiElement {
                 position(anchor, originY, this.definition.y().resolve(context))
             );
             this.text.setScale(this.definition.scale().resolve(context));
+            this.text.setGlyphScale(this.definition.glyphScale().resolve(context));
             this.text.setColor(this.definition.color().resolve(context));
             this.text.setShadow(this.definition.shadow().resolve(context));
             this.text.setLegacyShadow(this.definition.legacyShadow().resolve(context));
@@ -494,6 +572,12 @@ public final class UiElement {
             } else {
                 this.text.setFont(this.definition.font().resolve(context));
             }
+            var scroll = this.definition.scroll();
+            if (scroll != null) {
+                this.text.setScrolling(scroll.width().resolve(context), scroll.mode().resolve(context));
+                if (scroll.speed() != null) this.text.setScrollVelocity(scroll.speed().resolve(context) / 1000.0F);
+                if (scroll.pause() != null) this.text.setScrollDelayMs(scroll.pause().resolve(context));
+            }
         }
 
         @Override
@@ -507,9 +591,41 @@ public final class UiElement {
             this.text.draw(graphics);
         }
 
+        public void visitText(ActiveTextCollector output) {
+            if (!this.text.visible() || this.text.scale() <= 0) return;
+            Component content = this.text.componentText();
+            if (this.text.font() != null) {
+                content = content.copy().withStyle(style -> style.withFont(this.text.font().asFontDescription()));
+            }
+            float x = this.text.resolvedX();
+            if (this.text.anchor().isExplicit()) {
+                x += switch (this.text.align()) {
+                    case LEFT -> 0;
+                    case CENTER -> this.text.width() / 2;
+                    case RIGHT -> this.text.width();
+                };
+            }
+            TextAlignment alignment = switch (this.text.align()) {
+                case LEFT -> TextAlignment.LEFT;
+                case CENTER -> TextAlignment.CENTER;
+                case RIGHT -> TextAlignment.RIGHT;
+            };
+            var parameters = output.defaultParameters();
+            var pose = new Matrix3x2f(parameters.pose())
+                .translate(Math.round(x), Math.round(this.text.resolvedY()))
+                .scale(this.text.scale());
+            output.accept(alignment, 0, 0, parameters.withPose(pose), content);
+        }
+
         @Override
         public Object dslValue(String property) {
-            return this.text.dslValue(property);
+            return switch (property) {
+                case "scroll.w" -> this.text.scrollWidth();
+                case "scroll.mode" -> this.text.scrollType() == TextElement.ScrollType.LOOP ? "loop" : "ping_pong";
+                case "scroll.speed" -> this.text.scrollVelocity() * 1000.0F;
+                case "scroll.pause" -> this.text.scrollDelayMs();
+                default -> this.text.dslValue(property);
+            };
         }
 
         @Override

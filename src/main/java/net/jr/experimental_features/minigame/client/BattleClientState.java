@@ -3,6 +3,7 @@ package net.jr.experimental_features.minigame.client;
 import javax.annotation.Nullable;
 import net.jr.Java_reforged;
 import net.jr.experimental_features.minigame.battle.BattlePhase;
+import net.jr.experimental_features.minigame.battle.BattleWorldLaunch;
 import net.jr.experimental_features.minigame.game.client.GameModeMusicController;
 import net.jr.experimental_features.minigame.network.BattleNetwork;
 import net.jr.registry.ModSounds;
@@ -31,6 +32,9 @@ public final class BattleClientState {
             (received, context) -> context.enqueueWork(() -> {
                 snapshot = received;
                 GameModeMusicController.syncBattleState();
+                if (received.phaseIndex() == BattlePhase.FINISH.ordinal() && received.remainingTicks() == 0) {
+                    BattleWorldLaunch.onRoundFinished();
+                }
             }));
         event.register(BattleNetwork.ChestRefill.TYPE,
             (received, context) -> context.enqueueWork(() -> {

@@ -23,7 +23,6 @@ public final class WorldMusicTransitionHandler {
         MusicManagerBridge bridge = (MusicManagerBridge) musicManager;
         bridge.javaReforged$setLoadingMode(true);
         bridge.javaReforged$setStopGraceTicks(Math.max(20, SoundTransitionConfig.fadeOutTicks));
-        bridge.javaReforged$fadeOutCurrentMusic();
         state.setFadeOnLoad(false);
         MusicTransitionManager.beginWorldLoad();
     }

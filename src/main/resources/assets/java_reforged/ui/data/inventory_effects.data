@@ -1,0 +1,28 @@
+background: ::ASSETS.toast_background
+ambient_background: ::ASSETS.toast_background
+background_config: if (${ui.fhd}) "fhd" else "hd"
+
+panel_height: 74
+compact_width: 64
+wide_min_width: 240
+margin_x: 4
+right_margin: 14
+row_step: 66
+max_rows: 5
+compressed_span: 264
+
+icon_size: 36
+icon_x: 14
+icon_y: 14
+
+font: ${fonts.java_reforged.minecraft_sevenv4}
+text_scale: 3
+text_x: 64
+text_y: 14
+text_right_padding: 14
+text_line_step: 27
+name_color: ::TEXT_BASE.text_color
+duration_color: #ff808080
+shadow: true
+shadow_color: ::TEXT_BASE.shadow_color
+legacy_shadow: false

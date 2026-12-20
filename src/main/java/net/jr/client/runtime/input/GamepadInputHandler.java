@@ -29,11 +29,14 @@ import net.jr.client.ui.navigation.UiInputModeController;
 import net.jr.client.ui.overlay.ScreenOverlays;
 import net.jr.client.ui.cursor.MouseCoordinates;
 import net.jr.experimental_features.gamepad_keyboard.GamepadKeyboardController;
+import net.jr.experimental_features.gamepad_keyboard.GamepadTextInput;
 import net.jr.registry.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.navigation.FocusNavigationEvent;
+import net.minecraft.client.gui.navigation.ScreenDirection;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -166,6 +169,7 @@ public final class GamepadInputHandler {
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
+
     }
 
     private static void handleVirtualCursorMovement(Minecraft mc, Screen screen, int slotId) {
@@ -227,6 +231,9 @@ public final class GamepadInputHandler {
         state.virtualCursorY = Math.max(0, Math.min(height, state.virtualCursorY));
 
         applyControllerCursorMagnet(screen, slotId, joystickMovedCursor);
+        if (joystickMovedCursor) {
+            InputActionHandler.dragCarriedStack(screen);
+        }
     }
 
     private static void applyControllerCursorMagnet(
@@ -573,12 +580,33 @@ public final class GamepadInputHandler {
         boolean containerFocusNavigation = screen instanceof AbstractContainerScreen<?>;
         boolean handled = UiInputModeController.applyUnifiedContainerFocusNavigation(screen, keyCode);
         if (!handled && !containerFocusNavigation) {
-            handled = screen.keyPressed(new net.minecraft.client.input.KeyEvent(keyCode, 0, 0));
+            if (directionalAction != null && focusedElement(screen) instanceof GamepadTextInput) {
+                handled = moveFocusFromTextInput(screen, directionalAction);
+            } else {
+                handled = screen.keyPressed(new net.minecraft.client.input.KeyEvent(keyCode, 0, 0));
+            }
         }
         if (handled) {
             syncVirtualCursorToFocusedComponent(screen);
         }
         screen.afterKeyboardAction();
+    }
+
+    private static boolean moveFocusFromTextInput(Screen screen, UiAction action) {
+        ScreenDirection direction = switch (action) {
+            case MOVE_LEFT -> ScreenDirection.LEFT;
+            case MOVE_RIGHT -> ScreenDirection.RIGHT;
+            case MOVE_UP -> ScreenDirection.UP;
+            case MOVE_DOWN -> ScreenDirection.DOWN;
+            default -> throw new IllegalArgumentException("Expected a directional action");
+        };
+        ComponentPath next = screen.nextFocusPath(new FocusNavigationEvent.ArrowNavigation(direction));
+        if (next == null) {
+            return false;
+        }
+        screen.clearFocus();
+        next.applyFocus(true);
+        return true;
     }
 
     private static boolean dispatchActionToFocusedElement(Screen screen, UiAction action) {
@@ -742,20 +770,7 @@ public final class GamepadInputHandler {
     }
 
     private static GuiEventListener focusedElement(Screen screen) {
-        GuiEventListener current = screen;
-        while (current instanceof ContainerEventHandler container) {
-            GuiEventListener child = container.getFocused();
-            if (child == null || child == current) {
-                break;
-            }
-            current = child;
-        }
-        if (current != screen) {
-            return current;
-        }
-
-        GuiEventListener fromPath = focusedLeaf(screen.getCurrentFocusPath());
-        return fromPath == screen ? null : fromPath;
+        return UiInputModeController.focusedElement(screen);
     }
 
     private static ScrollPanelElement focusedScrollViewport(Screen screen) {
@@ -782,19 +797,6 @@ public final class GamepadInputHandler {
         state.cursorInputSource = CursorInputSource.FOCUS_SLOT;
 
         resetFocusCursorAnimation(slotId, guiX, guiY);
-    }
-
-    private static GuiEventListener focusedLeaf(ComponentPath path) {
-        if (path == null) {
-            return null;
-        }
-        if (path instanceof ComponentPath.Leaf leaf) {
-            return leaf.component();
-        }
-        if (path instanceof ComponentPath.Path branch) {
-            return focusedLeaf(branch.childPath());
-        }
-        return path.component();
     }
 
     private static void syncVirtualCursorWithMouse(Minecraft mc, int slotId) {

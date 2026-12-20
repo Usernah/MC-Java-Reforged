@@ -1,0 +1,17 @@
+screen {
+    background {
+        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+    }
+    content {
+        ::OPTIONS_CONTROLS.page("controls.title") {
+            ::OPTIONS_CONTROLS.action("mouse", "options.mouse_settings")
+            ::OPTIONS_CONTROLS.action("bindings", "controls.keybinds")
+            ::OPTIONS_CONTROLS.action("controller", "controls.java_reforged.controller_options")
+            ::OPTIONS_CONTROLS.action("calibration", "controls.java_reforged.calibration")
+            ::OPTIONS_CONTROLS.toggle_option("toggle_crouch", "key.sneak")
+            ::OPTIONS_CONTROLS.toggle_option("toggle_sprint", "key.sprint")
+            ::OPTIONS_CONTROLS.toggle_option("toggle_attack", "key.attack")
+            ::OPTIONS_CONTROLS.toggle_option("toggle_use", "key.use")
+        }
+    }
+}

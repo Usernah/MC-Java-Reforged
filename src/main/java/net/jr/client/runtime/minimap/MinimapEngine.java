@@ -12,7 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.material.MapColor;
 
 public final class MinimapEngine {
-    public static final int TEXTURE_SIZE = 110;
+    public static final int TEXTURE_SIZE = 220;
 
     private final MinimapSurfaceSampler sampler =
             new MinimapSurfaceSampler();

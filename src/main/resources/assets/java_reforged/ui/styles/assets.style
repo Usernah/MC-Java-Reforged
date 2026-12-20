@@ -1,0 +1,242 @@
+# Minecraft / Encantamientos y fuentes
+@@import asset.from("minecraft", "textures/gui/sprites/container/enchanting_table/enchantment_slot.png") as enchanting_enchantment_slot_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/enchanting_table/enchantment_slot_disabled.png") as enchanting_enchantment_slot_disabled_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/enchanting_table/enchantment_slot_highlighted.png") as enchanting_enchantment_slot_highlighted_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/enchanting_table/level_1.png") as enchanting_level_1_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/enchanting_table/level_1_disabled.png") as enchanting_level_1_disabled_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/enchanting_table/level_2.png") as enchanting_level_2_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/enchanting_table/level_2_disabled.png") as enchanting_level_2_disabled_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/enchanting_table/level_3.png") as enchanting_level_3_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/enchanting_table/level_3_disabled.png") as enchanting_level_3_disabled_asset
+@@import asset.from("minecraft", "textures/entity/enchantment/enchanting_table_book.png") as enchanting_table_book_asset
+@@import asset.from("minecraft", "default") as font_default_asset
+@@import asset.from("minecraft", "alt") as font_galactic_asset
+
+@@def enchanting_enchantment_slot = @enchanting_enchantment_slot_asset
+@@def enchanting_enchantment_slot_disabled = @enchanting_enchantment_slot_disabled_asset
+@@def enchanting_enchantment_slot_highlighted = @enchanting_enchantment_slot_highlighted_asset
+@@def enchanting_level_1 = @enchanting_level_1_asset
+@@def enchanting_level_1_disabled = @enchanting_level_1_disabled_asset
+@@def enchanting_level_2 = @enchanting_level_2_asset
+@@def enchanting_level_2_disabled = @enchanting_level_2_disabled_asset
+@@def enchanting_level_3 = @enchanting_level_3_asset
+@@def enchanting_level_3_disabled = @enchanting_level_3_disabled_asset
+@@def enchanting_table_book = @enchanting_table_book_asset
+@@def font_default = @font_default_asset
+@@def font_galactic = @font_galactic_asset
+
+# Minecraft / Faro
+@@import asset.from("minecraft", "textures/gui/sprites/container/beacon/button.png") as beacon_button_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/beacon/button_disabled.png") as beacon_button_disabled_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/beacon/button_highlighted.png") as beacon_button_highlighted_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/beacon/button_selected.png") as beacon_button_selected_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/beacon/cancel.png") as beacon_cancel_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/beacon/confirm.png") as beacon_confirm_asset
+
+@@def beacon_button = @beacon_button_asset
+@@def beacon_button_disabled = @beacon_button_disabled_asset
+@@def beacon_button_highlighted = @beacon_button_highlighted_asset
+@@def beacon_button_selected = @beacon_button_selected_asset
+@@def beacon_cancel = @beacon_cancel_asset
+@@def beacon_confirm = @beacon_confirm_asset
+
+# Minecraft / Ítems
+@@import asset.from("minecraft", "textures/item/diamond.png") as item_diamond_asset
+@@import asset.from("minecraft", "textures/item/emerald.png") as item_emerald_asset
+@@import asset.from("minecraft", "textures/item/gold_ingot.png") as item_gold_ingot_asset
+@@import asset.from("minecraft", "textures/item/iron_ingot.png") as item_iron_ingot_asset
+@@import asset.from("minecraft", "textures/item/netherite_ingot.png") as item_netherite_ingot_asset
+
+@@def item_diamond = @item_diamond_asset
+@@def item_emerald = @item_emerald_asset
+@@def item_gold_ingot = @item_gold_ingot_asset
+@@def item_iron_ingot = @item_iron_ingot_asset
+@@def item_netherite_ingot = @item_netherite_ingot_asset
+
+# textures/controller/steam
+@@import asset.local("textures/controller/steam/button_select.png") as steam_button_select_asset
+
+@@def steam_button_select = @steam_button_select_asset
+
+# textures/gui/common
+@@import asset.local("textures/gui/common/bar.png") as bar_asset
+@@import asset.local("textures/gui/common/bar_full.png") as bar_full_asset
+@@import asset.local("textures/gui/common/toast_background.png") as toast_background_asset
+@@import asset.local("textures/gui/common/toast_background_ambient.png") as toast_background_ambient_asset
+@@import asset.from("minecraft", "textures/gui/tooltip/tooltip_background.png") as tooltip_background_asset
+@@import asset.local("textures/gui/common/beacon_tier1.png") as beacon_tier1_asset
+@@import asset.local("textures/gui/common/beacon_tier2.png") as beacon_tier2_asset
+@@import asset.local("textures/gui/common/beacon_tier3.png") as beacon_tier3_asset
+@@import asset.local("textures/gui/common/beacon_tier4.png") as beacon_tier4_asset
+@@import asset.local("textures/gui/common/brew_progress.png") as brew_progress_asset
+@@import asset.local("textures/gui/common/bubbles.png") as bubbles_asset
+@@import asset.local("textures/gui/common/flame_base.png") as flame_base_asset
+@@import asset.local("textures/gui/common/flame_progress.png") as flame_progress_asset
+@@import asset.local("textures/gui/common/fuel_length.png") as fuel_length_asset
+@@import asset.local("textures/gui/common/loading_circle_gray.png") as loading_circle_gray_asset
+@@import asset.local("textures/gui/common/loading_circle_withe.png") as loading_circle_white_asset
+@@import asset.local("textures/gui/common/recipe_progress.png") as recipe_progress_asset
+@@import asset.local("textures/gui/common/recipe_result.png") as recipe_result_asset
+
+@@def bar = @bar_asset
+@@def bar_full = @bar_full_asset
+@@def toast_background = @toast_background_asset
+@@def toast_background_ambient = @toast_background_ambient_asset
+@@def tooltip_background = @tooltip_background_asset
+@@def beacon_tier1 = @beacon_tier1_asset
+@@def beacon_tier2 = @beacon_tier2_asset
+@@def beacon_tier3 = @beacon_tier3_asset
+@@def beacon_tier4 = @beacon_tier4_asset
+@@def brew_progress = @brew_progress_asset
+@@def bubbles = @bubbles_asset
+@@def flame_base = @flame_base_asset
+@@def flame_progress = @flame_progress_asset
+@@def fuel_length = @fuel_length_asset
+@@def loading_circle_gray = @loading_circle_gray_asset
+@@def loading_circle_white = @loading_circle_white_asset
+@@def recipe_progress = @recipe_progress_asset
+@@def recipe_result = @recipe_result_asset
+
+# textures/gui/containers
+@@import asset.local("textures/gui/containers/background_panel.png") as background_panel_asset
+@@import asset.local("textures/gui/containers/brewing_stand_slots.png") as brewing_stand_slots_asset
+@@import asset.local("textures/gui/containers/container_background.png") as container_background_asset
+@@import asset.local("textures/gui/containers/container_dark.png") as container_dark_asset
+@@import asset.local("textures/gui/containers/container_panel.png") as container_panel_asset
+@@import asset.local("textures/gui/containers/container_title.png") as container_title_asset
+@@import asset.local("textures/gui/containers/gridstone.png") as grindstone_asset
+@@import asset.local("textures/gui/containers/player_background.png") as player_background_asset
+@@import asset.local("textures/gui/containers/recipe_list_background.png") as recipe_list_background_asset
+@@import asset.local("textures/gui/containers/slot_gray.png") as slot_gray_asset
+@@import asset.local("textures/gui/containers/slot_gray_alpha.png") as slot_gray_alpha_asset
+
+@@def background_panel = @background_panel_asset
+@@def brewing_stand_slots = @brewing_stand_slots_asset
+@@def container_background = @container_background_asset
+@@def container_dark = @container_dark_asset
+@@def container_panel = @container_panel_asset
+@@def container_title = @container_title_asset
+@@def grindstone = @grindstone_asset
+@@def player_background = @player_background_asset
+@@def recipe_list_background = @recipe_list_background_asset
+@@def slot_gray = @slot_gray_asset
+@@def slot_gray_alpha = @slot_gray_alpha_asset
+
+# textures/gui/icons
+@@import asset.local("textures/gui/icons/building_blocks.png") as icon_building_blocks_asset
+@@import asset.local("textures/gui/icons/check.png") as icon_check_asset
+@@import asset.local("textures/gui/icons/decoration.png") as icon_decoration_asset
+@@import asset.local("textures/gui/icons/equipment.png") as icon_equipment_asset
+@@import asset.local("textures/gui/icons/left_arrow.png") as icon_left_arrow_asset
+@@import asset.local("textures/gui/icons/materials.png") as icon_materials_asset
+@@import asset.local("textures/gui/icons/missing_material.png") as icon_missing_material_asset
+@@import asset.local("textures/gui/icons/recipe_variants_closed.png") as icon_recipe_variants_closed_asset
+@@import asset.local("textures/gui/icons/recipe_variants_open.png") as icon_recipe_variants_open_asset
+@@import asset.local("textures/gui/icons/redstone_and_mechanisms.png") as icon_redstone_and_mechanisms_asset
+@@import asset.local("textures/gui/icons/search.png") as icon_search_asset
+
+@@def icon_building_blocks = @icon_building_blocks_asset
+@@def icon_check = @icon_check_asset
+@@def icon_decoration = @icon_decoration_asset
+@@def icon_equipment = @icon_equipment_asset
+@@def icon_left_arrow = @icon_left_arrow_asset
+@@def icon_materials = @icon_materials_asset
+@@def icon_missing_material = @icon_missing_material_asset
+@@def icon_recipe_variants_closed = @icon_recipe_variants_closed_asset
+@@def icon_recipe_variants_open = @icon_recipe_variants_open_asset
+@@def icon_redstone_and_mechanisms = @icon_redstone_and_mechanisms_asset
+@@def icon_search = @icon_search_asset
+
+# textures/gui/logo
+@@import asset.local("textures/gui/logo/edition.png") as edition_logo_asset
+@@import asset.local("textures/gui/logo/minecraft.png") as minecraft_logo_asset
+
+@@def edition_logo = @edition_logo_asset
+@@def minecraft_logo = @minecraft_logo_asset
+
+@@import asset.from("minecraft", "textures/gui/sprites/icon/draft_report.png") as draft_report_asset
+@@def draft_report = @draft_report_asset
+
+# textures/gui/widgets
+@@import asset.local("textures/gui/widgets/button.png") as button_asset
+@@import asset.local("textures/gui/widgets/button_disabled.png") as button_disabled_asset
+@@import asset.local("textures/gui/widgets/button_highlighted.png") as button_highlighted_asset
+@@import asset.local("textures/gui/widgets/hover.png") as button_hover_asset
+@@import asset.local("textures/gui/widgets/edit_box.png") as edit_box_asset
+@@import asset.local("textures/gui/widgets/edit_box_disabled.png") as edit_box_disabled_asset
+@@import asset.local("textures/gui/widgets/item_slot.png") as item_slot_asset
+@@import asset.local("textures/gui/widgets/recipe_slot_available.png") as recipe_slot_available_asset
+@@import asset.local("textures/gui/widgets/recipe_slot_unavailable.png") as recipe_slot_unavailable_asset
+@@import asset.local("textures/gui/widgets/recipe_variant_available.png") as recipe_variant_available_asset
+@@import asset.local("textures/gui/widgets/recipe_variant_unavailable.png") as recipe_variant_unavailable_asset
+@@import asset.local("textures/gui/widgets/scroller.png") as scroller_asset
+@@import asset.local("textures/gui/widgets/scroller_disabled.png") as scroller_disabled_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/crafting_menu/scroller.png") as menu_scroller_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/crafting_menu/scroller_disabled.png") as menu_scroller_disabled_asset
+@@import asset.local("textures/gui/widgets/slider.png") as slider_asset
+@@import asset.local("textures/gui/widgets/slider_disabled.png") as slider_disabled_asset
+@@import asset.local("textures/gui/widgets/slider_highlighted.png") as slider_highlighted_asset
+@@import asset.local("textures/gui/widgets/tab_center.png") as tab_center_asset
+@@import asset.local("textures/gui/widgets/tab_center_selected.png") as tab_center_selected_asset
+@@import asset.local("textures/gui/widgets/tab_left.png") as tab_left_asset
+@@import asset.local("textures/gui/widgets/tab_left_selected.png") as tab_left_selected_asset
+@@import asset.local("textures/gui/widgets/tab_right.png") as tab_right_asset
+@@import asset.local("textures/gui/widgets/tab_right_selected.png") as tab_right_selected_asset
+
+@@def button = @button_asset
+@@def button_disabled = @button_disabled_asset
+@@def button_highlighted = @button_highlighted_asset
+@@def button_hover = @button_hover_asset
+@@def edit_box = @edit_box_asset
+@@def edit_box_disabled = @edit_box_disabled_asset
+@@def item_slot = @item_slot_asset
+@@def recipe_slot_available = @recipe_slot_available_asset
+@@def recipe_slot_unavailable = @recipe_slot_unavailable_asset
+@@def recipe_variant_available = @recipe_variant_available_asset
+@@def recipe_variant_unavailable = @recipe_variant_unavailable_asset
+@@def scroller = @scroller_asset
+@@def scroller_disabled = @scroller_disabled_asset
+@@def menu_scroller = @menu_scroller_asset
+@@def menu_scroller_disabled = @menu_scroller_disabled_asset
+@@def slider = @slider_asset
+@@def slider_disabled = @slider_disabled_asset
+@@def slider_highlighted = @slider_highlighted_asset
+@@def tab_center = @tab_center_asset
+@@def tab_center_selected = @tab_center_selected_asset
+@@def tab_left = @tab_left_asset
+@@def tab_left_selected = @tab_left_selected_asset
+@@def tab_right = @tab_right_asset
+@@def tab_right_selected = @tab_right_selected_asset
+
+@@import asset.from("minecraft", "textures/gui/sprites/container/cartography_table/map.png") as cartography_map_asset
+@@def cartography_map = @cartography_map_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/cartography_table/scaled_map.png") as cartography_scaled_map_asset
+@@def cartography_scaled_map = @cartography_scaled_map_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/cartography_table/duplicated_map.png") as cartography_duplicated_map_asset
+@@def cartography_duplicated_map = @cartography_duplicated_map_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/cartography_table/locked.png") as cartography_locked_asset
+@@def cartography_locked = @cartography_locked_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/villager/experience_bar_background.png") as merchant_experience_bar_background_asset
+@@def merchant_experience_bar_background = @merchant_experience_bar_background_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/villager/experience_bar_current.png") as merchant_experience_bar_current_asset
+@@def merchant_experience_bar_current = @merchant_experience_bar_current_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/villager/experience_bar_result.png") as merchant_experience_bar_result_asset
+@@def merchant_experience_bar_result = @merchant_experience_bar_result_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/villager/trade_arrow.png") as merchant_trade_arrow_asset
+@@def merchant_trade_arrow = @merchant_trade_arrow_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/villager/trade_arrow_out_of_stock.png") as merchant_trade_arrow_out_of_stock_asset
+@@def merchant_trade_arrow_out_of_stock = @merchant_trade_arrow_out_of_stock_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/villager/out_of_stock.png") as merchant_out_of_stock_asset
+@@def merchant_out_of_stock = @merchant_out_of_stock_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/crafter/disabled_slot.png") as crafter_disabled_slot_asset
+@@def crafter_disabled_slot = @crafter_disabled_slot_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/crafter/powered_redstone.png") as crafter_powered_asset
+@@def crafter_powered = @crafter_powered_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/crafter/unpowered_redstone.png") as crafter_unpowered_asset
+@@def crafter_unpowered = @crafter_unpowered_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/slot/banner.png") as loom_banner_slot_asset
+@@def loom_banner_slot = @loom_banner_slot_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/slot/dye.png") as loom_dye_slot_asset
+@@def loom_dye_slot = @loom_dye_slot_asset
+@@import asset.from("minecraft", "textures/gui/sprites/container/slot/banner_pattern.png") as loom_pattern_slot_asset
+@@def loom_pattern_slot = @loom_pattern_slot_asset

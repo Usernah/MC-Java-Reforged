@@ -19,11 +19,7 @@ public record BottomHudFramebufferLayout(
         float hudScaleMultiplier
     ) {
         UiResolution resolution = UiFramebufferPresentation.resolution();
-        float baseScale = UiFramebufferPresentation.scale(viewport);
-        float absoluteScale =
-            baseScale * Math.max(hudScaleMultiplier, Float.MIN_NORMAL);
-        float scale = absoluteScale
-            / Math.max(parentPresentationScale, Float.MIN_NORMAL);
+        float scale = relativeScale(viewport, parentPresentationScale, hudScaleMultiplier);
         int width = Math.max(
             1,
             (int)Math.ceil(Math.max(1, parentWidth) / scale)
@@ -32,14 +28,22 @@ public record BottomHudFramebufferLayout(
             1,
             (int)Math.ceil(Math.max(1, parentHeight) / scale)
         );
-        int rasterScale =
-            UiFramebufferPresentation.rasterScale(viewport, absoluteScale);
         return new BottomHudFramebufferLayout(
             resolution,
             width,
             height,
-            rasterScale,
+            UiFramebufferPresentation.RASTER_SCALE,
             scale
         );
+    }
+
+    public static float relativeScale(
+        ViewportArea viewport,
+        float parentPresentationScale,
+        float hudScaleMultiplier
+    ) {
+        float baseScale = UiFramebufferPresentation.scale(viewport);
+        return baseScale * Math.max(hudScaleMultiplier, Float.MIN_NORMAL)
+            / Math.max(parentPresentationScale, Float.MIN_NORMAL);
     }
 }

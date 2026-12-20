@@ -3,8 +3,7 @@ package net.jr.client.ui.presentation;
 
 public enum UiFramebufferScale {
     FULL_HD(0.25F),
-    HD(0.50F),
-    SMALL(0.50F);
+    HD(0.50F);
 
     private final float value;
 

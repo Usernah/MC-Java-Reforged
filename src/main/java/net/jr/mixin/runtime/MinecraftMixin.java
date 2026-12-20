@@ -270,6 +270,24 @@ public abstract class MinecraftMixin {
         );
     }
 
+    @Inject(
+            method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/Gui;setClientLevelTeardownInProgress(Z)V",
+                    ordinal = 0,
+                    shift = At.Shift.AFTER
+            )
+    )
+    private void javaReforged$clearPrimaryChatWhenLevelAlreadyCleared(CallbackInfo ci) {
+        var primary = SlotResolver.requirePrimary();
+        // Vanilla skips Hud.onDisconnected once closing the connection clears the level.
+        if (primary.renderState().level() == null) {
+            Minecraft minecraft = (Minecraft)(Object)this;
+            primary.runForSlot(() -> minecraft.gui.hud.getChat().clearMessages(true));
+        }
+    }
+
     @WrapOperation(
             method = "startUseItem",
             at = @At(

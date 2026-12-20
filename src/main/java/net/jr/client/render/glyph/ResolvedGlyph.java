@@ -17,12 +17,12 @@ public record ResolvedGlyph(
     float sideAdvance,
     float advance
 ) {
-    public static ResolvedGlyph from(GlyphDefinition definition) {
+    public static ResolvedGlyph from(GlyphDefinition definition, float scale) {
         GlyphTextureBounds bounds = GlyphTextureBoundsCache.get(definition.asset());
-        float drawHeight = definition.height();
+        float drawHeight = definition.height() * scale;
         float drawWidth = definition.width() == null
             ? bounds.drawWidthForHeight(drawHeight)
-            : definition.width();
+            : definition.width() * scale;
         float visibleLeft = bounds.visibleLeft(drawWidth);
         float visibleRight = bounds.visibleRight(drawWidth);
         float visibleTop = bounds.visibleTop(drawHeight);

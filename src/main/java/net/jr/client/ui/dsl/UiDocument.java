@@ -227,7 +227,7 @@ public final class UiDocument {
 
     public sealed interface Value permits StringValue, NumberValue, BooleanValue, NullValue,
         ColorValue, BareValue, ReferenceValue, RegisteredStyleValue, BlueprintParameterValue,
-        ExposedDataValue, GlyphValue, ListValue, TupleValue,
+        ContextValue, GlyphValue, ListValue, TupleValue,
         ObjectValue, CallValue, ElementValue, ConditionalValue, LogicalValue, NegatedValue, ComparisonValue,
         ArithmeticValue, ArithmeticNegationValue {
         Position position();
@@ -294,7 +294,18 @@ public final class UiDocument {
         }
     }
 
-    public record ExposedDataValue(List<String> path, Position position) implements Value {
+    public sealed interface ContextValue extends Value permits ExposedDataValue, EntryValue {
+        List<String> path();
+    }
+
+    public record EntryValue(List<String> path, Position position) implements ContextValue {
+        public EntryValue {
+            path = immutablePath(path);
+            Objects.requireNonNull(position, "position");
+        }
+    }
+
+    public record ExposedDataValue(List<String> path, Position position) implements ContextValue {
         public ExposedDataValue {
             path = immutablePath(path);
             Objects.requireNonNull(position, "position");

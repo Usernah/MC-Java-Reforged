@@ -1,0 +1,24 @@
+screen {
+    background {
+        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+    }
+    content {
+        ::OPTIONS_CONTROLS.page("options.java_reforged.interface") {
+            ::OPTIONS_CONTROLS.slider_option("hud_scale", "options.java_reforged.hud_scale")
+            ::OPTIONS_CONTROLS.slider_option("split_hud_scale", "options.java_reforged.split_hud_scale")
+            ::OPTIONS_CONTROLS.slider_option("gui_scale", "options.guiScale")
+            ::OPTIONS_CONTROLS.slider_option("interface_mode", "options.java_reforged.interface_mode")
+            ::OPTIONS_CONTROLS.slider_option("split_orientation", "menu.java_reforged.video.split_orientation")
+            ::OPTIONS_CONTROLS.slider_option("safe_zone", "options.java_reforged.safe_zone")
+            ::OPTIONS_CONTROLS.toggle_option("player_name_hud", "options.java_reforged.player_name_hud")
+            ::OPTIONS_CONTROLS.toggle_option("player_model_hud", "options.java_reforged.player_model_hud")
+            ::OPTIONS_CONTROLS.toggle_option("coordinates", "options.java_reforged.coordinates")
+            ::OPTIONS_CONTROLS.slider_option("hud_opacity", "options.java_reforged.hud_opacity")
+            ::OPTIONS_CONTROLS.toggle_option("control_hints", "options.java_reforged.control_hints")
+            ::OPTIONS_CONTROLS.toggle_option("locator_bar", "options.java_reforged.locator_bar")
+            ::OPTIONS_CONTROLS.toggle_option("world_player_names", "options.java_reforged.world_player_names")
+            ::OPTIONS_CONTROLS.slider_option("attack_indicator", "options.attackIndicator")
+            ::OPTIONS_CONTROLS.toggle_option("autosave_indicator", "options.autosaveIndicator")
+        }
+    }
+}

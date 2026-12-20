@@ -85,7 +85,7 @@ public final class ScreenFramebufferPass {
     private static GuiCompositionTarget target(int slotId) {
         GuiCompositionTarget target = TARGETS[slotId];
         if (target == null) {
-            target = new GuiCompositionTarget();
+            target = GuiCompositionTarget.forScreen();
             TARGETS[slotId] = target;
         }
         return target;

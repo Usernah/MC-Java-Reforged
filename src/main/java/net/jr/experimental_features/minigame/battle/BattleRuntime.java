@@ -1,11 +1,11 @@
 package net.jr.experimental_features.minigame.battle;
 
 import net.jr.Java_reforged;
-import net.jr.experimental_features.minigame.MapPoints;
 import net.jr.experimental_features.minigame.PointGroup;
 import net.jr.experimental_features.minigame.client.BattleClientState;
 import net.jr.experimental_features.minigame.game.GameModeContext;
 import net.jr.experimental_features.minigame.game.GameModeState;
+import net.jr.experimental_features.minigame.game.MinigameWorldRules;
 import net.jr.experimental_features.minigame.network.BattleNetwork;
 import net.jr.playerdata.PlayerProfileDataManager;
 import net.jr.registry.ModSounds;
@@ -18,14 +18,12 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.gamerules.GameRuleMap;
-import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
@@ -41,6 +39,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.util.*;
 
 import static net.minecraft.client.server.IntegratedServer.MAX_PLAYERS;
@@ -51,7 +52,7 @@ public final class BattleRuntime {
     private static final Map<UUID, BattlePlayerState> PLAYER_STATES = new HashMap<>();
     private static final Map<UUID, GameType> PENDING_GAME_MODE_RESTORE = new HashMap<>();
     private static final Map<BlockPos, Long> REFILL_PARTICLES = new HashMap<>();
-    private static final int MIN_PLAYERS_TO_START = 2;
+    private static final int MIN_PLAYERS_TO_START = GameModeState.BATTLE.minimumPlayers();
     private static final int STARTING_LIVES = 1;
     private static final int REFILL_INTERVAL_TICKS = 600;
     private static final String BATTLE_NAMETAG_TEAM = "javareforged_battle";
@@ -62,20 +63,30 @@ public final class BattleRuntime {
     private static UUID winnerId;
     private static int phaseTicksRemaining;
     private static int phaseTicksElapsed;
-    private static final Vec3 START_LOOK = Vec3.atCenterOf(new BlockPos(219, 70, -220));
+    private static BattleMapPoints mapPoints;
 
     private BattleRuntime() {
     }
 
     public static boolean startEngineMinigame(MinecraftServer server, ServerLevel level) {
-        if (GameModeContext.isBattle()) {
+        if (!GameModeContext.isVanilla()) {
             return false;
         }
 
+        BattleMapPoints points;
+        var worldConfig = server.getWorldPath(LevelResource.ROOT).resolve(BattleMapPoints.FILE_NAME);
+        try {
+            points = Files.exists(worldConfig, LinkOption.NOFOLLOW_LINKS)
+                    ? BattleMapPoints.read(worldConfig) : BattleMap.COVE.readPoints();
+        } catch (IOException | RuntimeException failure) {
+            Java_reforged.LOGGER.error("Could not load Battle map points for {}", worldConfig, failure);
+            return false;
+        }
         resetSession();
+        mapPoints = points;
         GameModeContext.setCurrentMode(GameModeState.BATTLE);
         startBattle(server);
-        configurationWorld(server, level);
+        MinigameWorldRules.apply(server, level, GameModeState.BATTLE);
         return true;
     }
 
@@ -403,6 +414,7 @@ public final class BattleRuntime {
     }
 
     public static void resetSession() {
+        mapPoints = null;
         currentPhase = null;
         winnerId = null;
         phaseTicksRemaining = 0;
@@ -415,35 +427,6 @@ public final class BattleRuntime {
         winnerId = null;
         enterPhase(server, BattlePhase.WAIT_FOR_PLAYERS);
         stageWaitingPlayers(server);
-    }
-
-    private static void configurationWorld(MinecraftServer server, ServerLevel level) {
-        GameRuleMap battleRulesMap = new GameRuleMap.Builder().build();
-
-        server.setDifficulty(Difficulty.NORMAL,true);
-        server.setDifficultyLocked(true);
-
-        battleRulesMap.set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, 0);
-        battleRulesMap.set(GameRules.ADVANCE_WEATHER, false);
-        battleRulesMap.set(GameRules.ADVANCE_TIME,false);
-        battleRulesMap.set(GameRules.SPAWN_MOBS, false);
-        battleRulesMap.set(GameRules.SPAWN_WARDENS, false);
-        battleRulesMap.set(GameRules.SPAWN_PATROLS, false);
-        battleRulesMap.set(GameRules.MOB_GRIEFING, false);
-        battleRulesMap.set(GameRules.BLOCK_DROPS, false);
-
-        level.dimensionType().defaultClock().ifPresent(clock ->
-                server.clockManager().setTotalTicks(clock, 6000L)
-        );
-
-        server.setWeatherParameters(
-                0,
-                0,
-                false,
-                false
-        );
-
-        server.getGameRules().setAll(battleRulesMap, server.getConnection().getServer());
     }
 
     private static void tickWaitingForPlayers(MinecraftServer server) {
@@ -643,7 +626,7 @@ public final class BattleRuntime {
                 state.positionedForRound = true;
                 player.lookAt(
                         EntityAnchorArgument.Anchor.EYES,
-                        START_LOOK
+                        mapPoints.center()
                 );
             }
         }
@@ -694,9 +677,7 @@ public final class BattleRuntime {
 
     private static Vec3 resolveRespawnPoint(ServerPlayer player) {
         List<Vec3> points = new java.util.ArrayList<>(resolveCentralPoints());
-        MapPoints.INSTANCE.getPoints(PointGroup.SPAWN_SECONDARY).stream()
-            .map(point -> new Vec3(point.X() + 0.5D, point.Y(), point.Z() + 0.5D))
-            .forEach(points::add);
+        points.addAll(mapPoints.points(PointGroup.SPAWN_SECONDARY));
         return points.isEmpty() ? player.position() : points.get(player.level().getRandom().nextInt(points.size()));
     }
 
@@ -899,9 +880,11 @@ public final class BattleRuntime {
     }
 
     private static List<Vec3> resolveCentralPoints() {
-        return MapPoints.INSTANCE.getPoints(PointGroup.SPAWN_CENTRAL).stream()
-            .map(point -> new Vec3(point.X() + 0.5D, point.Y(), point.Z() + 0.5D))
-            .toList();
+        return mapPoints.points(PointGroup.SPAWN_CENTRAL);
+    }
+
+    static BattleMapPoints mapPoints() {
+        return mapPoints;
     }
 
     private static final class BattlePlayerState {

@@ -5,6 +5,7 @@ import net.jr.api.client.resource.Asset;
 import net.jr.client.components.elements.VisualAnchor;
 import net.jr.client.components.widgets.GridDirection;
 import net.jr.client.ui.dsl.UiCompiledDocument.Expression;
+import net.jr.client.ui.dsl.UiCompiledDocument.DataType;
 import net.jr.client.ui.dsl.UiCompiledDocument.Vector2Definition;
 import net.jr.client.ui.dsl.UiDocument.ArithmeticNegationValue;
 import net.jr.client.ui.dsl.UiDocument.ArithmeticValue;
@@ -12,6 +13,7 @@ import net.jr.client.ui.dsl.UiDocument.BooleanValue;
 import net.jr.client.ui.dsl.UiDocument.CallValue;
 import net.jr.client.ui.dsl.UiDocument.ConditionalValue;
 import net.jr.client.ui.dsl.UiDocument.ComparisonValue;
+import net.jr.client.ui.dsl.UiDocument.ContextValue;
 import net.jr.client.ui.dsl.UiDocument.ExposedDataValue;
 import net.jr.client.ui.dsl.UiDocument.GlyphValue;
 import net.jr.api.client.render.glyph.Glyphs;
@@ -72,9 +74,9 @@ final class UiExpressionCompiler {
                 throw this.context.error(document, value.position(), "Invalid number '" + number.literal() + "'");
             }
         }
-        if (value instanceof ExposedDataValue data) {
+        if (value instanceof ContextValue data) {
             this.validateDataContext(document, data, allowThis);
-            return context -> asNumber(context.resolve(data.path()), document.source(), data.position()).floatValue();
+            return context -> asNumber(context.resolve(data.path(), DataType.NUMBER), document.source(), data.position()).floatValue();
         }
         if (value instanceof ElementValue element) {
             Expression<Object> expression = this.element(document, element);
@@ -155,9 +157,9 @@ final class UiExpressionCompiler {
         if (value instanceof BooleanValue bool) {
             return constant(bool.value());
         }
-        if (value instanceof ExposedDataValue data) {
+        if (value instanceof ContextValue data) {
             this.validateDataContext(document, data, allowThis);
-            return context -> asBoolean(context.resolve(data.path()), document.source(), data.position());
+            return context -> asBoolean(context.resolve(data.path(), DataType.BOOLEAN), document.source(), data.position());
         }
         if (value instanceof ElementValue element) {
             Expression<Object> expression = this.element(document, element);
@@ -250,7 +252,7 @@ final class UiExpressionCompiler {
                 return java.util.Collections.unmodifiableMap(resolvedValues);
             };
         }
-        if (value instanceof ExposedDataValue data) {
+        if (value instanceof ContextValue data) {
             this.validateDataContext(document, data, allowThis);
             return context -> context.resolve(data.path());
         }
@@ -292,9 +294,9 @@ final class UiExpressionCompiler {
         if (value instanceof UiDocument.BareValue bare) {
             return constant(bare.value());
         }
-        if (value instanceof ExposedDataValue data) {
+        if (value instanceof ContextValue data) {
             this.validateDataContext(document, data, allowThis);
-            return context -> Objects.toString(context.resolve(data.path()), "");
+            return context -> Objects.toString(context.resolve(data.path(), DataType.TEXT), "");
         }
         if (value instanceof ElementValue element) {
             Expression<Object> expression = this.element(document, element);
@@ -328,8 +330,8 @@ final class UiExpressionCompiler {
         if (value instanceof ExposedDataValue data && data.path().size() == 1) {
             this.validateDataContext(document, data, allowThis);
             String id = data.path().getFirst();
-            return context -> context.contains(data.path())
-                ? Objects.toString(context.resolve(data.path()), "")
+            return context -> context.contains(data.path()) || context.suppliesMissingValues()
+                ? Objects.toString(context.resolve(data.path(), DataType.TEXT), "")
                 : Glyphs.marker(null, null, id);
         }
         if (value instanceof ConditionalValue conditional) {
@@ -352,10 +354,10 @@ final class UiExpressionCompiler {
     Expression<Asset> asset(UiDocument document, Value value, boolean allowThis, int depth)
         throws UiCompileException {
         this.references.checkDepth(document, value, depth);
-        if (value instanceof ExposedDataValue data) {
+        if (value instanceof ContextValue data) {
             this.validateDataContext(document, data, allowThis);
             return context -> {
-                Object resolved = context.resolve(data.path());
+                Object resolved = context.resolve(data.path(), DataType.ASSET);
                 if (resolved instanceof Asset asset) {
                     return asset;
                 }
@@ -394,9 +396,9 @@ final class UiExpressionCompiler {
         if (value instanceof UiDocument.ColorValue color) {
             return constant(parseColor(document, color));
         }
-        if (value instanceof ExposedDataValue data) {
+        if (value instanceof ContextValue data) {
             this.validateDataContext(document, data, allowThis);
-            return context -> asColor(context.resolve(data.path()), document.source(), data.position());
+            return context -> asColor(context.resolve(data.path(), DataType.COLOR), document.source(), data.position());
         }
         if (value instanceof ElementValue element) {
             Expression<Object> expression = this.element(document, element);
@@ -430,6 +432,22 @@ final class UiExpressionCompiler {
     }
 
     Expression<VisualAnchor> visualAnchor(
+        UiDocument document, Value anchor, Value safeZone, boolean allowThis
+    ) throws UiCompileException {
+        Expression<VisualAnchor> placement = anchor == null ? constant(VisualAnchor.NONE)
+            : this.visualAnchor(document, anchor, allowThis, 0);
+        if (safeZone == null) {
+            return placement;
+        }
+
+        Expression<Boolean> enabled = this.bool(document, safeZone, allowThis, 0);
+        return context -> {
+            VisualAnchor resolved = placement.resolve(context);
+            return enabled.resolve(context) ? resolved.inSafeZone() : resolved;
+        };
+    }
+
+    private Expression<VisualAnchor> visualAnchor(
         UiDocument document, Value value, boolean allowThis, int depth
     ) throws UiCompileException {
         if (value instanceof StringValue string) {
@@ -455,6 +473,14 @@ final class UiExpressionCompiler {
         UiDocument document, Value value, boolean allowThis, int depth
     ) throws UiCompileException {
         this.references.checkDepth(document, value, depth);
+        if (value instanceof StringValue literal) {
+            return switch (literal.value().trim().toLowerCase(Locale.ROOT)) {
+                case "vertical" -> this.constant(GridDirection.vertical(GridDirection.HorizontalAlignment.LEFT));
+                case "horizontal" -> this.constant(GridDirection.horizontal(GridDirection.VerticalAlignment.TOP));
+                default -> throw this.context.error(document, value.position(),
+                    "Expected \"vertical\" or \"horizontal\" for a grid direction literal");
+            };
+        }
         if (value instanceof CallValue call) {
             if (call.arguments().size() != 1) {
                 throw this.context.error(document, call.position(),
@@ -733,8 +759,11 @@ final class UiExpressionCompiler {
         return context -> context.resolveElement(element.id(), element.property());
     }
 
-    private void validateDataContext(UiDocument document, ExposedDataValue data, boolean allowThis)
+    private void validateDataContext(UiDocument document, ContextValue data, boolean allowThis)
         throws UiCompileException {
+        if (data instanceof UiDocument.EntryValue && this.context.collectionDepth == 0) {
+            throw this.context.error(document, data.position(), "entry.* is only valid inside @@collection");
+        }
         this.context.profile().require(
             UiLanguageCapability.EXPOSED_DATA, document, data.position()
         );

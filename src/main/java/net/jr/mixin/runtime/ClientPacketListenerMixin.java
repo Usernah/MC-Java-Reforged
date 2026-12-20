@@ -2,17 +2,21 @@ package net.jr.mixin.runtime;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import java.util.UUID;
 import net.jr.client.runtime.network.ClientPacketHandler;
 import net.jr.client.runtime.network.PacketExecutionRouter;
+import net.jr.experimental_features.minigame.glide.GlideRaceClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket;
 import net.minecraft.network.protocol.game.ClientboundLoginPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundTakeItemEntityPacket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -34,6 +38,14 @@ public abstract class ClientPacketListenerMixin {
     @WrapMethod(method = "handlePlayerCombatKill")
     private void javaReforged$openDeathScreenForListenerClient(ClientboundPlayerCombatKillPacket packet, Operation<Void> original) {
         this.javaReforged$runPacketForListener(() -> original.call(packet));
+    }
+
+    @WrapOperation(
+        method = "handlePlayerCombatKill",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;shouldShowDeathScreen()Z")
+    )
+    private boolean javaReforged$showDeathScreenForGlide(LocalPlayer player, Operation<Boolean> original) {
+        return GlideRaceClient.activeFor(player) || original.call(player);
     }
 
     @WrapMethod(method = "handleRespawn")
@@ -80,6 +92,15 @@ public abstract class ClientPacketListenerMixin {
     @Inject(method = "handleMovePlayer", at = @At("TAIL"))
     private void javaReforged$markInitialPositionSynchronized(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
         ClientPacketHandler.markInitialPositionSynchronized((ClientPacketListener) (Object) this);
+    }
+
+    @Inject(method = "handleTakeItemEntity", at = @At(
+        value = "INVOKE",
+        target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V",
+        shift = At.Shift.AFTER
+    ))
+    private void javaReforged$trackHotbarPickup(ClientboundTakeItemEntityPacket packet, CallbackInfo ci) {
+        ClientPacketHandler.trackHotbarPickup((ClientPacketListener) (Object) this, packet);
     }
 
     private void javaReforged$runPacketForListener(Runnable action) {

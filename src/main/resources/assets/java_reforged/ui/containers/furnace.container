@@ -1,0 +1,108 @@
+container {
+    background {
+        ::GRAPHICS.panel_bounds(0, -16, 520, 580)
+    }
+
+    content {
+        ::TEXT_BASE.rInventoryTitleScaled(${furnace.title}, 26, 24, left, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${furnace.inventory_title}, 26, 288, left, 3)
+
+        loading_bar {
+            id: "fuel"
+            x: 240
+            y: 136
+            w: 60
+            h: 56
+            progress: ${furnace.fuel_progress}
+            direction: bottom_to_top
+
+            background {
+                ::GRAPHICS.flame_background(0, 0, ${this.w}, ${this.h})
+            }
+
+            fill {
+                ::GRAPHICS.flame_progress(0, 0, ${this.fill_w}, ${this.fill_h})
+            }
+        }
+
+        loading_bar {
+            id: "cook"
+            x: 328
+            y: 137
+            w: 50
+            h: 42
+            progress: ${furnace.cook_progress}
+            direction: left_to_right
+
+            background {
+                ::GRAPHICS.recipe_arrow(0, 0, ${this.w}, ${this.h})
+            }
+
+            fill {
+                ::GRAPHICS.recipe_progress(0, 0, ${this.fill_w}, ${this.fill_h})
+            }
+        }
+
+        item_slots {
+            id: "menu"
+            map: "furnace"
+
+            background {
+                ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height})
+            }
+
+            point {
+                group: "furnace_ingredient"
+                index: 0
+                x: 236
+                y: 63
+                size: 68
+                item_size: 60
+                background {
+                    ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height})
+                }
+            }
+
+            point {
+                group: "furnace_fuel"
+                index: 0
+                x: 236
+                y: 196
+                size: 68
+                item_size: 60
+                background {
+                    ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height})
+                }
+            }
+
+            point {
+                group: "furnace_result"
+                index: 0
+                x: 404
+                y: 116
+                size: 84
+                item_size: 80
+                background {
+                    ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height})
+                }
+            }
+
+            grid {
+                group: "player_inventory"
+                x: 26
+                y: 323
+                columns: 9
+                size: 52
+                item_size: 48
+            }
+
+            line {
+                group: "player_hotbar"
+                x: 26
+                y: 500
+                size: 52
+                item_size: 48
+            }
+        }
+    }
+}

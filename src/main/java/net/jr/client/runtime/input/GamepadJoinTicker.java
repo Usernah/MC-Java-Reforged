@@ -5,8 +5,11 @@ import java.util.List;
 import java.util.Map;
 import net.jr.api.client.input.IGamepad;
 import net.jr.api.client.input.GamepadDigitalInput;
+import net.jr.api.client.local.Client;
 import net.jr.client.runtime.ClientRuntime;
+import net.jr.client.runtime.client.ReadinessPolicy;
 import net.jr.experimental_features.pre_join.PreJoinWorldLoad;
+import net.jr.playerdata.PlayerProfileDataManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.jr.client.systemui.user.SignInMenu;
@@ -27,6 +30,7 @@ public final class GamepadJoinTicker {
         JOIN_LATCHED.keySet().removeIf(gamepad -> !connected.contains(gamepad));
 
         for (IGamepad gamepad : connected) {
+            updateGamepadColor(gamepad);
             boolean startDown = gamepad.input().pressed(GamepadDigitalInput.BUTTON_START);
             boolean selectDown = gamepad.input().pressed(GamepadDigitalInput.BUTTON_SELECT);
 
@@ -70,6 +74,30 @@ public final class GamepadJoinTicker {
                     show(minecraft, "No se pudo abrir el selector de usuarios: " + exception.getMessage());
                 }
             }
+        }
+    }
+
+    private static void updateGamepadColor(IGamepad gamepad) {
+        int slotId = ClientRuntime.INSTANCE.input()
+                .assignments().effectiveSlot(gamepad);
+
+        int color = 0xFFFFFF;
+
+        if (slotId >= 0 && ReadinessPolicy.gameplayReady(slotId)) {
+            var client = Client.get(slotId);
+            var data = client.player().getExistingDataOrNull(
+                    PlayerProfileDataManager.PLAYER_PROFILE
+            );
+
+            if (data != null && data.hasLegacyColor()) {
+                color = data.legacyColorRgb();
+            }
+        }
+
+        var lights = gamepad.profile().lights();
+
+        if (lights.supported()) {
+            lights.setColor(color);
         }
     }
 

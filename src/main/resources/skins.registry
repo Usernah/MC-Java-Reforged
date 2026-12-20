@@ -1,0 +1,170 @@
+# Steve
+skin {
+    id: "mojang_steve"
+    name: "Steve"
+    slim: false
+}
+
+skin {
+    id: "steve_athlete"
+    name: "Athlete Steve"
+    slim: false
+}
+
+skin {
+    id: "steve_boxer"
+    name: "Boxer Steve"
+    slim: false
+}
+
+skin {
+    id: "steve_cyclist"
+    name: "Cyclist Steve"
+    slim: false
+}
+
+skin {
+    id: "steve_prison"
+    name: "Prison Steve"
+    slim: false
+}
+
+skin {
+    id: "steve_scottish"
+    name: "Scottish Steve"
+    slim: false
+}
+
+skin {
+    id: "steve_tennis"
+    name: "Tennis Steve"
+    slim: false
+}
+
+skin {
+    id: "steve_tuxedo"
+    name: "Tuxedo Steve"
+    slim: false
+}
+
+skin {
+    id: "steve_winter"
+    name: "Winter Steve"
+    slim: false
+}
+
+# Alex
+skin {
+    id: "mojang_alex"
+    name: "Alex"
+    slim: true
+}
+
+skin {
+    id: "alex_athlete"
+    name: "Athlete Alex"
+    slim: true
+}
+
+skin {
+    id: "alex_boxer"
+    name: "Boxer Alex"
+    slim: true
+}
+
+skin {
+    id: "alex_cyclist"
+    name: "Cyclist Alex"
+    slim: true
+}
+
+skin {
+    id: "alex_prison"
+    name: "Prison Alex"
+    slim: true
+}
+
+skin {
+    id: "alex_scottish"
+    name: "Scottish Alex"
+    slim: true
+}
+
+skin {
+    id: "alex_tennis"
+    name: "Tennis Alex"
+    slim: true
+}
+
+# Other skins
+skin {
+    id: "birthday_cakeman"
+    name: "Birthday Cakeman"
+    slim: false
+}
+
+skin {
+    id: "blaze_in_a_suit"
+    name: "Blaze in a Suit"
+    slim: false
+}
+
+skin {
+    id: "cave_spider_suit"
+    name: "Cave Spider Suit"
+    slim: false
+}
+
+skin {
+    id: "creeper"
+    name: "Creeper"
+    slim: false
+}
+
+skin {
+    id: "dirtman"
+    name: "Dirt Man"
+    slim: false
+}
+
+skin {
+    id: "herobrine"
+    name: "Herobrine"
+    slim: false
+}
+
+skin {
+    id: "mooshroom"
+    name: "Mooshroom"
+    slim: false
+}
+
+skin {
+    id: "skeleton_in_a_suit"
+    name: "Skeleton in a Suit"
+    slim: false
+}
+
+skin {
+    id: "slime_man"
+    name: "Slime Man"
+    slim: false
+}
+
+skin {
+    id: "zombie"
+    name: "Zombie"
+    slim: false
+}
+
+skin {
+    id: "zombie_in_a_suit"
+    name: "Zombie in a Suit"
+    slim: false
+}
+
+skin {
+    id: "zombie_pigman_in_a_suit"
+    name: "Zombie Pigman in a Suit"
+    slim: false
+}

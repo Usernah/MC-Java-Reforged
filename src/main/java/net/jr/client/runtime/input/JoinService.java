@@ -9,9 +9,9 @@ import net.jr.api.client.split.SplitScreen;
 import net.jr.client.runtime.ClientRuntime;
 import net.jr.client.runtime.slot.ClientSlots;
 import net.jr.client.runtime.ui.SlotScreenTransitionHandler;
-import net.jr.screens.MessageScreen;
 import net.jr.client.user.UserManager;
 import net.jr.client.user.UserProfile;
+import net.jr.screens.LoadingMessageScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
@@ -36,6 +36,15 @@ public final class JoinService {
             .toList();
     }
 
+    public void retainProfileForPreJoin(int slotId) {
+        this.assignments.retainProfile(slotId, UserManager.get().activeUser(slotId));
+    }
+
+    @Nullable
+    public UserProfile retainedProfile(IGamepad gamepad) {
+        return this.assignments.retainedProfile(gamepad);
+    }
+
     public boolean canStartJoin(IGamepad gamepad) {
         return gamepad.connected()
             && this.devices.gamepads().contains(gamepad)
@@ -53,7 +62,7 @@ public final class JoinService {
             && this.devices.gamepads().contains(gamepad)
             && (assigned == null || assigned == slotId)
             && !this.assignments.awaitingNeutral(gamepad)
-            && this.isFreeSecondarySlot(slotId);
+            && this.isAvailableSecondarySlotFor(gamepad, slotId);
     }
 
     public boolean shouldShowJoinPrompt() {
@@ -139,7 +148,7 @@ public final class JoinService {
             runtime.slots().slot(slotId).inputState().markGamepadInput();
             UserManager.get().bind(slotId, user);
             runtime.clients().ensureClient(minecraft, slotId, user.gameProfile());
-            MessageScreen loadingScreen = new MessageScreen(
+            LoadingMessageScreen loadingScreen = new LoadingMessageScreen(
                 Component.translatable("menu.java_reforged.split.loading_world")
             ).closeWhenGameplayReady();
             runtime.slots().slot(slotId).runForSlot(
@@ -178,6 +187,16 @@ public final class JoinService {
     }
 
     private boolean isFreeSecondarySlot(int slotId) {
+        return this.isSecondaryClientSlotFree(slotId)
+            && !this.assignments.hasExplicitAssignmentForSlot(slotId);
+    }
+
+    private boolean isAvailableSecondarySlotFor(IGamepad gamepad, int slotId) {
+        return this.isSecondaryClientSlotFree(slotId)
+            && !this.assignments.isSlotAssignedToOtherGamepad(slotId, gamepad);
+    }
+
+    private boolean isSecondaryClientSlotFree(int slotId) {
         ClientRuntime runtime = ClientRuntime.INSTANCE;
         return !runtime.clients().hasClient(slotId)
             && runtime.clients().sessionOrNull(slotId) == null

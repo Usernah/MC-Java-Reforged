@@ -320,6 +320,11 @@ public final class Draw {
             return this;
         }
 
+        public TextBuilder glyphScale(float scale) {
+            this.delegate.glyphScale(scale);
+            return this;
+        }
+
         public TextBuilder position(int x, int y) {
             this.delegate.position(x, y);
             return this;
@@ -431,6 +436,10 @@ public final class Draw {
 
         public int lineCount() {
             return this.delegate.lineCount();
+        }
+
+        public void drawCenteredVertically(GuiGraphicsExtractor graphics, float centerY) {
+            this.delegate.drawCenteredVertically(graphics, centerY);
         }
 
         public void draw(GuiGraphicsExtractor graphics) {

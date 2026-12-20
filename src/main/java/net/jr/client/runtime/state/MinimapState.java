@@ -13,7 +13,7 @@ public final class MinimapState {
     private ResourceKey<Level> dimension;
 
     private float rotation;
-    private float zoom = 1.0F;
+    private float zoom = 2.0F;
     private boolean visible = true;
 
     public void updateView(

@@ -3,9 +3,28 @@ image: {
         width: 5,
         height: 5,
     },
-    scale: 0.5
+    scale: 2,
 },
 
 nine: {
     borders: 2,
+},
+
+configuration: {
+    hd: {},
+    fhd: {
+        image: {
+            scale: 2.5,
+        },
+    },
+    hd_alt: {
+        image: {
+            scale: 2,
+        },
+    },
+    fhd_alt: {
+        image: {
+            scale: 4,
+        },
+    },
 }

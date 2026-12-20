@@ -1,0 +1,16 @@
+screen {
+    background {
+        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+    }
+    content {
+        ::OPTIONS_CONTROLS.page("options.mouse_settings.title") {
+            ::OPTIONS_CONTROLS.slider_option("sensitivity", "options.sensitivity")
+            ::OPTIONS_CONTROLS.slider_option("wheel_sensitivity", "options.mouseWheelSensitivity")
+            ::OPTIONS_CONTROLS.toggle_option("discrete_scroll", "options.discrete_mouse_scroll")
+            ::OPTIONS_CONTROLS.toggle_option("invert_x", "options.invertMouseX")
+            ::OPTIONS_CONTROLS.toggle_option("invert_y", "options.invertMouseY")
+            ::OPTIONS_CONTROLS.toggle_option("cursor_changes", "options.allowCursorChanges")
+            ::OPTIONS_CONTROLS.toggle_option("raw_input", "options.rawMouseInput")
+        }
+    }
+}

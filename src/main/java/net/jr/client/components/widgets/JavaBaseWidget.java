@@ -6,19 +6,23 @@ import net.jr.client.components.elements.VisualState;
 import net.jr.client.components.interfaces.IWidgetSoundHandler;
 import net.jr.client.components.navigation.UiAction;
 import net.jr.client.components.navigation.UiActionHandler;
+import net.jr.client.sound.action.WidgetSoundRouter;
 import net.jr.client.ui.dsl.DslNode;
 import net.jr.client.ui.dsl.DslElement;
 import net.jr.client.ui.dsl.UiCompiledDocument;
 import net.jr.client.ui.dsl.UiCompiledDocument.EntryDefinition;
 import net.jr.client.ui.dsl.UiDslKind;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -27,8 +31,8 @@ public abstract class JavaBaseWidget extends AbstractWidget
 
     private boolean pressed = false;
     private boolean wasClicked = false;
-    private boolean soundStateReady;
     private boolean previousHovered;
+    private boolean focusable;
 
     protected IWidgetSoundHandler soundHandler;
     private final VisualState visualState;
@@ -62,6 +66,7 @@ public abstract class JavaBaseWidget extends AbstractWidget
         super(x, y, width, height, message);
         this.visualState = new VisualState(x, y, width, height);
         this.dsl = dsl;
+        this.focusable = dsl == null || dsl.booleanOr("focusable", true);
         this.dslScissor = dsl != null && dsl.booleanOr("scissor", false);
         this.dslRenderables = dsl == null ? List.of() : dsl.block("renderables");
     }
@@ -193,12 +198,7 @@ public abstract class JavaBaseWidget extends AbstractWidget
 
     @Override
     protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-        if (!this.soundStateReady) {
-            this.previousHovered = this.isHovered();
-            this.soundStateReady = true;
-        } else {
-            this.updateHoverSoundState();
-        }
+        this.updateHoverSoundState();
         if (this.dsl == null || this.dslRenderables.isEmpty()) {
             return;
         }
@@ -214,7 +214,22 @@ public abstract class JavaBaseWidget extends AbstractWidget
                 new UiCompiledDocument.DataContext() {
                     @Override
                     public Object resolve(List<String> path) {
-                        return JavaBaseWidget.this.resolveDslValue(path);
+                        return this.resolve(path, UiCompiledDocument.DataType.VALUE);
+                    }
+
+                    @Override
+                    public Object resolve(List<String> path, UiCompiledDocument.DataType type) {
+                        return JavaBaseWidget.this.resolveDslValue(path, type);
+                    }
+
+                    @Override
+                    public boolean suppliesMissingValues() {
+                        return JavaBaseWidget.this.dsl.data().suppliesMissingValues();
+                    }
+
+                    @Override
+                    public float previewProgress(java.util.function.Supplier<Float> value) {
+                        return JavaBaseWidget.this.dsl.data().previewProgress(value);
                     }
 
                     @Override
@@ -238,7 +253,7 @@ public abstract class JavaBaseWidget extends AbstractWidget
 
     public final void closeDsl() {
         this.cancelInteraction();
-        this.soundStateReady = false;
+        this.previousHovered = false;
     }
 
     protected Object resolveDslProperty(String name) {
@@ -262,9 +277,9 @@ public abstract class JavaBaseWidget extends AbstractWidget
         };
     }
 
-    private Object resolveDslValue(List<String> path) {
+    private Object resolveDslValue(List<String> path, UiCompiledDocument.DataType type) {
         if (path.isEmpty() || !path.getFirst().equals("this")) {
-            return this.dsl.data().resolve(path);
+            return this.dsl.data().resolve(path, type);
         }
         if (path.size() != 2) {
             throw new IllegalArgumentException("Unknown widget DSL data: ${" + String.join(".", path) + "}");
@@ -280,7 +295,7 @@ public abstract class JavaBaseWidget extends AbstractWidget
                 && mouseY >= this.getY()
                 && mouseX < this.getX() + this.getWidth()
                 && mouseY < this.getY() + this.getHeight();
-        if (!this.isActive() || !this.isValidClickButton(event.buttonInfo()) || !insideBounds) {
+        if (!this.visible || !this.isActive() || !this.isValidClickButton(event.buttonInfo()) || !insideBounds) {
             return false;
         }
 
@@ -316,11 +331,32 @@ public abstract class JavaBaseWidget extends AbstractWidget
 
     @Override
     public void setFocused(boolean focused) {
+        if (focused && !this.focusable) return;
         boolean gainedFocus = focused && !this.isFocused();
         super.setFocused(focused);
-        if (gainedFocus && this.soundStateReady) {
+        if (gainedFocus && !this.isPressed()) {
             this.handleSound(IWidgetSoundHandler.Event.FOCUS);
         }
+    }
+
+    public void setFocusable(boolean focusable) {
+        this.focusable = focusable;
+        if (!focusable && this.isFocused()) this.setFocused(false);
+    }
+
+    @Override
+    public boolean participatesInFocusNavigation() {
+        return this.focusable;
+    }
+
+    @Override
+    public boolean shouldTakeFocusAfterInteraction() {
+        return this.focusable;
+    }
+
+    @Override
+    public @Nullable ComponentPath nextFocusPath(FocusNavigationEvent event) {
+        return this.focusable ? super.nextFocusPath(event) : null;
     }
 
     public void onClick(double mouseX, double mouseY) {
@@ -374,7 +410,7 @@ public abstract class JavaBaseWidget extends AbstractWidget
     }
 
     private void handleSound(IWidgetSoundHandler.Event event) {
-        if (this.soundHandler != null) {
+        if (this.soundHandler != null && !WidgetSoundRouter.focusAndHoverMuted()) {
             this.soundHandler.handle(Minecraft.getInstance().getSoundManager(), this, event);
         }
     }
@@ -497,12 +533,16 @@ public abstract class JavaBaseWidget extends AbstractWidget
             boolean layoutManaged = dsl.isLayoutManaged();
             if (layoutManaged) {
                 dsl.ignoreProperty("anchor");
+                dsl.ignoreProperty("safe_zone");
                 dsl.ignoreProperty("x");
                 dsl.ignoreProperty("y");
             }
             VisualAnchor anchor = layoutManaged
                 ? VisualAnchor.NONE
                 : VisualAnchor.parse(dsl.textOr("anchor", "none"));
+            if (!layoutManaged && dsl.booleanOr("safe_zone", false)) {
+                anchor = anchor.inSafeZone();
+            }
             float x = layoutManaged ? 0.0F : dsl.number("x");
             float y = layoutManaged ? 0.0F : dsl.number("y");
             if (!anchor.isExplicit()) {

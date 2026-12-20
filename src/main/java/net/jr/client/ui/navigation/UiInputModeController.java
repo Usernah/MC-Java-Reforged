@@ -5,6 +5,7 @@ import net.jr.client.runtime.ClientRuntime;
 import net.jr.client.runtime.input.GamepadInputHandler;
 import net.jr.client.runtime.input.InputActionHandler;
 import net.jr.client.runtime.state.UiNavigationState;
+import net.jr.client.sound.action.WidgetSoundRouter;
 import net.jr.client.input.InputApi;
 import net.jr.client.runtime.input.CursorVisibility;
 import net.jr.client.ui.container.actions.ContainerItemSlotFocusController;
@@ -41,7 +42,8 @@ public final class UiInputModeController {
             observeCurrentRawMouse(minecraft);
             if (isFocusNavigationActive()) {
                 if (!ScreenFocusController.hasNavigationFocus(screen)) {
-                    ScreenFocusController.initializeFocusFromPointer(screen, minecraft);
+                    WidgetSoundRouter.withoutFocusAndHover(() ->
+                        ScreenFocusController.initializeFocusFromPointer(screen, minecraft));
                 } else {
                     GamepadInputHandler.syncVirtualCursorToFocus(screen);
                 }
@@ -307,8 +309,8 @@ public final class UiInputModeController {
         minecraft.setLastInputType(InputType.MOUSE);
         Screen screen = minecraft.gui.screen();
 
-        boolean preserveFocus = screen != null
-                && focusedElement(screen) instanceof EditBoxElement || focusedElement(screen) instanceof EditBox;
+        var focused = screen == null ? null : focusedElement(screen);
+        boolean preserveFocus = focused instanceof EditBoxElement || focused instanceof EditBox;
 
         if (screen != null
                 && !preserveFocus

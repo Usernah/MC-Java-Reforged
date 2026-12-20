@@ -1,0 +1,13 @@
+tooltip_scale: 1
+text_scale: 3
+line_padding: if (${is.small}) 8 else 0
+focus_padding: 8
+background_padding: if (${is.small}) 10 else 10
+background_y_offset: -4
+background_config: if (${ui.fhd}) "fhd" else "hd"
+
+materials_title_gap: 8
+materials_row_height: 36
+materials_text_offset: 40
+materials_icon_size: 32
+materials_bottom_padding: 4

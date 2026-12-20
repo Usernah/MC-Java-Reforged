@@ -1,0 +1,69 @@
+@@def panel_width = 568
+@@def body_height = 194
+@@def title_height = 42
+@@def body_padding = -6
+
+screen {
+    background {
+        rectangle {
+            x: 0
+            y: 0
+            w: ${viewport.width}
+            h: ${viewport.height}
+            color: #D9080808
+        }
+    }
+
+    content {
+        canvas {
+            id: "options_panel"
+            anchor: center
+            x: 0
+            y: 0
+            w: @panel_width
+            h: mat(@title_height + @body_height)
+
+            content {
+                ::GRAPHICS.menu_panel(
+                    @panel_width, @body_height, @title_height
+                )
+
+                text {
+                    translatable: "skin.java_reforged.title"
+                    anchor: top_center
+                    x: 0
+                    y: 11
+                    scale: 2
+                    align: center
+                    color: ::TEXT_BASE.title_color
+                    shadow: false
+                    font: ${fonts.java_reforged.minecraft_sevenv4}
+                }
+
+                skin_carousel {
+                    id: "skin_carousel"
+                    anchor: top_center
+                    x: 0
+                    y: mat(@title_height + @body_padding)
+                    w: 528
+                    h: 198
+
+                    renderables {
+
+                        text {
+                            literal: ${this.selected_name}
+                            x: mat(${this.width} / 2)
+                            y: mat(${this.height} - 36)
+                            align: center
+                            scale: 1
+                            color: ::TEXT_BASE.text_color
+                            shadow: true
+                            shadow_color: ::TEXT_BASE.shadow_color
+                            font: ${fonts.java_reforged.minecraft_min}
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

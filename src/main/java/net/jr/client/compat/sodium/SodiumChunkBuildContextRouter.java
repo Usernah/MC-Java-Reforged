@@ -1,18 +1,19 @@
 package net.jr.client.compat.sodium;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.multiplayer.ClientLevel;
+import org.jetbrains.annotations.Nullable;
 
 public final class SodiumChunkBuildContextRouter {
-    private static final Map<Object, JobRoute> JOB_ROUTES = new IdentityHashMap<>();
-    private static final ThreadLocal<Map<ClientLevel, Object>> CONTEXTS =
-        ThreadLocal.withInitial(IdentityHashMap::new);
+    private static final ThreadLocal<Map<ClientLevel, WeakReference<Object>>> CONTEXTS =
+        ThreadLocal.withInitial(WeakHashMap::new);
     private static final ThreadLocal<Object> ACTIVE_CONTEXT = new ThreadLocal<>();
     private static final Map<Class<?>, Field> BUFFERS_FIELDS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Field> VERTEX_TYPE_FIELDS = new ConcurrentHashMap<>();
@@ -24,21 +25,14 @@ public final class SodiumChunkBuildContextRouter {
     private SodiumChunkBuildContextRouter() {
     }
 
-    public static void register(Object builder, Object job, ClientLevel level) {
-        synchronized (JOB_ROUTES) {
-            JOB_ROUTES.put(job, new JobRoute(builder, level));
-        }
+    public interface TerrainJob {
+        void javaReforged$setTerrainSource(ClientLevel level);
+
+        @Nullable ClientLevel javaReforged$takeTerrainSource();
     }
 
-    public static void discardBuilder(Object builder, ClientLevel level) {
-        synchronized (JOB_ROUTES) {
-            JOB_ROUTES.entrySet().removeIf(entry -> entry.getValue().builder == builder);
-        }
-        Map<ClientLevel, Object> contexts = CONTEXTS.get();
-        contexts.remove(level);
-        if (contexts.isEmpty()) {
-            CONTEXTS.remove();
-        }
+    public static @Nullable ClientLevel pendingTerrainSource() {
+        return SodiumRendererBridge.pendingTaskTerrainSource();
     }
 
     public static void execute(Object job, Object fallbackContext) {
@@ -60,19 +54,19 @@ public final class SodiumChunkBuildContextRouter {
     }
 
     private static Object contextFor(Object job, Object fallbackContext) {
-        JobRoute route;
-        synchronized (JOB_ROUTES) {
-            route = JOB_ROUTES.remove(job);
-        }
-        if (route == null) {
+        ClientLevel level = job instanceof TerrainJob routed ? routed.javaReforged$takeTerrainSource() : null;
+        if (level == null) {
             return fallbackContext;
         }
 
-        Map<ClientLevel, Object> contexts = CONTEXTS.get();
-        return contexts.computeIfAbsent(
-            route.level,
-            level -> createContext(level, fallbackContext)
-        );
+        Map<ClientLevel, WeakReference<Object>> contexts = CONTEXTS.get();
+        WeakReference<Object> reference = contexts.get(level);
+        Object context = reference == null ? null : reference.get();
+        if (context == null) {
+            context = createContext(level, fallbackContext);
+            contexts.put(level, new WeakReference<>(context));
+        }
+        return context;
     }
 
     private static Object createContext(ClientLevel level, Object fallbackContext) {
@@ -162,9 +156,6 @@ public final class SodiumChunkBuildContextRouter {
             }
             throw new IllegalStateException("Sodium chunk build failed", cause);
         }
-    }
-
-    private record JobRoute(Object builder, ClientLevel level) {
     }
 
     private record ConstructorKey(Class<?> contextType, Class<?> vertexType) {

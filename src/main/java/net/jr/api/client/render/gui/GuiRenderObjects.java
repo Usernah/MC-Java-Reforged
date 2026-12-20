@@ -32,11 +32,11 @@ public final class GuiRenderObjects {
     }
 
 
-    public static void registerHudFramebuffer(HudRenderObject object) {
+    public static void registerUnfadedHud(HudRenderObject object) {
         HUD_FRAMEBUFFER.add(Objects.requireNonNull(object, "object"));
     }
 
-    public static void registerHudFullHdFramebuffer(HudRenderObject object) {
+    public static void registerPlayerNameHud(HudRenderObject object) {
         HUD_FULL_HD_FRAMEBUFFER.add(Objects.requireNonNull(object, "object"));
     }
 
@@ -59,7 +59,7 @@ public final class GuiRenderObjects {
         LOCAL.get(phase).add(Objects.requireNonNull(object, "object"));
     }
 
-    public static void registerGlobal(GuiRenderPhase phase, IGlobalRenderObject object) {
+    public static void registerWindowOverlay(GuiRenderPhase phase, IGlobalRenderObject object) {
         Objects.requireNonNull(phase, "phase");
         if (phase != GuiRenderPhase.VANILLA_OVERLAY && phase != GuiRenderPhase.TOAST
             && phase != GuiRenderPhase.GLOBAL) {
@@ -74,13 +74,13 @@ public final class GuiRenderObjects {
         }
     }
 
-    public static void renderHudFramebuffer(HudRenderContext context) {
+    public static void renderUnfadedHud(HudRenderContext context) {
         for (HudRenderObject object : HUD_FRAMEBUFFER) {
             object.render(context);
         }
     }
 
-    public static void renderHudFullHdFramebuffer(HudRenderContext context) {
+    public static void renderPlayerNameHud(HudRenderContext context) {
         for (HudRenderObject object : HUD_FULL_HD_FRAMEBUFFER) {
             object.render(context);
         }
@@ -104,7 +104,7 @@ public final class GuiRenderObjects {
         }
     }
 
-    public static void renderGlobal(GuiRenderPhase phase, GlobalRenderContext context) {
+    public static void renderWindowOverlay(GuiRenderPhase phase, GlobalRenderContext context) {
         for (IGlobalRenderObject object : GLOBAL.get(phase)) {
             object.render(context);
         }

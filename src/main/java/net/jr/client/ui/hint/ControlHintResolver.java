@@ -3,16 +3,17 @@ package net.jr.client.ui.hint;
 import net.jr.Java_reforged;
 import net.jr.api.client.input.GamepadDigitalInput;
 import net.jr.api.client.render.glyph.Glyphs;
+import net.jr.api.client.ui.UiDataValues;
 import net.jr.client.input.InputApi;
 import net.jr.client.input.binding.GamepadInputChord;
 import net.jr.client.ui.hint.glyph.ControllerGlyph;
 import net.jr.client.ui.hint.glyph.GamepadGlyphThemeState;
-import net.jr.client.ui.hint.glyph.KeyboardMouseGlyph;
+import net.jr.client.ui.hint.glyph.GamepadGlyphComponents;
 import net.jr.client.ui.hint.glyph.KeyboardMouseGlyphResolver;
 import net.jr.client.ui.hint.model.ControlHintRequest;
 import net.jr.client.ui.hint.model.ResolvedControlHint;
-import net.jr.client.ui.hint.render.ControlHintMetrics;
 import net.jr.client.ui.navigation.UiInputBinding;
+import net.jr.registry.ModUi;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import org.jetbrains.annotations.Nullable;
@@ -21,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class ControlHintResolver {
-    private static final String PROVIDER = "controls";
+    private static final UiDataValues DATA = ModUi.CONTROL_TOOLTIPS_DAT.readData();
 
     private ControlHintResolver() {
     }
@@ -32,15 +33,14 @@ public final class ControlHintResolver {
     ) {
         InputApi.ensureBindingsLoaded(context.minecraft());
         List<ResolvedControlHint> resolved = new ArrayList<>(requests.size());
+        float interInputSpacing = DATA.decimal("inter_input_spacing");
 
         for (ControlHintRequest request : requests) {
-            MutableComponent controls = resolveControls(context, request.inputs());
+            MutableComponent controls = resolveControls(context, request.inputs(), interInputSpacing);
             if (controls == null) {
                 continue;
             }
-            MutableComponent content = Component.empty()
-                .append(controls)
-                .append(request.label());
+            MutableComponent content = Component.empty().append(controls).append(request.label());
             resolved.add(new ResolvedControlHint(request.placement(), content));
         }
         return List.copyOf(resolved);
@@ -49,7 +49,8 @@ public final class ControlHintResolver {
     @Nullable
     private static MutableComponent resolveControls(
         ControlHintContext context,
-        List<UiInputBinding> inputs
+        List<UiInputBinding> inputs,
+        float interInputSpacing
     ) {
         MutableComponent result = Component.empty();
         boolean first = true;
@@ -61,9 +62,7 @@ public final class ControlHintResolver {
                 return null;
             }
             if (!first) {
-                result.append(Glyphs.horizontalSpace(
-                    ControlHintMetrics.current().interInputSpacing()
-                ));
+                result.append(Glyphs.horizontalSpace(interInputSpacing));
             }
             result.append(resolved);
             first = false;
@@ -97,7 +96,7 @@ public final class ControlHintResolver {
             if (!first) {
                 result.append(" + ");
             }
-            result.append(Glyphs.component(Java_reforged.MODID, PROVIDER, glyph.name()));
+            result.append(GamepadGlyphComponents.current().glyph(glyph));
             first = false;
         }
         return first ? null : result;
@@ -108,20 +107,12 @@ public final class ControlHintResolver {
         if (!(input instanceof UiInputBinding.KeyMappingInput keyInput)) {
             return null;
         }
-        List<KeyboardMouseGlyph> glyphs =
-            KeyboardMouseGlyphResolver.glyphs(keyInput.mapping());
-        if (glyphs.isEmpty()) {
-            return null;
-        }
-
+        var glyphs = KeyboardMouseGlyphResolver.glyphs(keyInput.mapping());
+        if (glyphs.isEmpty()) return null;
         MutableComponent result = Component.empty();
-        boolean first = true;
-        for (KeyboardMouseGlyph glyph : glyphs) {
-            if (!first) {
-                result.append(" + ");
-            }
-            result.append(Glyphs.component(Java_reforged.MODID, PROVIDER, glyph.name()));
-            first = false;
+        for (var glyph : glyphs) {
+            if (!result.getSiblings().isEmpty()) result.append(" + ");
+            result.append(Glyphs.component(Java_reforged.MODID, "controls", glyph.name()));
         }
         return result;
     }

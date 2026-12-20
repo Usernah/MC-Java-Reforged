@@ -7,9 +7,13 @@ import net.jr.api.client.local.Client;
 import net.jr.api.client.render.gui.BottomHudRenderContext;
 import net.jr.api.client.render.gui.GuiRenderObjects;
 import net.jr.api.client.render.gui.HudRenderContext;
+import net.jr.api.client.split.SplitScreen;
+import net.jr.client.runtime.viewport.ViewportSafeZone;
 import net.jr.client.ui.render.composition.BottomHudFramebufferLayout;
 import net.jr.client.ui.render.composition.GuiCompositionTarget;
 import net.jr.client.ui.presentation.UiPresentation;
+import net.jr.client.ui.presentation.UiResolution;
+import net.jr.experimental_features.minigame.glide.GlideRaceClient;
 import net.jr.mixin.accessors.HudAccessor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
@@ -33,8 +37,9 @@ public final class BottomHudPass {
         return SUPPRESSION_DEPTH.get() > 0;
     }
 
-    public static void extract(Hud hud, HudRenderContext parentContext, float bottomInset) {
+    public static void extract(Hud hud, HudRenderContext parentContext, float bottomInset, boolean hasControlHints) {
         int slotId = Client.slotId();
+        boolean showVanilla = !GlideRaceClient.activeFor(Client.get(slotId).player());
         int parentWidth = Math.max(1, parentContext.graphics().guiWidth());
         int parentHeight = Math.max(1, parentContext.graphics().guiHeight());
         BottomHudFramebufferLayout layout = BottomHudFramebufferLayout.resolve(
@@ -42,11 +47,13 @@ public final class BottomHudPass {
                 parentWidth,
                 parentHeight,
                 HudCompositionPass.activeScale(),
-                Client.current().options().bottomHudScaleMultiplier(UiPresentation.isSmall())
+                Client.current().options().bottomHudScaleMultiplier(
+                        SplitScreen.isActive() || UiPresentation.isSmall()
+                )
         );
-        float safeInset = Float.isFinite(bottomInset)
-                ? Math.clamp(bottomInset, 0.0F, parentHeight - 1.0F)
-                : 0.0F;
+        var safeZone = ViewportSafeZone.resolve(parentContext.viewport(), parentWidth, parentHeight);
+        float reservedBottom = Float.isFinite(bottomInset) ? bottomInset : 0.0F;
+        float safeInset = Math.clamp(reservedBottom + safeZone.bottom(), 0.0F, parentHeight - 1.0F);
 
         int logicalWidth = layout.canvasWidth();
         int logicalHeight = layout.canvasHeight();
@@ -55,9 +62,10 @@ public final class BottomHudPass {
                 0,
                 (int)Math.ceil(safeInset / Math.max(destinationScale, Float.MIN_NORMAL))
         );
+        int bottomGutter = hasControlHints ? 0 : BOTTOM_GUTTER;
         int contentBottom = Math.max(
                 1,
-                logicalHeight - logicalBottomInset - BOTTOM_GUTTER
+                logicalHeight - logicalBottomInset - bottomGutter
         );
 
         target(slotId).extractCompositionAndSubmitBlit(
@@ -78,12 +86,16 @@ public final class BottomHudPass {
                         parentContext,
                         graphics,
                         logicalHeight,
-                        contentBottom
+                        contentBottom,
+                        showVanilla
                 )
         );
 
+        if (!showVanilla) {
+            return;
+        }
+
         // The compositor must finish before using the parent's GUI dimensions.
-        // Move only the label's Y anchor; never scale its glyphs or backdrop.
         var gameMode = Client.current().gameMode();
         float vanillaBottomDistance = gameMode != null && !gameMode.canHurtPlayer()
                 ? 45.0F  // 59 - 14 (creative)
@@ -93,7 +105,7 @@ public final class BottomHudPass {
 
         GuiGraphicsExtractor parentGraphics = parentContext.graphics();
 
-        float textScale = UiPresentation.isSmall() ? 1.0F : 3.0F;
+        float textScale = layout.resolution() == UiResolution.FULL_HD ? 3.0F : 1.0F;
         float centerX = parentWidth / 2.0F;
 
         parentGraphics.pose().pushMatrix();
@@ -117,36 +129,36 @@ public final class BottomHudPass {
             HudRenderContext parentContext,
             GuiGraphicsExtractor graphics,
             int logicalHeight,
-            int contentBottom
+            int contentBottom,
+            boolean showVanilla
     ) {
-        HudRenderContext hudContext = new CompositionContext(parentContext, graphics);
+        if (showVanilla) {
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(0.0F, contentBottom - logicalHeight);
+            try {
+                HudAccessor accessor = (HudAccessor)hud;
+                var deltaTracker = parentContext.deltaTracker();
+                accessor.javaReforged$extractHotbar(graphics, deltaTracker);
 
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(0.0F, contentBottom - logicalHeight);
-        try {
-            HudAccessor accessor = (HudAccessor)hud;
-            var deltaTracker = parentContext.deltaTracker();
-            accessor.javaReforged$extractHotbar(graphics, deltaTracker);
-
-            var gameMode = Client.current().gameMode();
-            boolean survivalVisible = gameMode != null && gameMode.canHurtPlayer();
-            if (survivalVisible) {
-                accessor.javaReforged$extractHealthLevel(graphics);
-                accessor.javaReforged$extractArmorLevel(graphics);
-                accessor.javaReforged$extractFoodLevel(graphics);
+                var gameMode = Client.current().gameMode();
+                boolean survivalVisible = gameMode != null && gameMode.canHurtPlayer();
+                if (survivalVisible) {
+                    accessor.javaReforged$extractHealthLevel(graphics);
+                    accessor.javaReforged$extractArmorLevel(graphics);
+                    accessor.javaReforged$extractFoodLevel(graphics);
+                }
+                accessor.javaReforged$extractVehicleHealth(graphics);
+                if (survivalVisible) {
+                    accessor.javaReforged$extractAirLevel(graphics);
+                }
+                accessor.javaReforged$updateContextualBarRenderer();
+                accessor.javaReforged$extractContextualInfoBarBackground(graphics, deltaTracker);
+                accessor.javaReforged$extractExperienceLevel(graphics, deltaTracker);
+                accessor.javaReforged$extractContextualInfoBar(graphics, deltaTracker);
+                accessor.javaReforged$maybeExtractSpectatorTooltip(graphics, deltaTracker);
+            } finally {
+                graphics.pose().popMatrix();
             }
-            accessor.javaReforged$extractVehicleHealth(graphics);
-            if (survivalVisible) {
-                accessor.javaReforged$extractAirLevel(graphics);
-            }
-            accessor.javaReforged$updateContextualBarRenderer();
-            accessor.javaReforged$extractContextualInfoBarBackground(graphics, deltaTracker);
-            accessor.javaReforged$extractExperienceLevel(graphics, deltaTracker);
-            accessor.javaReforged$extractContextualInfoBar(graphics, deltaTracker);
-            accessor.javaReforged$maybeExtractSpectatorTooltip(graphics, deltaTracker);
-
-        } finally {
-            graphics.pose().popMatrix();
         }
 
         BottomHudRenderContext bottomContext = new BottomHudRenderContext(
@@ -189,23 +201,4 @@ public final class BottomHudPass {
         }
     }
 
-    private record CompositionContext(
-            HudRenderContext parent,
-            GuiGraphicsExtractor graphics
-    ) implements HudRenderContext {
-        @Override
-        public net.jr.client.runtime.slot.Slots slot() {
-            return this.parent.slot();
-        }
-
-        @Override
-        public net.jr.client.runtime.viewport.ViewportArea viewport() {
-            return this.parent.viewport();
-        }
-
-        @Override
-        public net.minecraft.client.DeltaTracker deltaTracker() {
-            return this.parent.deltaTracker();
-        }
-    }
 }

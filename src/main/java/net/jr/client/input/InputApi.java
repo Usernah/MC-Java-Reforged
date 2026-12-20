@@ -17,6 +17,8 @@ import net.jr.api.client.input.InputMode;
 import net.jr.client.runtime.input.InputContext;
 import net.jr.client.runtime.ClientRuntime;
 import net.jr.client.runtime.input.SdlCalibrationBridge;
+import net.jr.client.runtime.options.OptionsStateResolver;
+import net.jr.client.runtime.state.TouchpadMode;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
@@ -82,11 +84,13 @@ public final class InputApi {
     }
 
     public static boolean splitTouchpadButtons() {
-        return GamepadInput.splitTouchpadButtons();
+        return OptionsStateResolver.current().touchpadMode().get() == TouchpadMode.TWO_BUTTONS;
     }
 
     public static void setSplitTouchpadButtons(boolean enabled) {
-        GamepadInput.setSplitTouchpadButtons(enabled);
+        OptionsStateResolver.current().touchpadMode().set(
+            enabled ? TouchpadMode.TWO_BUTTONS : TouchpadMode.SINGLE_BUTTON
+        );
     }
 
     public static boolean canPhysicalMouseDrive() {
@@ -215,6 +219,10 @@ public final class InputApi {
 
     public static void suppressHeldBindings() {
         GamepadBindingRegistry.get().suppressHeldInputs();
+    }
+
+    public static void suppressHeldBindings(GamepadDigitalInput... inputs) {
+        GamepadBindingRegistry.get().suppressHeldInputs(inputs);
     }
 
     public static void resetSlotInputState(int slotId) {

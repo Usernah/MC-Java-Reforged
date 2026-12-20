@@ -21,6 +21,39 @@ public class TabBarElement extends JavaBaseWidget implements TabNavigator {
         VERTICAL
     }
 
+    public record Layout(int x, int y, int width, int height, float gap, int capacity, Orientation orientation) {
+        public static Layout fromDsl(Object definition) {
+            if (!(definition instanceof java.util.Map<?, ?> values)) {
+                throw new IllegalArgumentException("category_tabs must be an object");
+            }
+            return new Layout(
+                number(values, "x").intValue(), number(values, "y").intValue(),
+                number(values, "width").intValue(), number(values, "height").intValue(),
+                number(values, "gap").floatValue(), number(values, "capacity").intValue(),
+                Orientation.valueOf(String.valueOf(values.get("direction")).toUpperCase(java.util.Locale.ROOT))
+            );
+        }
+
+        private static Number number(java.util.Map<?, ?> values, String key) {
+            if (values.get(key) instanceof Number number) {
+                return number;
+            }
+            throw new IllegalArgumentException("category_tabs." + key + " must be a number");
+        }
+
+        public TabBarElement createBar(int originX, int originY) {
+            TabBarElement bar = new TabBarElement(originX + this.x, originY + this.y, this.width, this.height);
+            bar.setOrientation(this.orientation);
+            bar.setPadding(this.gap);
+            bar.setPositionRoleCapacity(this.capacity);
+            return bar;
+        }
+
+        public TabElement createTab() {
+            return new TabElement(0, 0, this.width, this.height);
+        }
+    }
+
     private final List<TabElement> tabs =
             new ArrayList<>();
 

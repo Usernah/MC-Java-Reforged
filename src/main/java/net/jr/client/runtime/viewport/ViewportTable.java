@@ -60,12 +60,13 @@ public final class ViewportTable implements Iterable<ViewportArea> {
     private static ViewportArea area(ViewportLayout layout, int id, WindowMetrics metrics, Rect framebuffer, Rect window, Rect gui, int requestedScale, boolean enforceUnicode) {
         int guiScale = layout == ViewportLayout.FOUR_GRID && FORCE_GRID_GUI_SCALE
                 ? GRID_GUI_SCALE
-                : calculateGuiScale(
-                framebuffer.width(),
-                framebuffer.height(),
-                requestedScale,
-                enforceUnicode
-        );
+                : GuiScaleCalculator.resolve(
+                    layout,
+                    framebuffer.width(),
+                    framebuffer.height(),
+                    requestedScale,
+                    enforceUnicode
+                );
 
         double effectiveGuiScale = guiScale;
         int guiWidth = (int)Math.ceil(framebuffer.width() / effectiveGuiScale);
@@ -89,15 +90,6 @@ public final class ViewportTable implements Iterable<ViewportArea> {
                 guiScale,
                 effectiveGuiScale
         );
-    }
-
-    private static int calculateGuiScale(
-            int width,
-            int height,
-            int requestedScale,
-            boolean enforceUnicode
-    ) {
-        return GuiScaleCalculator.resolve(width, height, requestedScale, enforceUnicode);
     }
 
     private static Rect[] splitVertical(int width, int height) {

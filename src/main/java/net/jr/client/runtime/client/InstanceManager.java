@@ -5,9 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
-import net.jr.client.compat.create.CreateFlywheelLifecycle;
 import net.jr.client.runtime.context.ExecutionPhase;
-import net.jr.client.compat.create.CreateRuntimeState;
 import net.jr.client.runtime.audio.SlotSoundRouter;
 import net.jr.client.skin.UserSkinSelection;
 import net.jr.client.runtime.network.ConnectionSlotRegistry;
@@ -159,9 +157,6 @@ public final class InstanceManager {
             session.markWorldCleared();
         }
 
-        ClientInstance client = this.clients[slotId];
-        CreateFlywheelLifecycle.release(client);
-
         if (session != null) {
             session.disconnect(this.connections);
         }
@@ -195,7 +190,6 @@ public final class InstanceManager {
             session.markWorldCleared();
         }
         SlotSoundRouter.stopSlotSounds(Minecraft.getInstance().getSoundManager(), slotId);
-        CreateFlywheelLifecycle.release(this.clients[slotId]);
         this.slots.slot(slotId).clearWorldBinding();
         if (slotId == 0) {
             this.disconnectAllSecondary();
@@ -341,7 +335,6 @@ public final class InstanceManager {
                 EventHooks.fireLevelTickPre(level, haveTime);
                 level.tick(haveTime);
                 EventHooks.fireLevelTickPost(level, haveTime);
-                CreateRuntimeState.tickContraptionsAfterWorldTick(level);
                 if (level.tickRateManager().runsNormally()) {
                     level.animateTick(player.getBlockX(), player.getBlockY(), player.getBlockZ());
                     minecraft.particleEngine.tick();

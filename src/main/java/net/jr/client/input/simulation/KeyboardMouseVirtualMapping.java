@@ -6,7 +6,7 @@ import net.jr.api.client.input.GamepadDigitalInput;
 import org.lwjgl.glfw.GLFW;
 
 final class KeyboardMouseVirtualMapping {
-    static final int TOGGLE_KEY = GLFW.GLFW_KEY_F9;
+    static final int TOGGLE_KEY = GLFW.GLFW_KEY_F7;
 
     private final Map<Integer, GamepadDigitalInput> keys = new HashMap<>();
     private final Map<Integer, GamepadDigitalInput> mouseButtons = new HashMap<>();

@@ -179,6 +179,52 @@
       { "name": "java_reforged:minigames/sounds/battle/showdown", "pitch": 1.03 }
     ]
   },
+  "minigames.elytra.boost": {
+    "category": "master",
+    "sounds": [
+      { "name": "java_reforged:minigames/sounds/elytra/boost", "pitch": 0.97 },
+      { "name": "java_reforged:minigames/sounds/elytra/boost", "pitch": 1.0 },
+      { "name": "java_reforged:minigames/sounds/elytra/boost", "pitch": 1.03 }
+    ]
+  },
+  "minigames.elytra.cd_zero": {
+    "category": "master",
+    "sounds": [
+      { "name": "java_reforged:minigames/sounds/elytra/cd_zero", "pitch": 0.97 },
+      { "name": "java_reforged:minigames/sounds/elytra/cd_zero", "pitch": 1.0 },
+      { "name": "java_reforged:minigames/sounds/elytra/cd_zero", "pitch": 1.03 }
+    ]
+  },
+  "minigames.elytra.checkpoint": {
+    "category": "master",
+    "sounds": [
+      { "name": "java_reforged:minigames/sounds/elytra/checkpoint", "pitch": 0.97 },
+      { "name": "java_reforged:minigames/sounds/elytra/checkpoint", "pitch": 1.0 },
+      { "name": "java_reforged:minigames/sounds/elytra/checkpoint", "pitch": 1.03 }
+    ]
+  },
+  "minigames.elytra.humid_boost": {
+    "category": "master",
+    "sounds": [
+      { "name": "java_reforged:minigames/sounds/elytra/humid_boost", "pitch": 0.97 },
+      { "name": "java_reforged:minigames/sounds/elytra/humid_boost", "pitch": 1.0 },
+      { "name": "java_reforged:minigames/sounds/elytra/humid_boost", "pitch": 1.03 }
+    ]
+  },
+  "minigames.elytra.redalert_loop": {
+    "category": "master",
+    "sounds": [
+      { "name": "java_reforged:minigames/sounds/elytra/redalert_loop" }
+    ]
+  },
+  "minigames.elytra.respawn": {
+    "category": "master",
+    "sounds": [
+      { "name": "java_reforged:minigames/sounds/elytra/respawn", "pitch": 0.97 },
+      { "name": "java_reforged:minigames/sounds/elytra/respawn", "pitch": 1.0 },
+      { "name": "java_reforged:minigames/sounds/elytra/respawn", "pitch": 1.03 }
+    ]
+  },
   "minigames.lobby.lobby": {
     "category": "master",
     "sounds": [
@@ -218,6 +264,18 @@
       { "name": "java_reforged:minigames/music/battle/vanilla/vanilla2" },
       { "name": "java_reforged:minigames/music/battle/vanilla/vanilla3" },
       { "name": "java_reforged:minigames/music/battle/vanilla/vanilla4" }
+    ]
+  },
+  "minigames.music.elytra.vanilla": {
+    "category": "music",
+    "sounds": [
+      { "name": "java_reforged:minigames/music/elytra/vanilla/departures" },
+      { "name": "java_reforged:minigames/music/elytra/vanilla/flight_of_fancy" },
+      { "name": "java_reforged:minigames/music/elytra/vanilla/glide" },
+      { "name": "java_reforged:minigames/music/elytra/vanilla/in_the_flow" },
+      { "name": "java_reforged:minigames/music/elytra/vanilla/soothing_voyage" },
+      { "name": "java_reforged:minigames/music/elytra/vanilla/tense_takeoff" },
+      { "name": "java_reforged:minigames/music/elytra/vanilla/wonderful_wings" }
     ]
   }
 }

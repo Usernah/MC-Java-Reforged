@@ -6,6 +6,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.PlayerEnderChestContainer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
@@ -43,9 +46,15 @@ public final class ContainerOriginEvents {
             || !player.connection.hasChannel(ContainerOriginNetwork.OpenOrigin.TYPE)) {
             return;
         }
-        String blockId = pending != null && pending.gameTime() == player.level().getGameTime()
-            ? pending.blockId().toString()
-            : "";
+        String blockId = switch (menu.getContainer()) {
+            case BlockEntity blockEntity ->
+                BuiltInRegistries.BLOCK.getKey(blockEntity.getBlockState().getBlock()).toString();
+            case PlayerEnderChestContainer ignored ->
+                BuiltInRegistries.BLOCK.getKey(Blocks.ENDER_CHEST).toString();
+            default -> pending != null && pending.gameTime() == player.level().getGameTime()
+                ? pending.blockId().toString()
+                : "";
+        };
         PacketDistributor.sendToPlayer(
             player,
             new ContainerOriginNetwork.OpenOrigin(menu.containerId, blockId)

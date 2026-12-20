@@ -6,8 +6,9 @@ import net.jr.client.ui.hint.model.ResolvedControlHint;
 import net.jr.client.ui.navigation.ControllerBindingCaptureHost;
 import net.jr.client.ui.hint.provider.ContainerControlHintProvider;
 import net.jr.client.ui.hint.provider.HudControlHintProvider;
-import net.jr.client.ui.hint.provider.PauseMenuControlHintProvider;
+import net.jr.client.ui.hint.provider.MenuControlHintProvider;
 import net.jr.client.ui.hint.provider.TabNavigationControlHintProvider;
+import net.jr.screens.controller.ControllerCalibrationScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
@@ -25,7 +26,7 @@ public final class ControlHintPipeline {
     static {
         registerProvider(new TabNavigationControlHintProvider());
         registerProvider(new ContainerControlHintProvider());
-        registerProvider(new PauseMenuControlHintProvider());
+        registerProvider(new MenuControlHintProvider());
         registerProvider(new HudControlHintProvider());
     }
 
@@ -53,11 +54,9 @@ public final class ControlHintPipeline {
 
     @Nullable
     private static Result resolveInternal(ControlHintContext context) {
-        if (!context.isGamepadMode()) {
-            return null;
-        }
-
-        if (context.screen() instanceof ControllerBindingCaptureHost captureHost
+        //if (!context.isGamepadMode()) return null;
+        if (!(context.screen() instanceof ControllerCalibrationScreen)
+            && context.screen() instanceof ControllerBindingCaptureHost captureHost
             && captureHost.isCapturingControllerBinding()) {
             return null;
         }

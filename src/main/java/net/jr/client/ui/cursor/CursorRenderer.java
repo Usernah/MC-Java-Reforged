@@ -7,10 +7,13 @@ import net.jr.client.input.InputApi;
 import net.jr.client.runtime.input.CursorVisibility;
 import net.jr.client.runtime.input.GamepadInputHandler;
 import net.jr.client.runtime.viewport.ViewportArea;
+import net.jr.client.ui.render.composition.GuiCompositionScope;
 import net.jr.client.ui.render.composition.ScreenFramebufferSpace;
 import net.jr.client.ui.navigation.UiInputModeController;
 import net.jr.api.client.render.Draw;
 import net.jr.api.client.resource.Asset;
+import net.jr.api.client.ui.UiDataValues;
+import net.jr.registry.ModUi;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.neoforged.api.distmarker.Dist;
@@ -25,9 +28,9 @@ public final class CursorRenderer {
 
     private static final Asset MOUSE_CURSOR_TEXTURE = Asset.NamespaceAndPatch(Java_reforged.MODID, "textures/cursor/mouse.png");
     private static final Asset JOYSTICK_CURSOR_TEXTURE = Asset.NamespaceAndPatch(Java_reforged.MODID, "textures/cursor/joystick.png");
-    private static final float CURSOR_SIZE = 32.0f;
-    private static final float HOTSPOT_X = 3.75f;
-    private static final float HOTSPOT_Y = 1.875f;
+    private static final UiDataValues DATA = ModUi.CURSOR_DAT.readData();
+    private static final int DEFAULT_CURSOR_SIZE = 32;
+    private static final int DIRECT_CURSOR_SIZE = 16;
 
     private CursorRenderer() {
     }
@@ -105,7 +108,10 @@ public final class CursorRenderer {
 
     private static CursorPosition resolveClientCursorPosition(Minecraft minecraft) {
         if (GamepadInputHandler.isControllerCursorActive()) {
-            return new CursorPosition(GamepadInputHandler.visualCursorX(), GamepadInputHandler.visualCursorY());
+            return new CursorPosition(
+                GamepadInputHandler.visualCursorX(),
+                GamepadInputHandler.visualCursorY() + ScreenFramebufferSpace.presentationOffsetY(minecraft.gui.screen())
+            );
         }
         if (!InputApi.canPhysicalMouseDrive()) {
             return null;
@@ -127,18 +133,17 @@ public final class CursorRenderer {
             return;
         }
 
-        //boolean shouldCenterCursor = GamepadInputHandler.isControllerCursorActive();
-
-        //float finalHotspotX = shouldCenterCursor ? CURSOR_WIDTH / 2.0F : HOTSPOT_X;
-        //float finalHotspotY = shouldCenterCursor ? CURSOR_HEIGHT / 2.0F : HOTSPOT_Y;
-
-        float finalHotspot = CURSOR_SIZE / 2.0F;
-
-        float drawX = (float) cursor.x() - finalHotspot;
-        float drawY = (float) cursor.y() - finalHotspot;
+        int size = DIRECT_CURSOR_SIZE;
+        if (GuiCompositionScope.isExtractingScreenFramebuffer()) {
+            Object configuredSize = DATA.values().get("size");
+            size = configuredSize instanceof Number number ? Math.max(1, number.intValue()) : DEFAULT_CURSOR_SIZE;
+        }
+        float hotspot = size / 2.0F;
+        float drawX = (float) cursor.x() - hotspot;
+        float drawY = (float) cursor.y() - hotspot;
         Asset cursorTexture = JOYSTICK_CURSOR_TEXTURE;
         guiGraphics.nextStratum();
-        Draw.image(cursorTexture, drawX, drawY, CURSOR_SIZE, CURSOR_SIZE)
+        Draw.image(cursorTexture, drawX, drawY, size, size)
             .draw(guiGraphics);
     }
 

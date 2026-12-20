@@ -19,6 +19,7 @@ import net.jr.client.ui.dsl.ScreenEditorHooks;
 import net.jr.client.runtime.render.pass.ScreenPass;
 import net.jr.client.runtime.render.pass.ToastRenderPass;
 import net.jr.client.runtime.render.pass.SystemUiRenderPass;
+import net.jr.client.runtime.render.pass.WindowOverlayPass;
 import net.jr.client.runtime.slot.Slots;
 import net.jr.client.runtime.viewport.ViewportArea;
 import net.jr.client.runtime.viewport.ViewportGuiScale;
@@ -86,25 +87,27 @@ public final class GuiRenderPipeline {
                         mouseY,
                         deltaTracker.getGameTimeDeltaTicks()
                 );
-                GuiRenderObjects.renderGlobal(GuiRenderPhase.VANILLA_OVERLAY, globalContext);
+                GuiRenderObjects.renderWindowOverlay(GuiRenderPhase.VANILLA_OVERLAY, globalContext);
             } else if (gameLoadFinished) {
                 extractScreenPhase(minecraft, views);
             }
 
             if (gameLoadFinished) {
-                ToastRenderPass.extract(
-                        gui.toastManager(),
-                        graphics
-                );
+                graphics.nextStratum();
                 forEachPresentedSlot(minecraft, views, frame ->
-                    GuiRenderObjects.render(GuiRenderPhase.TOAST, frame.context())
+                    ToastRenderPass.extractLocal(gui.toastManager(), frame.context(), frame.client() != null)
                 );
-                GuiRenderObjects.renderGlobal(GuiRenderPhase.TOAST, globalContext);
+                ToastRenderPass.extractGlobal(gui.toastManager(), globalContext, minecraft.getWindow().getGuiScale());
             }
 
             extractHudTailPhase(minecraft, gui.hud, views);
 
-            GuiRenderObjects.renderGlobal(GuiRenderPhase.GLOBAL, globalContext);
+            WindowOverlayPass.extract(
+                globalContext,
+                minecraft.getWindow().getGuiScale(),
+                systemUiOwnsGlobalPointer ? Integer.MIN_VALUE : mouseX,
+                systemUiOwnsGlobalPointer ? Integer.MIN_VALUE : mouseY
+            );
             SystemUiRenderPass.extract(globalContext);
         } finally {
             profiler.pop();
@@ -142,13 +145,12 @@ public final class GuiRenderPipeline {
                     GuiRenderContext context = frame.context();
                     Screen configuredScreen = context.slot().screenState().screen();
                     if (configuredScreen instanceof FramebufferScreen) {
-                        Screen screen = ScreenCompositionPass.extract(
+                        ScreenCompositionPass.extract(
                             minecraft,
                             configuredScreen,
                             context,
                             context.deltaTracker().getGameTimeDeltaTicks()
                         );
-                        ControlHintPass.renderScreen(screen, context.graphics());
                         return;
                     }
                     float screenScale = ViewportGuiScale.screenScale(context.viewport());

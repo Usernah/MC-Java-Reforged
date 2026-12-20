@@ -1,6 +1,7 @@
 package net.jr.client.ui.container;
 
 import net.jr.api.client.ui.UiContainerFile;
+import net.jr.client.runtime.viewport.ViewportSafeZone;
 import net.jr.client.ui.dsl.DslUiContext;
 import net.jr.mixin.accessors.AbstractContainerScreenAccessor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -12,6 +13,7 @@ import java.util.List;
 
 public final class DslContainerContext extends DslUiContext<UiContainerFile> {
     private final AbstractContainerScreen<?> container;
+    private int presentationOffsetY;
 
     public DslContainerContext(AbstractContainerScreen<?> container, UiContainerFile file) {
         super(container, file);
@@ -48,13 +50,28 @@ public final class DslContainerContext extends DslUiContext<UiContainerFile> {
         return this.access().javaReforged$getImageHeight();
     }
 
+    public int presentationOffsetY() {
+        return this.presentationOffsetY;
+    }
+
+    public void setPresentationOffsetY(int offsetY) {
+        this.presentationOffsetY = offsetY;
+    }
+
     public void applyBoundsOffset() {
         if (!this.hasBounds()) {
             return;
         }
         AbstractContainerScreenAccessor access = this.access();
-        access.javaReforged$setLeftPos(access.javaReforged$getLeftPos() + this.boundsX());
-        access.javaReforged$setTopPos(access.javaReforged$getTopPos() + this.boundsY());
+        int x = access.javaReforged$getLeftPos() + this.boundsX();
+        int y = access.javaReforged$getTopPos() + this.boundsY();
+        if (this.boundsUseSafeZone()) {
+            ViewportSafeZone safeZone = ViewportSafeZone.current(this.container.width, this.container.height);
+            x += safeZone.centerOffsetX();
+            y += safeZone.centerOffsetY();
+        }
+        access.javaReforged$setLeftPos(x);
+        access.javaReforged$setTopPos(y);
     }
 
     public boolean supportsBlock(String blockId) {

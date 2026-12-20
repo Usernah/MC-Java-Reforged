@@ -34,7 +34,6 @@ import net.jr.registry.ModUi;
 import net.jr.registry.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
@@ -92,6 +91,8 @@ public final class CreativeInventoryScreen extends AbstractContainerScreen<Inven
     private EditBoxElement searchEditBox;
     private CreativeTab selectedCreativeTab = CreativeTab.category(CreativeCategory.CONSTRUCTION_AND_COLORS);
     private int tabPageIndex;
+    private TabBarElement.Layout tabLayout;
+    private boolean dslTabs;
     private FocusRegion focusRegion = FocusRegion.CATALOG;
     private int pendingCatalogReturnIndex = -1;
 
@@ -123,15 +124,26 @@ public final class CreativeInventoryScreen extends AbstractContainerScreen<Inven
         this.topPos += 12;
 
         this.rebuildCreativeTabContents();
-        this.rebuildTabPages();
         this.exposeDslData();
+        this.dslTabs = this.dslContext().hasProperty("category_tabs");
+        this.tabLayout = this.dslTabs ? TabBarElement.Layout.fromDsl(this.dslContext().property("category_tabs"))
+            : new TabBarElement.Layout(0, this.screenData.integer("tab_y_offset"),
+                this.screenData.integer("tab_width"), this.screenData.integer("tab_height"),
+                this.screenData.decimal("tab_padding"), this.screenData.integer("tabs_per_page"),
+                TabBarElement.Orientation.HORIZONTAL);
+        this.rebuildTabPages();
         this.itemSlotGrid = this.dslItemSlotGrid("menu");
         if (this.itemSlotGrid == null) {
             throw new IllegalStateException("Creative inventory DSL must declare item_slots id 'menu'");
         }
         this.itemSlotLayer = this.itemSlotGrid.itemSlotLayer();
 
-        this.itemGrid = new CreativeItemGridElement(
+        var catalogLayout = this.dslContext().gridListMetrics("catalog");
+        this.itemGrid = catalogLayout != null ? new CreativeItemGridElement(
+                catalogLayout.x(), catalogLayout.y(), catalogLayout.width(), catalogLayout.height(),
+                Math.max(1, catalogLayout.height() / Math.max(1, catalogLayout.cellHeight())),
+                catalogLayout.columns(), null
+        ) : new CreativeItemGridElement(
                 this.leftPos + this.screenData.integer("item_grid_x"),
                 this.topPos + this.screenData.integer("item_grid_y"),
                 this.screenData.integer("item_columns") * this.screenData.integer("item_cell_size"),
@@ -143,17 +155,26 @@ public final class CreativeInventoryScreen extends AbstractContainerScreen<Inven
                         this.screenData.integer("item_padding")
                 )
         );
-        this.itemGrid.setCellSize(
-                this.screenData.integer("item_cell_size"),
-                this.screenData.integer("item_cell_size")
-        );
+        if (catalogLayout != null) {
+            this.itemGrid.setCellSize(catalogLayout.cellWidth(), catalogLayout.cellHeight());
+            this.dslContext().bindGridList("catalog", this.itemGrid);
+        } else {
+            int size = this.screenData.integer("item_cell_size");
+            this.itemGrid.setCellSize(size, size);
+            this.addRenderableWidget(this.itemGrid);
+        }
         this.itemGrid.onSelection(this::selectCreativeItem);
         this.itemGrid.onFocusedPrimarySelection(stack -> this.moveCreativeItemToHotbar(stack, 1));
         this.itemGrid.onFocusedAlternateSelection(stack ->
                 this.moveCreativeItemToHotbar(stack, stack.getMaxStackSize()));
-        this.configureItemScrollbar();
+        if (!this.dslContext().hasGridListScrollbar("catalog")) {
+            this.configureItemScrollbar();
+        }
 
         this.tabs = this.createTabs();
+        if (this.dslTabs) {
+            this.dslContext().bindWidgetProperty(this.tabs, "category_tabs");
+        }
         this.createPageButtons();
         this.createSearchBox();
         this.tabNavigation.clear();
@@ -172,22 +193,44 @@ public final class CreativeInventoryScreen extends AbstractContainerScreen<Inven
                 CreativeInventoryScreen::playTabSelectionSound
         );
 
-        this.addRenderableWidget(this.itemGrid);
         this.addRenderableWidget(this.tabs);
         this.addRenderableWidget(this.previousPageButton);
         this.addRenderableWidget(this.nextPageButton);
-        this.addRenderableWidget(this.searchEditBox);
         this.reloadItems();
         this.focusFirstCatalogEntryAndMoveCursor();
     }
 
     private void exposeDslData() {
+        this.dslData().exposeCollection("creative.categories", this::categoryEntries);
+        this.dslData().exposeCollection("creative.items", () -> this.itemGrid == null ? List.of()
+            : this.itemGrid.childWidgets(), cell -> Map.of("stack", ((CreativeItemSlotElement)cell).stack()));
         this.dslData().exposeText("creative.tab_title", () -> this.selectedCreativeTab.title().getString());
         this.dslData().exposeText("creative.page_label", () ->
                 (this.tabPageIndex + 1) + " / " + this.tabPages.size());
         this.dslData().exposeNumber("creative.tab_color", () -> this.selectedCreativeTab.labelColor());
         this.dslData().exposeBoolean("creative.show_tab_title", () -> !this.selectedCreativeTab.hasSearchBar());
         this.dslData().exposeBoolean("creative.show_page_label", () -> this.tabPages.size() > 1);
+    }
+
+    private List<Map<String, ?>> categoryEntries() {
+        if (this.tabs == null) {
+            return List.of();
+        }
+        List<Map<String, ?>> entries = new ArrayList<>();
+        for (TabElement tab : this.tabs.tabs()) {
+            CreativeTab category = this.creativeTabByWidget.get(tab);
+            entries.add(Map.of(
+                "x", tab.x() - this.leftPos,
+                "y", tab.y() - this.topPos,
+                "width", tab.width(),
+                "height", tab.height(),
+                "selected", tab.isSelected(),
+                "role", tab.positionRole().name(),
+                "title", category.title().getString(),
+                "stack", category.icon()
+            ));
+        }
+        return List.copyOf(entries);
     }
 
     private void rebuildCreativeTabContents() {
@@ -202,16 +245,7 @@ public final class CreativeInventoryScreen extends AbstractContainerScreen<Inven
     }
 
     private TabBarElement createTabs() {
-        TabBarElement bar = new TabBarElement(
-                this.leftPos,
-                this.topPos + this.screenData.integer("tab_y_offset"),
-                this.screenData.integer("tab_width"),
-                this.screenData.integer("tab_height")
-        );
-        bar.setOrientation(TabBarElement.Orientation.HORIZONTAL);
-        bar.setPositionRoleCapacity(Math.max(1, this.screenData.integer("tabs_per_page")));
-
-        bar.setPadding(this.screenData.decimal("tab_padding"));
+        TabBarElement bar = this.tabLayout.createBar(this.leftPos, this.topPos);
         bar.onSelectionChange(tab -> {
             CreativeTab creativeTab = this.creativeTabByWidget.get(tab);
             if (creativeTab != null) {
@@ -241,7 +275,7 @@ public final class CreativeInventoryScreen extends AbstractContainerScreen<Inven
                 .filter(CreativeInventoryScreen::isModCreativeTab)
                 .map(CreativeTab::registered)
                 .toList();
-        int modTabsPerPage = Math.max(1, this.screenData.integer("tabs_per_page") - 1);
+        int modTabsPerPage = Math.max(1, this.tabLayout.capacity() - 1);
         for (int start = 0; start < modTabs.size(); start += modTabsPerPage) {
             int end = Math.min(start + modTabsPerPage, modTabs.size());
             List<CreativeTab> page = new ArrayList<>(modTabs.subList(start, end));
@@ -281,15 +315,12 @@ public final class CreativeInventoryScreen extends AbstractContainerScreen<Inven
                 ? this.selectedCreativeTab
                 : page.getFirst();
         for (CreativeTab creativeTab : page) {
-            TabElement tab = new TabElement(
-                    0,
-                    0,
-                    this.screenData.integer("tab_width"),
-                    this.screenData.integer("tab_height")
-            );
-            tab.setRenderer((graphics, widget, mouseX, mouseY, partialTick) ->
-                    this.renderTab(graphics, (TabElement)widget, creativeTab.icon())
-            );
+            TabElement tab = this.tabLayout.createTab();
+            if (!this.dslTabs) {
+                tab.setRenderer((graphics, widget, mouseX, mouseY, partialTick) ->
+                        this.renderTab(graphics, (TabElement)widget, creativeTab.icon())
+                );
+            }
             this.creativeTabByWidget.put(tab, creativeTab);
             bar.addTab(tab);
         }
@@ -331,6 +362,10 @@ public final class CreativeInventoryScreen extends AbstractContainerScreen<Inven
 
     private void renderTab(GuiGraphicsExtractor graphics, TabElement tab, ItemStack icon) {
         boolean selected = tab.isSelected();
+        int renderYOffset = selected
+                ? this.screenData.integer("tab_selected_y_offset")
+                : 0;
+        float renderY = tab.y() + renderYOffset;
         Asset background = switch (tab.positionRole()) {
             case SINGLE, FIRST -> this.screenData.asset(
                     selected ? "tab_left_selected_asset" : "tab_left_asset");
@@ -342,15 +377,15 @@ public final class CreativeInventoryScreen extends AbstractContainerScreen<Inven
         Draw.imageFromMeta(
                 background,
                 tab.x(),
-                tab.y(),
+                renderY,
                 this.screenData.integer("tab_width"),
-                this.screenData.integer("tab_height")
+                this.screenData.integer("tab_height") - renderYOffset
         ).draw(graphics);
 
         graphics.pose().pushMatrix();
         graphics.pose().translate(
                 tab.x() + this.screenData.integer("tab_icon_x"),
-                tab.y() + this.screenData.integer("tab_icon_y")
+                renderY + this.screenData.integer("tab_icon_y")
         );
         float iconScale = this.screenData.integer("tab_icon_size") / 16.0F;
         graphics.pose().scale(iconScale, iconScale);
@@ -381,72 +416,16 @@ public final class CreativeInventoryScreen extends AbstractContainerScreen<Inven
     }
 
     private void createSearchBox() {
-        this.searchEditBox = new EditBoxElement(
-                this.leftPos + this.screenData.integer("search_x"),
-                this.topPos + this.screenData.integer("search_y"),
-                this.screenData.integer("search_width"),
-                this.screenData.integer("search_height"),
-                Component.translatable("creative_tab.java_reforged.search_placeholder")
-        );
-        this.searchEditBox.setFont(this.font);
+        this.searchEditBox = new EditBoxElement(this.dsl("search"));
         this.searchEditBox.setHint(
                 Component.translatable("creative_tab.java_reforged.search_placeholder")
         );
-        this.searchEditBox.setMaxLength(this.screenData.integer("search_max_length"));
-        this.searchEditBox.setRenderer(this::renderSearchBox);
         this.searchEditBox.setResponder(ignored -> {
             if (this.selectedCreativeTab.hasSearchBar()) {
                 this.reloadItems();
             }
         });
         this.setSearchBoxVisible(this.selectedCreativeTab.hasSearchBar());
-    }
-
-    private void renderSearchBox(
-            GuiGraphicsExtractor graphics,
-            AbstractWidget widget,
-            int mouseX,
-            int mouseY,
-            float partialTick
-    ) {
-        EditBoxElement box = (EditBoxElement)widget;
-        Draw.image(
-                this.screenData.asset("search_asset"),
-                box.getX(),
-                box.getY(),
-                box.getWidth(),
-                box.getHeight()
-        ).draw(graphics);
-
-        boolean empty = box.value().isEmpty();
-        int textX = this.screenData.integer("search_text_x");
-        int textY = this.screenData.integer("search_text_y");
-        float textScale = this.screenData.decimal("search_text_scale");
-        String text = empty
-                ? box.hint().getString()
-                : box.visibleText(this.screenData.integer("search_visible_text_width"));
-        Draw.text(Component.literal(text), box.getX() + textX, box.getY() + textY)
-                .scale(textScale)
-                .color(empty
-                        ? this.screenData.color("search_empty_color")
-                        : this.screenData.color("search_text_color"))
-                .draw(graphics);
-
-        if (box.isCursorVisible()) {
-            int cursorWidth = this.font.width(box.value().substring(0, box.cursorPosition()));
-            int cursorX = box.getX() + textX + Math.min(
-                    this.screenData.integer("search_cursor_max_x"),
-                    Math.round(cursorWidth * textScale)
-            );
-            Draw.text(
-                    Component.literal(this.screenData.string("search_cursor_text")),
-                    cursorX,
-                    box.getY() + textY
-            )
-                    .scale(textScale)
-                    .color(this.screenData.color("search_cursor_color"))
-                    .draw(graphics);
-        }
     }
 
     private void setSearchBoxVisible(boolean visible) {
@@ -894,28 +873,27 @@ public final class CreativeInventoryScreen extends AbstractContainerScreen<Inven
             float partialTick
     ) {
         this.extractDslContent(graphics, mouseX, mouseY, partialTick);
-        this.itemGrid.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        if (!this.dslContext().isGridListBound("catalog")) {
+            this.itemGrid.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        }
         this.tabs.extractRenderState(graphics, mouseX, mouseY, partialTick);
         this.previousPageButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
         this.nextPageButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        this.searchEditBox.extractRenderState(graphics, mouseX, mouseY, partialTick);
         this.itemSlotLayer.updateHovered(this.itemSlotGrid, mouseX, mouseY);
         this.itemSlotLayer.renderItemSlotMap(graphics, this.itemSlotGrid);
         this.itemSlotLayer.renderHoveredItemSlot(graphics, this.itemSlotGrid);
         this.itemSlotLayer.renderCarriedItem(graphics, mouseX, mouseY);
         this.itemSlotLayer.renderTooltip(graphics, this.itemSlotGrid, mouseX, mouseY);
 
-        if (this.menu.getCarried().isEmpty()) {
+        if (this.menu.getCarried().isEmpty()
+                && (!UiInputModeController.isFocusNavigationActive() || this.focusRegion == FocusRegion.CATALOG)) {
             CreativeItemSlotElement slot = this.itemGrid.previewedSlot(
                     mouseX,
                     mouseY,
                     this.focusRegion == FocusRegion.CATALOG
             );
             if (slot != null && !slot.stack().isEmpty()) {
-                boolean pointerOverSlot = slot.isMouseOver(mouseX, mouseY);
-                int tooltipX = pointerOverSlot ? mouseX : slot.getX() + slot.getWidth() / 2;
-                int tooltipY = pointerOverSlot ? mouseY : slot.getY() + slot.getHeight() / 2;
-                graphics.setTooltipForNextFrame(this.font, slot.stack(), tooltipX, tooltipY);
+                graphics.setTooltipForNextFrame(this.font, slot.stack(), mouseX, mouseY);
             }
         }
     }

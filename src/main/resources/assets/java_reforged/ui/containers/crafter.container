@@ -1,0 +1,38 @@
+container {
+    background {
+        ::GRAPHICS.panel_bounds(0, 0, 520, 528)
+    }
+
+    content {
+        ::TEXT_BASE.rInventoryTitleScaled(${menu.title}, 26, 26, left, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${menu.inventory_title}, 26, 246, left, 3)
+
+        ::GRAPHICS.sprite(
+            if (${crafter.powered}) ::ASSETS.crafter_powered else ::ASSETS.crafter_unpowered, 280, 112,
+            64, 64
+        )
+
+        item_slots {
+            id: "menu"
+            map: "crafter"
+            grid {
+                group: "crafter_grid"
+                x: 52 y: 68 columns: 3 size: 52 item_size: 48
+                background {
+                    ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height})
+                    if (${this.disabled}) {
+                        ::GRAPHICS.sprite(::ASSETS.crafter_disabled_slot, 0, 0, ${this.width}, ${this.height})
+                    }
+                }
+            }
+            point {
+                group: "crafter_result"
+                index: 0
+                x: 406 y: 108 size: 72 item_size: 64
+                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+            }
+            ::GENERIC_27.slot_inventory(26, 280, 52, 48)
+            ::GENERIC_27.slot_hotbar(26, 450, 52, 48)
+        }
+    }
+}

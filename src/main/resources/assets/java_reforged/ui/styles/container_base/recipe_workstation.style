@@ -1,0 +1,148 @@
+@@def columns = 5
+@@def rows = 7
+@@def cell_width = 68
+@@def cell_height = 68
+@@def grid_width = mat(@columns * @cell_width)
+@@def grid_height = mat(@rows * @cell_height)
+@@def right_x = mat(@grid_width + 76)
+@@def inventory_x = mat(@right_x + 26)
+@@def width = mat(@right_x + 480)
+@@def height = 540
+@@def work_slot_y = 110
+@@def work_slot_size = 64
+@@def work_item_size = 56
+@@def title_scale = 3
+
+@@blueprint background() {
+    ::GRAPHICS.panel_bounds(
+        0,
+        -4,
+        ::RECIPE_WORKSTATION.width,
+        ::RECIPE_WORKSTATION.height
+    )
+
+    ::GRAPHICS.inset_background(
+        ::RECIPE_WORKSTATION.right_x,
+        254,
+        452,
+        258
+    )
+
+    ::GRAPHICS.inset_background(
+        ::RECIPE_WORKSTATION.right_x,
+        28,
+        452,
+        210
+    )
+
+    ::GRAPHICS.recipe_list_background(
+        28,
+        28,
+        372,
+        484
+    )
+}
+
+@@blueprint titles(title, inventory_title) {
+    ::TEXT_BASE.rInventoryTitleScaled(
+        &title,
+        mat(::RECIPE_WORKSTATION.right_x + 230),
+        46,
+        center,
+        ::RECIPE_WORKSTATION.title_scale
+    )
+
+    ::TEXT_BASE.rInventoryTitleScaled(
+        &inventory_title,
+        ::RECIPE_WORKSTATION.inventory_x,
+        272,
+        left,
+        ::RECIPE_WORKSTATION.title_scale
+    )
+}
+
+@@blueprint catalog(id) {
+    grid_list {
+        id: &id
+        x: 32
+        y: 32
+        w: ::RECIPE_WORKSTATION.grid_width
+        h: ::RECIPE_WORKSTATION.grid_height
+        columns: ::RECIPE_WORKSTATION.columns
+        cell_width: ::RECIPE_WORKSTATION.cell_width
+        cell_height: ::RECIPE_WORKSTATION.cell_height
+        direction: vertical(left)
+
+        ::CATALOG_CELLS.catalog_scrollbar(
+            mat(::RECIPE_WORKSTATION.grid_width + 0),
+            -4,
+            28,
+            mat(::RECIPE_WORKSTATION.grid_height + 8),
+            28,
+            46
+        )
+
+        @content
+    }
+}
+
+@@blueprint recipe_cell() {
+    ::GRAPHICS.recipe_slot(
+        0, 0,
+        entry.width, entry.height,
+        true, false
+    )
+
+    @content
+
+    if (entry.focused or entry.hovered) {
+        ::GRAPHICS.slot_highlight(
+            entry.width,
+            entry.height,
+            2
+        )
+    }
+}
+
+@@blueprint inventory_slots() {
+    ::GENERIC_27.slot_inventory(
+        ::RECIPE_WORKSTATION.inventory_x,
+        302,
+        44,
+        40
+    )
+
+    ::GENERIC_27.slot_hotbar(
+        ::RECIPE_WORKSTATION.inventory_x,
+        448,
+        44,
+        40
+    )
+}
+
+@@blueprint work_slot(group, index, offset) {
+    point {
+        group: &group
+        index: &index
+        x: mat(::RECIPE_WORKSTATION.right_x + &offset)
+        y: ::RECIPE_WORKSTATION.work_slot_y
+        size: ::RECIPE_WORKSTATION.work_slot_size
+        item_size: ::RECIPE_WORKSTATION.work_item_size
+
+        background {
+            ::GRAPHICS.slot_alt(
+                0, 0, ${this.width}, ${this.height}
+            )
+            @content
+        }
+    }
+}
+
+@@blueprint work_arrow(offset) {
+    ::GRAPHICS.recipe_arrow(
+        mat(::RECIPE_WORKSTATION.right_x + &offset),
+        122,
+        50,
+        42
+    )
+}

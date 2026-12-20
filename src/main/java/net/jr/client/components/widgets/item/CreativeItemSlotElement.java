@@ -38,6 +38,9 @@ public class CreativeItemSlotElement extends JavaBaseWidget {
 
     @Override protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTick);
+        if (this.style == null) {
+            return;
+        }
         Draw.imageFromMeta(this.style.background(), this.x(), this.y(), this.width(), this.height()).draw(graphics);
         drawItem(
                 graphics,

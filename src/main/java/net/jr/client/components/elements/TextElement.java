@@ -19,6 +19,7 @@ public class TextElement implements VisualElementsInterface {
 
     private static final float DEFAULT_SCROLL_VELOCITY = 0.055F;
     private static final long DEFAULT_SCROLL_DELAY_MS = 350L;
+    private static final float SCROLL_VERTICAL_MARGIN = 5.0F;
 
     private final VisualState visualState;
     private Component componentText;
@@ -26,6 +27,7 @@ public class TextElement implements VisualElementsInterface {
     private GuiGraphicsExtractor guiGraphics;
 
     private float scale = 1.0F;
+    private float glyphScale = 1.0F;
     private int color = 0xFFFFFFFF;
     private boolean shadow;
     private boolean legacyShadow;
@@ -99,7 +101,15 @@ public class TextElement implements VisualElementsInterface {
     }
 
     public void setScale(float scale) {
+        if (Float.compare(this.scale, scale) == 0) return;
         this.scale = scale;
+        this.updateMeasurements();
+        this.resetScrollClock();
+    }
+
+    public void setGlyphScale(float glyphScale) {
+        if (Float.compare(this.glyphScale, glyphScale) == 0) return;
+        this.glyphScale = glyphScale;
         this.updateMeasurements();
         this.resetScrollClock();
     }
@@ -179,6 +189,7 @@ public class TextElement implements VisualElementsInterface {
     }
 
     public void setFont(Asset font) {
+        if (Objects.equals(this.font, font)) return;
         this.font = font;
         this.updateMeasurements();
         this.resetScrollClock();
@@ -189,14 +200,15 @@ public class TextElement implements VisualElementsInterface {
     }
 
     public void clearFont() {
-        this.font = null;
-        this.updateMeasurements();
-        this.resetScrollClock();
+        this.setFont((Asset)null);
     }
 
     public void setScrolling(float width, ScrollType type) {
-        this.scrollWidth = Math.max(0.0F, width);
-        this.scrollType = type == null ? ScrollType.PING_PONG : type;
+        width = Math.max(0.0F, width);
+        type = type == null ? ScrollType.PING_PONG : type;
+        if (Float.compare(this.scrollWidth, width) == 0 && this.scrollType == type) return;
+        this.scrollWidth = width;
+        this.scrollType = type;
         this.resetScrollClock();
     }
 
@@ -222,7 +234,9 @@ public class TextElement implements VisualElementsInterface {
     }
 
     public void setScrollVelocity(float velocity) {
-        this.scrollVelocity = Math.max(0.0F, velocity);
+        velocity = Math.max(0.0F, velocity);
+        if (Float.compare(this.scrollVelocity, velocity) == 0) return;
+        this.scrollVelocity = velocity;
         this.resetScrollClock();
     }
 
@@ -231,7 +245,9 @@ public class TextElement implements VisualElementsInterface {
     }
 
     public void setScrollDelayMs(long delayMs) {
-        this.scrollDelayMs = Math.max(0L, delayMs);
+        delayMs = Math.max(0L, delayMs);
+        if (this.scrollDelayMs == delayMs) return;
+        this.scrollDelayMs = delayMs;
         this.resetScrollClock();
     }
 
@@ -257,15 +273,16 @@ public class TextElement implements VisualElementsInterface {
         float clipX = this.scrollClipX();
         float offset = this.scrollOffset(Util.getMillis(), overflow);
         float drawY = this.resolvedY();
+        float lineHeight = builder.lineHeight();
         Draw.TextBuilder scrollingBuilder = this.builder(clipX - offset, drawY);
         this.applyStyle(scrollingBuilder, Draw.TextAlign.LEFT);
 
         ((GuiGraphicsExtractorBridge)(Object)guiGraphics)
             .javaReforged$enablePreciseScissor(
                 clipX,
-                drawY - 1.0F,
+                drawY - lineHeight - SCROLL_VERTICAL_MARGIN,
                 clipX + this.scrollWidth,
-                drawY + this.height() + 1.0F
+                drawY + Math.max(this.height(), lineHeight) + SCROLL_VERTICAL_MARGIN
             );
         try {
             scrollingBuilder.draw(guiGraphics);
@@ -312,6 +329,7 @@ public class TextElement implements VisualElementsInterface {
             float parentAlpha
     ) {
         builder.scale(this.scale)
+            .glyphScale(this.glyphScale)
             .color(this.colorWithElementAlpha(parentAlpha))
             .shadow(this.shadow)
             .legacyShadow(this.legacyShadow)

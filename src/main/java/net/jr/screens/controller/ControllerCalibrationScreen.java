@@ -2,16 +2,23 @@ package net.jr.screens.controller;
 
 import net.jr.Java_reforged;
 import net.jr.api.client.render.Draw;
-import net.jr.api.client.render.glyph.Glyphs;
-import net.jr.Java_reforged;
+import net.jr.api.client.ui.DslScreen;
+import net.jr.api.client.ui.UiScreenFile;
 import net.jr.client.input.InputApi;
 import net.jr.api.client.input.IGamepad;
 import net.jr.client.input.gamepad.GamepadCalibrationRegistry;
 import net.jr.api.client.input.GamepadDigitalInput;
 import net.jr.api.client.input.GamepadIdentity;
 import net.jr.client.ui.hint.glyph.ControllerGlyph;
+import net.jr.client.ui.hint.glyph.GamepadGlyphComponents;
+import net.jr.client.ui.dsl.UiDocumentManager;
 import net.jr.client.ui.navigation.ControllerBindingCaptureHost;
+import net.jr.client.ui.presentation.UiPresentation;
+import net.jr.client.ui.presentation.UiResolution;
+import net.jr.registry.ModFonts;
+import net.jr.registry.ModUi;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
@@ -20,8 +27,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 
-public final class ControllerCalibrationScreen extends Screen implements ControllerBindingCaptureHost {
-    private static final Component TITLE = Component.literal("Calibracion de mando");
+public final class ControllerCalibrationScreen extends Screen implements ControllerBindingCaptureHost, DslScreen {
+    private static final Component TITLE = Component.translatable("controls.java_reforged.calibration.title");
     private static final String DEBUG_VERSION = "calibration-screen-v2";
     private static final long CAPTURE_COOLDOWN_MS = 250L;
     private static final long RELEASE_STABLE_MS = 80L;
@@ -65,11 +72,17 @@ public final class ControllerCalibrationScreen extends Screen implements Control
     private int stepIndex;
     private long ignoreInputUntilMs;
     private long nextRescanAtMs;
-    private Button skipButton;
+    private AbstractWidget skipButton;
+    private boolean dslActive;
 
     public ControllerCalibrationScreen(Screen lastScreen) {
         super(TITLE);
         this.lastScreen = lastScreen;
+    }
+
+    @Override
+    public UiScreenFile dslFile() {
+        return ModUi.CONTROLLER_CALIBRATION_SCN;
     }
 
     @Override
@@ -82,16 +95,23 @@ public final class ControllerCalibrationScreen extends Screen implements Control
         releaseStableSinceMs = -1L;
         nextRescanAtMs = Util.getMillis() + RESCAN_INTERVAL_MS;
 
-        PanelBounds panel = panelBounds();
-        int buttonY = panel.y + panel.height - 28;
-        skipButton = addRenderableWidget(Button.builder(
-            Component.literal("Saltar"),
-            button -> skipCurrentStep()
-        ).bounds(panel.centerX() - 155, buttonY, 150, 20).build());
-        addRenderableWidget(Button.builder(
-            Component.literal("Volver"),
-            button -> onClose()
-        ).bounds(panel.centerX() + 5, buttonY, 150, 20).build());
+        this.dslActive = UiDocumentManager.getInstance().isCompiled(this.dslFile());
+        if (this.dslActive) {
+            var skip = this.dsl("skip");
+            this.skipButton = skip.isPresent()
+                ? new net.jr.client.components.widgets.Button(skip).onPress(button -> this.skipCurrentStep()) : null;
+            var done = this.dsl("done");
+            if (done.isPresent()) new net.jr.client.components.widgets.Button(done).onPress(button -> this.onClose());
+        } else {
+            PanelBounds panel = this.panelBounds();
+            int buttonY = panel.y + panel.height - 28;
+            this.skipButton = this.addRenderableWidget(Button.builder(
+                Component.translatable("controls.java_reforged.calibration.skip"), button -> this.skipCurrentStep()
+            ).bounds(panel.centerX() - 155, buttonY, 150, 20).build());
+            this.addRenderableWidget(Button.builder(
+                Component.translatable("gui.back"), button -> this.onClose()
+            ).bounds(panel.centerX() + 5, buttonY, 150, 20).build());
+        }
 
         Java_reforged.LOGGER.info("{} abierta. {}", DEBUG_VERSION, InputApi.gamepadDebugStatus());
     }
@@ -100,7 +120,7 @@ public final class ControllerCalibrationScreen extends Screen implements Control
     public void tick() {
         super.tick();
         tickRescan();
-        skipButton.active = selectedController != null && !isComplete();
+        if (this.skipButton != null) this.skipButton.active = this.selectedController != null && !this.isComplete();
 
         if (waitingForRelease) {
             InputApi.clearCalibrationPresses();
@@ -167,40 +187,53 @@ public final class ControllerCalibrationScreen extends Screen implements Control
     }
 
     @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        if (this.dslActive) this.extractDslBackground(graphics, mouseX, mouseY, partialTick);
+        else super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    }
+
+    @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         PanelBounds panel = panelBounds();
         int centerX = panel.centerX();
-        graphics.fill(0, 0, width, height, 0x66000000);
-        graphics.fill(panel.x - 3, panel.y - 3, panel.x + panel.width + 3, panel.y + panel.height + 3, 0xFF111111);
-        graphics.fill(panel.x - 1, panel.y - 1, panel.x + panel.width + 1, panel.y + panel.height + 1, 0xFFFFFFFF);
-        graphics.fill(panel.x, panel.y, panel.x + panel.width, panel.y + panel.height, 0xFF202020);
-        centered(graphics, title, centerX, panel.y + 10, 0xFFFFFFFF);
-        centered(graphics, Component.literal(DEBUG_VERSION), centerX, panel.y + 22, 0xFF77FFAA);
+        if (!this.dslActive) {
+            graphics.fill(0, 0, width, height, 0x66000000);
+            graphics.fill(panel.x - 3, panel.y - 3, panel.x + panel.width + 3, panel.y + panel.height + 3, 0xFF111111);
+            graphics.fill(panel.x - 1, panel.y - 1, panel.x + panel.width + 1, panel.y + panel.height + 1, 0xFFFFFFFF);
+            graphics.fill(panel.x, panel.y, panel.x + panel.width, panel.y + panel.height, 0xFF202020);
+            centered(graphics, title, centerX, panel.y + 10, 0xFFFFFFFF);
+        }
+        centered(graphics, Component.literal(DEBUG_VERSION), centerX, panel.y + layoutPixels(22), 0xFF77FFAA);
 
-        int y = panel.y + 44;
+        int y = panel.y + layoutPixels(44);
         if (selectedController == null) {
             centered(graphics, Component.literal("Activa ANALOG si tu mando tiene ese boton."), centerX, y, 0xFFFFDD55);
-            centered(graphics, Component.literal("Luego presiona cualquier boton del mando que quieres calibrar."), centerX, y + 14, 0xFFFFFFFF);
-            centered(graphics, Component.literal("El primer boton solo selecciona el mando."), centerX, y + 28, 0xFFB8B8B8);
+            centered(graphics, Component.literal("Luego presiona cualquier boton del mando que quieres calibrar."), centerX, y + layoutPixels(14), 0xFFFFFFFF);
+            centered(graphics, Component.literal("El primer boton solo selecciona el mando."), centerX, y + layoutPixels(28), 0xFFB8B8B8);
         } else if (isComplete()) {
             centered(graphics, Component.literal("Calibracion guardada para:"), centerX, y, 0xFF55FF55);
-            centered(graphics, Component.literal(selectedController.displayName()), centerX, y + 14, 0xFFFFFFFF);
+            centered(graphics, Component.literal(selectedController.displayName()), centerX, y + layoutPixels(14), 0xFFFFFFFF);
             int count = GamepadCalibrationRegistry.get().calibratedButtonCount(selectedController);
-            centered(graphics, Component.literal(count + " entradas calibradas."), centerX, y + 28, 0xFFB8B8B8);
+            centered(graphics, Component.literal(count + " entradas calibradas."), centerX, y + layoutPixels(28), 0xFFB8B8B8);
         } else {
             GamepadDigitalInput target = STEPS[stepIndex];
             centered(graphics, Component.literal("Presiona el boton " + label(target)), centerX, y, 0xFFFFDD55);
-            renderButtonIcon(graphics, target, y + 22);
-            centered(graphics, Component.literal("Mando: " + selectedController.displayName()), centerX, y + 58, 0xFFB8B8B8);
-            centered(graphics, Component.literal("Solo se capturan entradas de ese mando."), centerX, y + 72, 0xFFB8B8B8);
+            renderButtonIcon(graphics, target, y + layoutPixels(22));
+            centered(graphics, Component.literal("Mando: " + selectedController.displayName()), centerX, y + layoutPixels(58), 0xFFB8B8B8);
+            centered(graphics, Component.literal("Solo se capturan entradas de ese mando."), centerX, y + layoutPixels(72), 0xFFB8B8B8);
         }
 
         if (lastCapturedText != null) {
-            centered(graphics, Component.literal(lastCapturedText), centerX, panel.y + panel.height - 58, 0xFFFFFFFF);
+            centered(graphics, Component.literal(lastCapturedText), centerX, panel.y + panel.height - layoutPixels(58), 0xFFFFFFFF);
         }
-        centered(graphics, Component.literal(InputApi.gamepadDebugStatus()), centerX, panel.y + panel.height - 44, 0xFF9FD6FF);
-        centered(graphics, Component.literal("Si dice devices=0, SDL no esta viendo el mando."), centerX, panel.y + panel.height - 32, 0xFFB8B8B8);
-        renderWidgets(graphics, mouseX, mouseY, partialTick);
+        centered(graphics, Component.literal(InputApi.gamepadDebugStatus()), centerX, panel.y + panel.height - layoutPixels(44), 0xFF9FD6FF);
+        centered(graphics, Component.literal("Si dice devices=0, SDL no esta viendo el mando."), centerX, panel.y + panel.height - layoutPixels(32), 0xFFB8B8B8);
+        if (this.dslActive) {
+            this.extractDslContent(graphics, mouseX, mouseY, partialTick);
+            this.extractDslForeground(graphics, mouseX, mouseY, partialTick);
+        } else {
+            this.renderWidgets(graphics, mouseX, mouseY, partialTick);
+        }
     }
 
     @Override
@@ -220,6 +253,10 @@ public final class ControllerCalibrationScreen extends Screen implements Control
     @Override
     public boolean isCapturingControllerBinding() {
         return true;
+    }
+
+    public @Nullable GamepadDigitalInput calibrationTarget() {
+        return this.selectedController == null || this.isComplete() ? null : STEPS[this.stepIndex];
     }
 
     private void skipCurrentStep() {
@@ -257,11 +294,19 @@ public final class ControllerCalibrationScreen extends Screen implements Control
     }
 
     private PanelBounds panelBounds() {
-        int panelWidth = Math.min(520, Math.max(300, width - 32));
-        int panelHeight = Math.min(190, Math.max(166, height - 48));
+        int panelWidth = Math.min(layoutPixels(520), Math.max(layoutPixels(300), width - layoutPixels(32)));
+        int panelHeight = Math.min(layoutPixels(190), Math.max(layoutPixels(166), height - layoutPixels(48)));
         int panelX = (width - panelWidth) / 2;
-        int panelY = Math.max(16, (height - panelHeight) / 2 - 12);
+        int panelY = Math.max(layoutPixels(16), (height - panelHeight) / 2 - layoutPixels(12));
         return new PanelBounds(panelX, panelY, panelWidth, panelHeight);
+    }
+
+    private boolean usesFullHdLayout() {
+        return this.dslActive && UiPresentation.resolution() == UiResolution.FULL_HD;
+    }
+
+    private int layoutPixels(int pixels) {
+        return usesFullHdLayout() ? Math.round(pixels * 1.75F) : pixels;
     }
 
     private void renderButtonIcon(GuiGraphicsExtractor graphics, GamepadDigitalInput input, int y) {
@@ -269,9 +314,7 @@ public final class ControllerCalibrationScreen extends Screen implements Control
         if (glyph == null) {
             return;
         }
-        Draw.TextBuilder icon = Draw.text(Glyphs.component(
-            Java_reforged.MODID, "controls", glyph.name()
-        ));
+        Draw.TextBuilder icon = Draw.text(GamepadGlyphComponents.current().glyph(glyph));
         icon.position(
             Math.round((width - icon.width()) / 2.0F),
             y
@@ -285,6 +328,16 @@ public final class ControllerCalibrationScreen extends Screen implements Control
     }
 
     private void centered(GuiGraphicsExtractor graphics, Component text, int centerX, int y, int color) {
+        if (usesFullHdLayout()) {
+            Draw.text(text, centerX, y)
+                .font(ModFonts.MC_SEVEN)
+                .scale(3.0F)
+                .align(Draw.TextAlign.CENTER)
+                .color(color)
+                .shadow(false)
+                .draw(graphics);
+            return;
+        }
         graphics.text(font, text, centerX - font.width(text) / 2, y, color, false);
     }
 

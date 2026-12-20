@@ -1,0 +1,161 @@
+@@def button_height = if (${is.small}) 81 else 46
+@@def assignment_height = if (${is.small}) mat(@button_height + 12) else @button_height
+@@def label_scale = ::OPTIONS_CONTROLS.label_scale
+@@def text_center_offset = ::OPTIONS_CONTROLS.label_center_offset
+@@def text_y = mat(@button_height / 2 - @text_center_offset)
+@@def gap = if (${is.small}) 14 else 8
+@@def grid_width = ::OPTIONS_CONTROLS.grid_width
+@@def button_width = if (${is.small}) mat(@grid_width - 159) else 480
+@@def grid_y = ::OPTIONS_CONTROLS.grid_y
+@@def grid_bottom = ::OPTIONS_CONTROLS.grid_bottom
+@@def clip_padding = if (${is.small}) 5 else 3
+@@def available_grid_height = mat(@grid_bottom - @grid_y - @clip_padding)
+@@def grid_height = if (@available_grid_height > 0) @available_grid_height else 1
+
+@@blueprint menu_button(id, label) {
+    button {
+        id: &id
+        w: @button_width
+        h: @button_height
+        renderables {
+            ::BUTTON.surface(${this.width}, ${this.height}, if (${this.hovered} or ${this.focused}) true else false)
+            text {
+                translatable: &label
+                x: mat(${this.width} / 2)
+                y: @text_y
+                align: center
+                scale: @label_scale
+                font: ${fonts.java_reforged.minecraft_sevenv4}
+                color: if (${this.hovered} or ${this.focused}) ::TEXT_BASE.focus_color else ::TEXT_BASE.text_color
+                shadow_color: if (${this.hovered} or ${this.focused}) ::TEXT_BASE.focus_shadow_color else ::TEXT_BASE.shadow_color
+                legacy_shadow: true
+            }
+        }
+    }
+}
+
+@@blueprint reset_icon(w, h, active, highlighted) {
+    ::BUTTON.surface(&w, &h, &highlighted)
+    text {
+        literal: "↺"
+        x: mat(&w / 2)
+        y: if (${is.small}) mat(&h / 2 - 12) else mat(&h / 2 - 16)
+        align: center
+        scale: if (${is.small}) 3 else 4
+        font: ::ASSETS.font_default
+        color: if (not &active) ::TEXT_BASE.disabled_color else if (&highlighted) ::TEXT_BASE.focus_color else ::TEXT_BASE.text_color
+        shadow_color: if (&highlighted) ::TEXT_BASE.focus_shadow_color else ::TEXT_BASE.shadow_color
+        legacy_shadow: true
+    }
+}
+
+@@blueprint binding_row() {
+    @@var highlighted = if (entry.active and (entry.hovered or entry.focused)) true else false
+    @@var text_color = if (&highlighted) ::TEXT_BASE.focus_color else ::TEXT_BASE.text_color
+    @@var shadow_color = if (&highlighted) ::TEXT_BASE.focus_shadow_color else ::TEXT_BASE.shadow_color
+    @@var row_text_y = mat(entry.height / 2 - @text_center_offset)
+    if (entry.kind == "category") {
+        text {
+            literal: entry.label
+            x: @gap
+            y: &row_text_y
+            scale: @label_scale
+            font: ${fonts.java_reforged.minecraft_sevenv4}
+            color: ::TEXT_BASE.text_color
+            shadow_color: ::TEXT_BASE.shadow_color
+            legacy_shadow: true
+        }
+    }
+    if (entry.kind == "binding") {
+        ::BUTTON.surface(entry.width, entry.height, &highlighted)
+        text {
+            literal: entry.label
+            x: @gap
+            y: &row_text_y
+            scale: @label_scale
+            font: ${fonts.java_reforged.minecraft_sevenv4}
+            color: &text_color
+            shadow_color: &shadow_color
+            legacy_shadow: true
+        }
+        text {
+            literal: entry.assignment
+            x: mat(entry.width - @gap)
+            y: &row_text_y
+            align: right
+            scale: @label_scale
+            glyph_scale: if (${is.small}) 3 else 1
+            font: ${fonts.java_reforged.minecraft_sevenv4}
+            color: if (&highlighted) ::TEXT_BASE.focus_color else if (entry.conflict == "") ::TEXT_BASE.text_color else ::TEXT_BASE.invalid_input_color
+            shadow_color: &shadow_color
+            legacy_shadow: true
+        }
+    }
+    if (entry.kind == "reset") {
+        @reset_icon(entry.width, entry.height, entry.active, &highlighted)
+    }
+}
+
+screen {
+    background {
+        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+    }
+
+    content {
+        ::OPTIONS_CONTROLS.header_with_shadow("controls.keybinds.title", true)
+        grid_list {
+            id: "bindings"
+            anchor: top_center
+            x: ::OPTIONS_CONTROLS.grid_x
+            y: @grid_y
+            w: @grid_width
+            h: @grid_height
+            clip_padding: @clip_padding
+            columns: 2
+            cell_width: @button_width
+            cell_height: @assignment_height
+            horizontal_gap: @gap
+            vertical_gap: if (${is.small}) 4 else 2
+            direction: vertical(center)
+            @menu_button("input_mode", ${bindings.input_mode})
+            button {
+                id: "reset_bindings"
+                w: @button_height
+                h: @button_height
+                renderables {
+                    @reset_icon(${this.width}, ${this.height}, ${this.active}, if (${this.active} and (${this.hovered} or ${this.focused})) true else false)
+                }
+            }
+
+            @@collection {
+                source: ${bindings.rows}
+                width: if (entry.kind == "reset") @button_height else @button_width
+                column_span: if (entry.kind == "category") 2 else 1
+                action: entry.action
+                enabled: entry.enabled
+                label: entry.label
+                tooltip: if (entry.kind == "reset") entry.label else entry.conflict
+                @binding_row()
+            }
+
+            @menu_button("done", "gui.done")
+        }
+    }
+
+    foreground {
+        if (${bindings.capturing}) {
+            text {
+                translatable: "controls.java_reforged.capture_hint"
+                anchor: top_center
+                x: 0
+                y: if (${is.small}) 82 else 47
+                align: center
+                color: ::TEXT_BASE.text_color
+                shadow_color: ::TEXT_BASE.shadow_color
+                legacy_shadow: true
+                font: ${fonts.java_reforged.minecraft_sevenv4}
+                scale: @label_scale
+            }
+        }
+    }
+}

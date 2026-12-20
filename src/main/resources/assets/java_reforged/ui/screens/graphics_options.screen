@@ -1,0 +1,22 @@
+screen {
+    background {
+        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+    }
+    content {
+        ::OPTIONS_CONTROLS.page("options.videoTitle") {
+            ::OPTIONS_CONTROLS.section("display_header", "options.video.display.header")
+            ::OPTIONS_CONTROLS.slider_span("resolution", "options.fullscreen.resolution", 2)
+            ::OPTIONS_CONTROLS.slider_option("fps_limit", "options.framerateLimit")
+            ::OPTIONS_CONTROLS.toggle_option("vsync", "options.vsync")
+            ::OPTIONS_CONTROLS.slider_option("idle_fps", "options.inactivityFpsLimit")
+            ::OPTIONS_CONTROLS.toggle_option("fullscreen", "options.fullscreen")
+            ::OPTIONS_CONTROLS.toggle_option("exclusive_fullscreen", "options.exclusiveFullscreen")
+            ::OPTIONS_CONTROLS.slider_option("brightness", "options.gamma")
+            ::OPTIONS_CONTROLS.slider_option("legacy_gamma", "options.java_reforged.legacy_gamma")
+            ::OPTIONS_CONTROLS.slider_option("graphics_backend", "options.graphicsApi")
+            ::OPTIONS_CONTROLS.slider_span("presets", "options.graphics.preset", 2)
+            ::OPTIONS_CONTROLS.graphics_switch("options.java_reforged.graphics.advanced")
+        }
+        ::OPTIONS_CONTROLS.graphics_restart_notice()
+    }
+}

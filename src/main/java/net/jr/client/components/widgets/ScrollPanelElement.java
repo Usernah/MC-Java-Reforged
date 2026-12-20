@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 public class ScrollPanelElement
         extends JavaBaseWidget
@@ -26,11 +27,16 @@ public class ScrollPanelElement
 
     private final List<JavaBaseWidget> children =
             new ArrayList<>();
+    private final List<JavaBaseWidget> childView = Collections.unmodifiableList(this.children);
+    private Map<JavaBaseWidget, Integer> columnSpans = Map.of();
+    private boolean fitColumnWidths;
+    private List<GridRows.Row> layoutRows = List.of();
 
     private Orientation orientation =
             Orientation.VERTICAL;
 
     private float spacing;
+    private float verticalSpacing;
     private float padding;
     private int columns = 1;
 
@@ -47,6 +53,7 @@ public class ScrollPanelElement
     private final ScrollbarElement scrollbar;
 
     private IWidgetRenderer renderer;
+    private CellRenderer cellRenderer;
 
     private GuiEventListener focused;
     private boolean dragging;
@@ -57,6 +64,8 @@ public class ScrollPanelElement
     private float lastLayoutY = Float.NaN;
     private float lastLayoutWidth = Float.NaN;
     private float lastLayoutHeight = Float.NaN;
+    private float appliedScrollX = Float.NaN;
+    private float appliedScrollY = Float.NaN;
 
     private boolean autoPlaceScrollbar = true;
     private float minimumScrollbarHandleSize = 8.0F;
@@ -133,8 +142,50 @@ public class ScrollPanelElement
         this.markLayoutDirty();
     }
 
+    public void replaceChildren(List<JavaBaseWidget> children) {
+        if (this.children.equals(children)) {
+            return;
+        }
+        if (this.focused != null && !children.contains(this.focused)) {
+            this.setFocused((GuiEventListener)null);
+        }
+        this.children.clear();
+        this.children.addAll(children);
+        this.markLayoutDirty();
+    }
+
+    public void setColumnSpans(Map<JavaBaseWidget, Integer> spans) {
+        this.setColumnSpans(spans, !spans.isEmpty());
+    }
+
+    public void setColumnSpans(Map<JavaBaseWidget, Integer> spans, boolean fitWidths) {
+        if (this.columnSpans.equals(spans) && this.fitColumnWidths == fitWidths) return;
+        if (this.fitColumnWidths && !fitWidths) this.restoreChildWidths();
+        this.fitColumnWidths = fitWidths;
+        this.columnSpans = Map.copyOf(spans);
+        this.markLayoutDirty();
+    }
+
+    private void restoreChildWidths() {
+        for (JavaBaseWidget child : this.children) child.setWidth(child.baseWidth());
+    }
+
+    private int columnSpan(int index) {
+        return Math.min(this.columns, this.columnSpans.getOrDefault(this.children.get(index), 1));
+    }
+
+    public void setCellRenderer(CellRenderer renderer) {
+        this.cellRenderer = renderer;
+    }
+
+    @FunctionalInterface
+    public interface CellRenderer {
+        void render(GuiGraphicsExtractor graphics, JavaBaseWidget cell, int index,
+                    int mouseX, int mouseY, float partialTick);
+    }
+
     public List<JavaBaseWidget> childWidgets() {
-        return Collections.unmodifiableList(this.children);
+        return this.childView;
     }
 
     public boolean hasFocusableChild() {
@@ -155,6 +206,8 @@ public class ScrollPanelElement
     }
 
     public void setOrientation(Orientation orientation) {
+        if (this.orientation == Orientation.VERTICAL && orientation == Orientation.HORIZONTAL
+            && this.fitColumnWidths) this.restoreChildWidths();
         this.orientation =
                 orientation == null
                         ? Orientation.VERTICAL
@@ -178,7 +231,17 @@ public class ScrollPanelElement
     }
 
     public void setSpacing(float spacing) {
-        this.spacing = Math.max(0.0F, spacing);
+        this.setGaps(spacing, spacing);
+    }
+
+    public void setGaps(float horizontal, float vertical) {
+        horizontal = Math.max(0.0F, horizontal);
+        vertical = Math.max(0.0F, vertical);
+        if (this.spacing == horizontal && this.verticalSpacing == vertical) {
+            return;
+        }
+        this.spacing = horizontal;
+        this.verticalSpacing = vertical;
         this.markLayoutDirty();
     }
 
@@ -405,18 +468,11 @@ public class ScrollPanelElement
                         this.y() + this.height() + this.scissorPadding
                 );
 
-        for (JavaBaseWidget child : this.children) {
-            if (this.isChildVisibleInsidePanel(child)) {
-                child.extractRenderState(
-                        guiGraphics,
-                        mouseX,
-                        mouseY,
-                        partialTick
-                );
-            }
+        try {
+            this.extractVisibleChildren(guiGraphics, mouseX, mouseY, partialTick);
+        } finally {
+            guiGraphics.disableScissor();
         }
-
-        guiGraphics.disableScissor();
 
         this.syncScrollbarFromScroll();
 
@@ -426,6 +482,41 @@ public class ScrollPanelElement
                 mouseY,
                 partialTick
         );
+    }
+
+    private void extractVisibleChildren(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        boolean vertical = this.orientation == Orientation.VERTICAL;
+        float start = vertical ? this.y() : this.x();
+        float end = start + (vertical ? this.height() : this.width());
+        int count = this.layoutRows.size();
+        int low = 0;
+        int high = count;
+        while (low < high) {
+            int middle = (low + high) >>> 1;
+            JavaBaseWidget first = this.children.get(this.layoutRows.get(middle).start());
+            if ((vertical ? first.y() : first.x()) <= start) {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
+        }
+
+        for (int group = Math.max(0, low - 1); group < count; group++) {
+            var row = this.layoutRows.get(group);
+            JavaBaseWidget first = this.children.get(row.start());
+            if ((vertical ? first.y() : first.x()) >= end) {
+                break;
+            }
+            for (int index = row.start(); index < row.end(); index++) {
+                JavaBaseWidget child = this.children.get(index);
+                if (child.visible() && this.isChildVisibleInsidePanel(child)) {
+                    child.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                    if (this.cellRenderer != null && child.visible()) {
+                        this.cellRenderer.render(graphics, child, index, mouseX, mouseY, partialTick);
+                    }
+                }
+            }
+        }
     }
 
     private void ensureLayoutCurrent() {
@@ -466,51 +557,28 @@ public class ScrollPanelElement
         float maxRight = this.padding;
         float maxBottom = this.padding;
 
-        int column = 0;
-        float rowHeight = 0.0F;
-
-        for (JavaBaseWidget child : this.children) {
-            child.setBasePosition(
-                    this.x() + localX,
-                    this.y() + localY
-            );
-
-            maxRight =
-                    Math.max(
-                            maxRight,
-                            localX + child.width()
-                    );
-
-            maxBottom =
-                    Math.max(
-                            maxBottom,
-                            localY + child.height()
-                    );
-
-            if (this.orientation == Orientation.VERTICAL) {
-                rowHeight =
-                        Math.max(
-                                rowHeight,
-                                child.height()
-                        );
-
-                localX +=
-                        child.width() + this.spacing;
-
-                column++;
-
-                if (column >= this.columns) {
-                    column = 0;
-                    localX = this.padding;
-
-                    localY +=
-                            rowHeight + this.spacing;
-
-                    rowHeight = 0.0F;
+        boolean vertical = this.orientation == Orientation.VERTICAL;
+        boolean fitColumns = vertical && this.fitColumnWidths;
+        float columnWidth = Math.max(0.0F,
+            (this.width() - 2 * this.padding - (this.columns - 1) * this.spacing) / this.columns);
+        this.layoutRows = GridRows.pack(this.children.size(), vertical ? this.columns : 1,
+            index -> vertical ? this.columnSpan(index) : 1);
+        for (var row : this.layoutRows) {
+            float rowHeight = 0.0F;
+            for (int index = row.start(); index < row.end(); index++) {
+                JavaBaseWidget child = this.children.get(index);
+                if (fitColumns) {
+                    child.setWidth(GridRows.spanWidth(columnWidth, this.spacing, this.columnSpan(index)));
                 }
-            } else {
-                localX +=
-                        child.width() + this.spacing;
+                child.setBasePosition(this.x() + localX, this.y() + localY);
+                maxRight = Math.max(maxRight, localX + child.width());
+                maxBottom = Math.max(maxBottom, localY + child.height());
+                rowHeight = Math.max(rowHeight, child.height());
+                localX += child.width() + this.spacing;
+            }
+            if (vertical) {
+                localX = this.padding;
+                localY += rowHeight + this.verticalSpacing;
             }
         }
 
@@ -555,6 +623,7 @@ public class ScrollPanelElement
 
         this.layoutDirty = false;
 
+        this.appliedScrollX = Float.NaN;
         this.applyScrollToChildren();
     }
 
@@ -587,12 +656,16 @@ public class ScrollPanelElement
     }
 
     private void applyScrollToChildren() {
-        for (JavaBaseWidget child : this.children) {
-            child.setPosition(
-                    child.baseX() - (float)this.scrollX,
-                    child.baseY() - (float)this.scrollY
-            );
+        float x = (float)this.scrollX;
+        float y = (float)this.scrollY;
+        if (this.appliedScrollX == x && this.appliedScrollY == y) {
+            return;
         }
+        for (JavaBaseWidget child : this.children) {
+            child.setPosition(child.baseX() - x, child.baseY() - y);
+        }
+        this.appliedScrollX = x;
+        this.appliedScrollY = y;
     }
 
     private boolean isChildVisibleInsidePanel(
@@ -716,7 +789,7 @@ public class ScrollPanelElement
         this.scrollbar.resetTrack();
     }
 
-    private void markLayoutDirty() {
+    public void markLayoutDirty() {
         this.layoutDirty = true;
     }
 
@@ -785,7 +858,7 @@ public class ScrollPanelElement
                     doubleClick
             )) {
 
-                if (this.children.contains(child)) {
+                if (child.shouldTakeFocusAfterInteraction() && this.children.contains(child)) {
                     this.setFocused(child);
                 }
                 return true;
@@ -797,7 +870,7 @@ public class ScrollPanelElement
 
     @Override
     public boolean shouldTakeFocusAfterInteraction() {
-        return !this.scrollbar.isDraggingHandle();
+        return super.shouldTakeFocusAfterInteraction() && !this.scrollbar.isDraggingHandle();
     }
 
     @Override
@@ -842,9 +915,7 @@ public class ScrollPanelElement
 
     @Override
     public List<? extends GuiEventListener> children() {
-        return Collections.unmodifiableList(
-                this.children
-        );
+        return this.childView;
     }
 
     @Override
@@ -884,7 +955,7 @@ public class ScrollPanelElement
     public void setFocused(boolean focused) {
         this.clearInvalidFocusedChild();
 
-        if (focused && !this.hasFocusableChild()) {
+        if (focused && (!this.participatesInFocusNavigation() || !this.hasFocusableChild())) {
             super.setFocused(false);
             return;
         }
@@ -916,7 +987,7 @@ public class ScrollPanelElement
     ) {
         this.clearInvalidFocusedChild();
 
-        if (!this.hasFocusableChild()) {
+        if (!this.participatesInFocusNavigation() || !this.hasFocusableChild()) {
             return null;
         }
 

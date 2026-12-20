@@ -1,0 +1,17 @@
+{
+  "ASSETS": "assets",
+  "GRAPHICS": "graphics",
+  "COMMON": "common",
+  "TEXT_BASE": "common/text_base",
+  "MENU_WIDGETS": "menu_widgets",
+  "LOGO_RENDER": "common/logo_render",
+  "MESSAGE_PANEL": "common/message_panel",
+  "CATALOG_CELLS": "common/catalog_cells",
+  "INVENTORY_PREVIEW": "common/inventory_preview",
+  "GENERIC_27": "container_base/generic_27",
+  "GENERIC_54": "container_base/generic_54",
+  "RECIPE_WORKSTATION": "container_base/recipe_workstation",
+  "OPTIONS_BASE_LISTX2": "screen_base/options_base_listx2",
+  "OPTIONS_CONTROLS": "screen_base/options_controls",
+  "BUTTON": "widgets/button"
+}

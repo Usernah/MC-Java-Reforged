@@ -1,0 +1,17 @@
+screen {
+    background {
+        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+    }
+    content {
+        ::OPTIONS_CONTROLS.page("controls.java_reforged.controller_options.title") {
+            ::OPTIONS_CONTROLS.slider_option("cursor_sensitivity", "controls.java_reforged.cursor_sensitivity")
+            ::OPTIONS_CONTROLS.slider_option("camera_sensitivity", "controls.java_reforged.camera_sensitivity")
+            ::OPTIONS_CONTROLS.slider_option("spyglass_sensitivity", "controls.java_reforged.spyglass_sensitivity")
+            ::OPTIONS_CONTROLS.slider_option("touchpad_mode", "controls.java_reforged.touchpad_mode")
+            ::OPTIONS_CONTROLS.toggle_option("vibration", "controls.java_reforged.vibration")
+            ::OPTIONS_CONTROLS.toggle_option("invert_movement_y", "controls.java_reforged.invert_movement_y")
+            ::OPTIONS_CONTROLS.toggle_option("invert_camera_x", "controls.java_reforged.invert_camera_x")
+            ::OPTIONS_CONTROLS.toggle_option("invert_camera_y", "controls.java_reforged.invert_camera_y")
+        }
+    }
+}

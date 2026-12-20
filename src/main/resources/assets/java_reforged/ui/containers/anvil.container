@@ -1,0 +1,130 @@
+container {
+    background {
+        ::GRAPHICS.panel_bounds(0, 0, 520, 514)
+    }
+
+    content {
+        ::TEXT_BASE.rInventoryTitleScaled(${menu.title}, 26, 26, left, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${menu.inventory_title}, 26, 232, left, 3)
+
+        if (${anvil.has_hammer_icon}) {
+            ::GRAPHICS.sprite(${anvil.hammer_icon}, 26, 60, 52, 52)
+        }
+
+        edit_box {
+            id: "name"
+            x: 88
+            y: 62
+            w: 406
+            h: 48
+            max_length: 50
+            text_x: 8
+            text_y: 16
+            text_scale: 3
+            visible_text_width: 130
+            cursor_max_x: 390
+            font: ${global.font}
+            renderables {
+                #alpha: if (${anvil.can_rename}) 1 else 0.65
+                ::GRAPHICS.edit_box(
+                    mat(0), mat(0), ${this.width}, ${this.height}, 
+                    ${anvil.can_rename}
+                )
+                text {
+                    literal: if (${this.empty}) ${this.hint} else ${this.visible_text}
+                    x: ${this.text_x}
+                    y: ${this.text_y}
+                    scale: ${this.text_scale}
+                    color: if (${this.empty}) ::TEXT_BASE.hint_color else ::TEXT_BASE.text_color
+                    font: ${this.font}
+                }
+                if (${this.cursor_visible}) {
+                    text {
+                        literal: "|"
+                        x: ${this.cursor_x}
+                        y: ${this.text_y}
+                        scale: ${this.text_scale}
+                        color: ::TEXT_BASE.text_color
+                        font: ${this.font}
+                    }
+                }
+            }
+        }
+
+        text {
+            literal: "+"
+            x: 169
+            y: 142
+            align: center
+            color: ::TEXT_BASE.title_color
+            font: ${global.font}
+            scale: 3
+        }
+
+        ::GRAPHICS.recipe_arrow(276, 128, 50, 42)
+        if (${anvil.invalid_input}) {
+            text {
+                literal: "×"
+                x: 301
+                y: 136
+                align: center
+                color: ::TEXT_BASE.invalid_input_color
+                shadow: true
+                shadow_color: ::TEXT_BASE.invalid_input_shadow_color
+                scale: 3
+            }
+        }
+        ::TEXT_BASE.rInternalInventoryTitleScaled(
+            ${anvil.cost}, 494, 198, if (${anvil.can_take_result}) ::TEXT_BASE.cost_available_color else ::TEXT_BASE.cost_unavailable_color, right, 3
+        )
+
+        item_slots {
+            id: "menu"
+            map: "anvil"
+            background { ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height}) }
+
+            point {
+                group: "anvil_input"
+                index: 0
+                x: 82
+                y: 116
+                size: 72
+                item_size: 64
+                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+            }
+            point {
+                group: "anvil_input"
+                index: 1
+                x: 186
+                y: 116
+                size: 72
+                item_size: 64
+                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+            }
+            point {
+                group: "anvil_result"
+                index: 0
+                x: 344
+                y: 116
+                size: 72
+                item_size: 64
+                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+            }
+            grid {
+                group: "player_inventory"
+                x: 26
+                y: 266
+                columns: 9
+                size: 52
+                item_size: 48
+            }
+            line {
+                group: "player_hotbar"
+                x: 26
+                y: 436
+                size: 52
+                item_size: 48
+            }
+        }
+    }
+}

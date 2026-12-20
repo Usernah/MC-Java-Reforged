@@ -1,5 +1,8 @@
 package net.jr.mixin.runtime;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import javax.annotation.Nullable;
 import net.jr.client.runtime.bridge.GuiScreenAccess;
 import net.jr.client.runtime.input.ScreenInputHandler;
@@ -8,6 +11,9 @@ import net.jr.client.runtime.render.pass.ToastRenderPass;
 import net.jr.client.runtime.ui.ChatRouter;
 import net.jr.client.runtime.ui.SlotScreenManager;
 import net.jr.client.runtime.ui.SlotScreenTransitionHandler;
+import net.jr.experimental_features.minigame.glide.GlideRaceClient;
+import net.jr.screens.ErrorScreen;
+import net.jr.screens.options.MultiplayerMenuScreen;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -15,6 +21,7 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.chat.ChatListener;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
@@ -40,6 +47,17 @@ public abstract class GuiMixin {
 
     @Shadow @Final
     private GuiRenderState guiRenderState;
+
+    @Inject(method = "handleKeybinds", at = @At("HEAD"), cancellable = true)
+    private void javaReforged$openMultiplayerOptions(CallbackInfo callback) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (((Gui)(Object)this).screen() == null && MultiplayerMenuScreen.canOpen(minecraft)
+            && minecraft.options.keySocialInteractions.consumeClick()) {
+            while (minecraft.options.keySocialInteractions.consumeClick()) {}
+            MultiplayerMenuScreen.open(minecraft, null);
+            callback.cancel();
+        }
+    }
 
     @Redirect(
             method = {"tick()V", "chatListener()Lnet/minecraft/client/multiplayer/chat/ChatListener;", "addSocialInteractionsToast()V"},
@@ -80,12 +98,32 @@ public abstract class GuiMixin {
         GuiScreenAccess.setScreen(gui, screen);
     }
 
+    @WrapOperation(
+        method = "setScreen",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;removed()V")
+    )
+    private void javaReforged$suspendContainerForError(
+        Screen previous, Operation<Void> original, @Local(argsOnly = true) Screen next
+    ) {
+        if (!(next instanceof ErrorScreen error && error.suspends(previous))) {
+            original.call(previous);
+        }
+    }
+
     @Redirect(
             method = "tick",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;setScreen(Lnet/minecraft/client/gui/screens/Screen;)V")
     )
     private void javaReforged$routeDeathScreen(Gui gui, Screen screen) {
         gui.setScreen(screen);
+    }
+
+    @WrapOperation(
+        method = "setScreen",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;shouldShowDeathScreen()Z")
+    )
+    private boolean javaReforged$showDeathScreenForGlide(LocalPlayer player, Operation<Boolean> original) {
+        return GlideRaceClient.activeFor(player) || original.call(player);
     }
 
     @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)

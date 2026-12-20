@@ -1,0 +1,11 @@
+font: ${fonts.java_reforged.minecraft_sevenv4}
+text_scale: 3.0
+shadow: true
+color: ::TEXT_BASE.text_color
+shadow_color: #ff0a0a0a
+background_color: #ff3c3c3c
+bottom_margin: 240
+line_spacing: 20
+text_x_offset: 8
+text_y_offset: 10
+indicator_width: 8

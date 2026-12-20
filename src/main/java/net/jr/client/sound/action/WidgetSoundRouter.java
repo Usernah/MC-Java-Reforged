@@ -10,6 +10,7 @@ import net.minecraft.client.sounds.SoundManager;
 
 public final class WidgetSoundRouter {
     private static final ThreadLocal<Boolean> PENDING_PRESS = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> MUTE_FOCUS_AND_HOVER = new ThreadLocal<>();
 
     private WidgetSoundRouter() {
     }
@@ -36,6 +37,23 @@ public final class WidgetSoundRouter {
         PENDING_PRESS.remove();
         if (play) {
             playClick(Minecraft.getInstance().getSoundManager());
+        }
+    }
+
+    public static boolean focusAndHoverMuted() {
+        return Boolean.TRUE.equals(MUTE_FOCUS_AND_HOVER.get());
+    }
+
+    public static void withoutFocusAndHover(Runnable action) {
+        if (focusAndHoverMuted()) {
+            action.run();
+            return;
+        }
+        MUTE_FOCUS_AND_HOVER.set(true);
+        try {
+            action.run();
+        } finally {
+            MUTE_FOCUS_AND_HOVER.remove();
         }
     }
 

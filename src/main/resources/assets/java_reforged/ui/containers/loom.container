@@ -1,0 +1,66 @@
+@@blueprint loom_input(index, offset, icon) {
+    ::RECIPE_WORKSTATION.work_slot("loom_input", &index, &offset) {
+        if (${this.empty}) {
+            ::GRAPHICS.sprite(&icon, 6, 6, 52, 52)
+        }
+    }
+}
+
+container {
+    background {
+        ::RECIPE_WORKSTATION.background()
+    }
+
+    content {
+        ::RECIPE_WORKSTATION.titles(${menu.title}, ${menu.inventory_title})
+
+        ::RECIPE_WORKSTATION.catalog("recipes") {
+            @@collection {
+                source: ${loom.patterns}
+                action: entry.action
+                label: entry.label
+                tooltip: entry.label
+                ::RECIPE_WORKSTATION.recipe_cell() {
+                    banner {
+                        stack: entry.stack
+                        x: 16
+                        y: 6
+                        w: 36
+                        h: 56
+                        scale: 1.25
+                    }
+                }
+            }
+        }
+
+        banner {
+            stack: ${loom.preview}
+            x: mat(::RECIPE_WORKSTATION.right_x + 306)
+            y: 58
+            w: 108
+            h: 150
+            scale: 3.75
+        }
+
+        if (${loom.max_patterns}) {
+            text {
+                literal: "×"
+                x: mat(::RECIPE_WORKSTATION.right_x + 360)
+                y: 125
+                align: center
+                scale: ::RECIPE_WORKSTATION.title_scale
+                color: ::TEXT_BASE.invalid_input_color
+                shadow_color: ::TEXT_BASE.invalid_input_shadow_color
+            }
+        }
+
+        item_slots {
+            id: "menu"
+            map: "loom"
+            @loom_input(0, 26, ::ASSETS.loom_banner_slot)
+            @loom_input(1, 104, ::ASSETS.loom_dye_slot)
+            @loom_input(2, 182, ::ASSETS.loom_pattern_slot)
+            ::RECIPE_WORKSTATION.inventory_slots()
+        }
+    }
+}

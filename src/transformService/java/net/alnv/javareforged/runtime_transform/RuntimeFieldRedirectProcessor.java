@@ -16,9 +16,6 @@ import org.slf4j.LoggerFactory;
 public final class RuntimeFieldRedirectProcessor implements ClassProcessor {
     private static final Logger LOGGER = LoggerFactory.getLogger(RuntimeFieldRedirectProcessor.class);
     private static final boolean LOG_REWRITES = Boolean.getBoolean("javareforged.runtimeRedirectLog");
-    private static final boolean BROAD_COMPATIBILITY_SCAN = Boolean.parseBoolean(
-        System.getProperty("javareforged.runtimeRedirectBroad", "true")
-    );
     private static final String MINECRAFT_ACCESS_OWNER = "net/jr/client/runtime/bridge/MinecraftClientAccess";
     private static final String GUI_SCREEN_ACCESS_OWNER = "net/jr/client/runtime/bridge/GuiScreenAccess";
     private static final String GAME_RENDERER_ACCESS_OWNER = "net/jr/client/runtime/bridge/GameRendererAccess";
@@ -45,28 +42,6 @@ public final class RuntimeFieldRedirectProcessor implements ClassProcessor {
                     "nowPlayingToast",
                     "L" + TOAST_INSTANCE_OWNER + ";"
             );
-    private static final String[] EXCLUDED_CLASS_PREFIXES = {
-        "java.",
-        "javax.",
-        "jdk.",
-        "sun.",
-        "com.sun.",
-        "cpw.mods.modlauncher.",
-        "org.objectweb.asm.",
-        "org.spongepowered.asm.",
-        "net.jr.client.runtime.",
-        "net.jr.mixin.",
-        "net.alnv.javareforged.",
-        "net.alnv.mixin."
-    };
-    private static final String[] CONTROLLED_CLASS_PREFIXES = {
-        "com.mojang.",
-        "net.minecraft.",
-        "net.neoforged.",
-        "net.jr.",
-        "net.alnv.javareforged.",
-        "net.alnv.mixin."
-    };
     private static final Set<String> CORE_RUNTIME_FIELD_CONSUMERS = Set.of(
         "com.mojang.blaze3d.platform.FramerateLimitTracker",
         "net.minecraft.client.Camera",
@@ -569,7 +544,7 @@ public final class RuntimeFieldRedirectProcessor implements ClassProcessor {
     }
 
     private static boolean shouldSkipMethod(ClassNode classNode, MethodNode method) {
-        if (isExternalModClass(Type.getObjectType(classNode.name).getClassName())) {
+        if (isSodiumClass(Type.getObjectType(classNode.name).getClassName())) {
             return false;
         }
         return method.name.startsWith("javaReforged$")
@@ -593,24 +568,11 @@ public final class RuntimeFieldRedirectProcessor implements ClassProcessor {
     }
 
     private static boolean shouldTransformClass(String className) {
-        for (String excludedPrefix : EXCLUDED_CLASS_PREFIXES) {
-            if (className.startsWith(excludedPrefix)) {
-                return false;
-            }
-        }
-        if (CORE_RUNTIME_FIELD_CONSUMERS.contains(className)) {
-            return true;
-        }
-        return BROAD_COMPATIBILITY_SCAN && isExternalModClass(className);
+        return CORE_RUNTIME_FIELD_CONSUMERS.contains(className) || isSodiumClass(className);
     }
 
-    private static boolean isExternalModClass(String className) {
-        for (String controlledPrefix : CONTROLLED_CLASS_PREFIXES) {
-            if (className.startsWith(controlledPrefix)) {
-                return false;
-            }
-        }
-        return true;
+    private static boolean isSodiumClass(String className) {
+        return className.startsWith("net.caffeinemc.mods.sodium.");
     }
 
     private static void logRewrite(String className, int redirectedReads, int redirectedWrites, String reason) {

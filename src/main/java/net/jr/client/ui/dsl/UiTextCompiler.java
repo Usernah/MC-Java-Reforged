@@ -2,14 +2,18 @@ package net.jr.client.ui.dsl;
 
 import net.jr.api.client.render.Draw;
 import net.jr.api.client.resource.Asset;
+import net.jr.client.components.elements.TextElement.ScrollType;
 import net.jr.client.components.elements.VisualAnchor;
 import net.jr.client.ui.dsl.UiCompiledDocument.Expression;
 import net.jr.client.ui.dsl.UiCompiledDocument.TextDefinition;
+import net.jr.client.ui.dsl.UiCompiledDocument.TextScrollDefinition;
 import net.jr.client.ui.dsl.UiDocument.Node;
 import net.jr.client.ui.dsl.UiDocument.Property;
 import net.jr.client.ui.dsl.UiDocument.Value;
+import net.minecraft.network.chat.Component;
 
 import java.util.List;
+import java.util.Locale;
 
 final class UiTextCompiler implements UiElementCompiler {
     private final UiElementContext context;
@@ -46,21 +50,22 @@ final class UiTextCompiler implements UiElementCompiler {
             document,
             node,
             positioned ? List.of(
-                "literal", "translatable", "anchor", "x", "y", "scale", "color", "shadow",
+                "literal", "translatable", "component", "anchor", "safe_zone", "x", "y", "scale", "glyph_scale", "color", "shadow",
                 "shadow_color", "outline", "align", "font", "bold", "italic", "underlined",
                 "strikethrough", "obfuscated", "legacy_shadow"
             ) : List.of(
-                "literal", "translatable", "scale", "color", "shadow", "shadow_color",
+                "literal", "translatable", "component", "scale", "glyph_scale", "color", "shadow", "shadow_color",
                 "outline", "align", "font", "bold", "italic", "underlined",
                 "strikethrough", "obfuscated", "legacy_shadow"
             ),
-            List.of()
+            positioned ? List.of("scroll") : List.of()
         );
         Value literalValue = body.property("literal");
         Value translatableValue = body.property("translatable");
-        if ((literalValue == null) == (translatableValue == null)) {
+        Value componentValue = body.property("component");
+        if ((literalValue == null ? 0 : 1) + (translatableValue == null ? 0 : 1) + (componentValue == null ? 0 : 1) != 1) {
             throw this.context.error(document, node.position(),
-                "Text requires exactly one of 'literal' or 'translatable'");
+                "Text requires exactly one of 'literal', 'translatable' or 'component'");
         }
 
         Expression<String> literal = literalValue == null
@@ -69,9 +74,16 @@ final class UiTextCompiler implements UiElementCompiler {
         Expression<String> translatable = translatableValue == null
             ? null
             : this.context.expressions().textString(document, translatableValue, allowThis, 0);
-        Expression<VisualAnchor> anchor = !positioned || body.property("anchor") == null
-            ? this.context.expressions().constant(VisualAnchor.NONE)
-            : this.context.expressions().visualAnchor(document, body.property("anchor"), allowThis, 0);
+        Expression<Component> component = null;
+        if (componentValue != null) {
+            Expression<Object> value = this.context.expressions().any(document, componentValue, allowThis, 0);
+            component = data -> switch (value.resolve(data)) {
+                case Component text -> text;
+                case String text -> Component.literal(text);
+                default -> throw new IllegalArgumentException("Expected a text component");
+            };
+        }
+        Expression<VisualAnchor> anchor = this.context.expressions().visualAnchor(document, positioned ? body.property("anchor") : null, body.property("safe_zone"), allowThis);
         Expression<Float> x = positioned
             ? this.context.expressions().number(document, body.require("x"), allowThis, 0)
             : this.context.expressions().constant(0.0F);
@@ -81,6 +93,9 @@ final class UiTextCompiler implements UiElementCompiler {
         Expression<Float> scale = body.property("scale") == null
             ? this.context.expressions().constant(1.0F)
             : this.context.expressions().number(document, body.property("scale"), allowThis, 0);
+        Expression<Float> glyphScale = body.property("glyph_scale") == null
+            ? this.context.expressions().constant(1.0F)
+            : this.context.expressions().number(document, body.property("glyph_scale"), allowThis, 0);
         Expression<Integer> color = body.property("color") == null
             ? this.context.expressions().constant(0xFFFFFFFF)
             : this.context.expressions().color(document, body.property("color"), allowThis, 0);
@@ -125,10 +140,54 @@ final class UiTextCompiler implements UiElementCompiler {
             : this.context.expressions().asset(document, body.property("font"), allowThis, 0);
 
         return new TextDefinition(
-            id, literal, translatable, anchor, x, y, scale, color, bold, italic,
-            underlined, strikethrough, obfuscated, shadow, shadowColor, outline, align, font, legacyShadow
+            id, literal, translatable, component, anchor, x, y, scale, glyphScale, color, bold, italic,
+            underlined, strikethrough, obfuscated, shadow, shadowColor, outline, align, font, legacyShadow,
+            this.compileScroll(document, body.node("scroll"), allowThis)
         );
     }
 
+    private TextScrollDefinition compileScroll(UiDocument document, Node scroll, boolean allowThis)
+        throws UiCompileException {
+        if (scroll == null) return null;
+
+        UiNodeBody body = this.context.body(document, scroll, List.of("w", "mode", "speed", "pause"), List.of());
+        var expressions = this.context.expressions();
+        Value mode = body.property("mode");
+        Value speed = body.property("speed");
+        Value pause = body.property("pause");
+        return new TextScrollDefinition(
+            expressions.number(document, body.require("w"), allowThis, 0),
+            mode == null ? expressions.constant(ScrollType.PING_PONG) : this.scrollMode(document, mode, allowThis),
+            speed == null ? null : expressions.number(document, speed, allowThis, 0),
+            pause == null ? null : expressions.integer(document, pause, allowThis, 0)
+        );
+    }
+
+    private Expression<ScrollType> scrollMode(UiDocument document, Value value, boolean allowThis)
+        throws UiCompileException {
+        var expressions = this.context.expressions();
+        String literal = switch (value) {
+            case UiDocument.BareValue bare -> bare.value();
+            case UiDocument.StringValue string -> string.value();
+            default -> null;
+        };
+        if (literal != null) {
+            try {
+                return expressions.constant(parseScrollMode(literal));
+            } catch (IllegalArgumentException exception) {
+                throw this.context.error(document, value.position(), exception.getMessage());
+            }
+        }
+        Expression<String> mode = expressions.string(document, value, allowThis, 0);
+        return data -> parseScrollMode(mode.resolve(data));
+    }
+
+    private static ScrollType parseScrollMode(String mode) {
+        return switch (mode.toLowerCase(Locale.ROOT)) {
+            case "loop" -> ScrollType.LOOP;
+            case "ping_pong" -> ScrollType.PING_PONG;
+            default -> throw new IllegalArgumentException("Text scroll mode must be loop or ping_pong");
+        };
+    }
 }
 

@@ -37,7 +37,12 @@ final class GuiCompositionRenderer implements AutoCloseable {
                 ),
                 new PictureInPictureRendererRegistration<>(
                     GuiBookModelRenderState.class,
-                    GuiBookModelRenderer::new
+                    () -> new GuiBookModelRenderer() {
+                        @Override
+                        protected float getTranslateY(int height, int guiScale) {
+                            return height / 2.0F;
+                        }
+                    }
                 ),
                 new PictureInPictureRendererRegistration<>(
                     GuiBannerResultRenderState.class,

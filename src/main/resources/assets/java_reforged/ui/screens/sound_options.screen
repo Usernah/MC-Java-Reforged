@@ -1,0 +1,24 @@
+screen {
+    background {
+        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+    }
+    content {
+        ::OPTIONS_CONTROLS.page("options.sounds.title") {
+            ::OPTIONS_CONTROLS.slider_span("volume_master", "soundCategory.master", 2)
+            ::OPTIONS_CONTROLS.slider_option("volume_music", "soundCategory.music")
+            ::OPTIONS_CONTROLS.slider_option("volume_record", "soundCategory.record")
+            ::OPTIONS_CONTROLS.slider_option("volume_weather", "soundCategory.weather")
+            ::OPTIONS_CONTROLS.slider_option("volume_block", "soundCategory.block")
+            ::OPTIONS_CONTROLS.slider_option("volume_hostile", "soundCategory.hostile")
+            ::OPTIONS_CONTROLS.slider_option("volume_neutral", "soundCategory.neutral")
+            ::OPTIONS_CONTROLS.slider_option("volume_player", "soundCategory.player")
+            ::OPTIONS_CONTROLS.slider_option("volume_ambient", "soundCategory.ambient")
+            ::OPTIONS_CONTROLS.slider_option("volume_voice", "soundCategory.voice")
+            ::OPTIONS_CONTROLS.slider_option("volume_ui", "soundCategory.ui")
+            ::OPTIONS_CONTROLS.slider_span("sound_device", "options.audioDevice", 2)
+            ::OPTIONS_CONTROLS.toggle_option("directional_audio", "options.directionalAudio")
+            ::OPTIONS_CONTROLS.slider_option("music_frequency", "options.music_frequency")
+            ::OPTIONS_CONTROLS.slider_option("music_toast", "options.musicToast")
+        }
+    }
+}

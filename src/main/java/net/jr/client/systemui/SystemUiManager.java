@@ -345,7 +345,7 @@ public final class SystemUiManager {
         }
 
         ViewportArea viewport = ClientRuntime.INSTANCE.viewports().viewport(target.ownerSlot());
-        float screenScale = ViewportGuiScale.screenScale(viewport);
+        float screenScale = ViewportGuiScale.viewportOverlayScale(viewport);
         float framebufferScale = net.jr.api.client.systemui.SystemUI.framebufferScale(
             viewport.layout().viewportCount() > 1
         );

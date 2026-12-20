@@ -1,5 +1,9 @@
 package net.jr.mixin.compat.sodium;
 
+import com.llamalad7.mixinextras.sugar.Local;
+import java.util.function.Consumer;
+import net.caffeinemc.mods.sodium.client.render.chunk.compile.executor.ChunkJobTyped;
+import net.jr.api.client.local.Client;
 import net.jr.client.compat.sodium.SodiumChunkBuildContextRouter;
 import net.minecraft.client.multiplayer.ClientLevel;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,25 +31,26 @@ abstract class SodiumChunkBuilderMixin {
         this.javaReforged$level = level;
     }
 
-    @Inject(method = "scheduleTask", at = @At("RETURN"), remap = false)
+    @Inject(
+        method = "scheduleTask",
+        at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/executor/ChunkJobQueue;add(Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/executor/ChunkJob;Z)V"),
+        remap = false
+    )
     private void javaReforged$bindJobToSourceLevel(
         @Coerce Object task,
         boolean important,
-        @Coerce Object consumer,
-        CallbackInfoReturnable<Object> cir
+        Consumer<?> consumer,
+        CallbackInfoReturnable<?> cir,
+        @Local ChunkJobTyped<?, ?> job
     ) {
-        if (this.javaReforged$level != null && cir.getReturnValue() != null) {
-            SodiumChunkBuildContextRouter.register(
-                this,
-                cir.getReturnValue(),
-                this.javaReforged$level
-            );
+        ClientLevel level = SodiumChunkBuildContextRouter.pendingTerrainSource();
+        if (level == null) {
+            var client = Client.currentOrNull();
+            level = client == null ? null : client.level();
         }
-    }
-
-    @Inject(method = "shutdown", at = @At("HEAD"), remap = false)
-    private void javaReforged$discardScheduledRoutes(CallbackInfo ci) {
-        SodiumChunkBuildContextRouter.discardBuilder(this, this.javaReforged$level);
+        if (level != null && level != this.javaReforged$level) {
+            ((SodiumChunkBuildContextRouter.TerrainJob)job).javaReforged$setTerrainSource(level);
+        }
     }
 
     @Redirect(

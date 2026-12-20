@@ -1,0 +1,543 @@
+@@blueprint panel(x, y, w, h) {
+    if (${ui.fhd}) {
+        @panel_fhd(&x, &y, &w, &h)
+    }
+    if (not ${ui.fhd}) {
+        @panel_hd(&x, &y, &w, &h)
+    }
+}
+
+@@blueprint panel_hd(x, y, w, h) {
+    @panel_config(&x, &y, &w, &h, "hd")
+}
+
+@@blueprint panel_fhd(x, y, w, h) {
+    @panel_config(&x, &y, &w, &h, "fhd")
+}
+
+@@blueprint panel_bounds(x, y, w, h) {
+    bounds {
+        safe_zone: true
+        x: &x y: &y w: &w h: &h
+    }
+    @panel(0, 0, &w, &h)
+}
+
+@@blueprint panel_bounds_hd(x, y, w, h) {
+    bounds {
+        safe_zone: true
+        x: &x y: &y w: &w h: &h
+    }
+    @panel_hd(0, 0, &w, &h)
+}
+
+@@blueprint panel_bounds_fhd(x, y, w, h) {
+    bounds {
+        safe_zone: true
+        x: &x y: &y w: &w h: &h
+    }
+    @panel_fhd(0, 0, &w, &h)
+}
+
+@@blueprint panel_config(x, y, w, h, config) {
+    @anchored_panel_config(&x, &y, &w, &h, none, &config)
+}
+
+@@blueprint anchored_panel(x, y, w, h, anchor) {
+    @anchored_panel_config(&x, &y, &w, &h, &anchor, if (${ui.fhd}) "fhd" else "hd")
+}
+
+@@blueprint anchored_panel_hd(x, y, w, h, anchor) {
+    @anchored_panel_config(&x, &y, &w, &h, &anchor, "hd")
+}
+
+@@blueprint anchored_panel_fhd(x, y, w, h, anchor) {
+    @anchored_panel_config(&x, &y, &w, &h, &anchor, "fhd")
+}
+
+@@blueprint anchored_panel_config(x, y, w, h, anchor, config) {
+    @surface(::ASSETS.container_panel, &x, &y, &w, &h, &anchor, &config)
+}
+
+@@blueprint background_panel(x, y, w, h, anchor) {
+    @background_panel_config(&x, &y, &w, &h, &anchor, if (${ui.fhd}) "fhd" else "hd")
+}
+
+@@blueprint background_panel_hd(x, y, w, h, anchor) {
+    @background_panel_config(&x, &y, &w, &h, &anchor, "hd")
+}
+
+@@blueprint background_panel_fhd(x, y, w, h, anchor) {
+    @background_panel_config(&x, &y, &w, &h, &anchor, "fhd")
+}
+
+@@blueprint background_panel_config(x, y, w, h, anchor, config) {
+    @surface(::ASSETS.background_panel, &x, &y, &w, &h, &anchor, &config)
+}
+
+@@blueprint menu_panel(w, body_height, title_height) {
+    @background_panel(0, 4, &w, mat(&body_height + 16), bottom_center)
+    @anchored_panel(0, 0, &w, &title_height, top_center)
+    @surface(::ASSETS.container_title, 0, 0, &w, mat(&title_height + 4), top_center, if (${ui.fhd}) "fhd" else "hd")
+}
+
+@@blueprint dark_panel(x, y, w, h) {
+    if (${ui.fhd}) {
+        @dark_panel_fhd(&x, &y, &w, &h)
+    }
+    if (not ${ui.fhd}) {
+        @dark_panel_hd(&x, &y, &w, &h)
+    }
+}
+
+@@blueprint dark_panel_hd(x, y, w, h) {
+    @dark_panel_config(&x, &y, &w, &h, "hd")
+}
+
+@@blueprint dark_panel_fhd(x, y, w, h) {
+    @dark_panel_config(&x, &y, &w, &h, "fhd")
+}
+
+@@blueprint dark_panel_config(x, y, w, h, config) {
+    @anchored_dark_panel(&x, &y, &w, &h, none, &config)
+}
+
+@@blueprint anchored_dark_panel_hd(x, y, w, h, anchor) {
+    @anchored_dark_panel(&x, &y, &w, &h, &anchor, "hd")
+}
+
+@@blueprint anchored_dark_panel_fhd(x, y, w, h, anchor) {
+    @anchored_dark_panel(&x, &y, &w, &h, &anchor, "fhd")
+}
+
+@@blueprint anchored_dark_panel(x, y, w, h, anchor, config) {
+    @surface(::ASSETS.container_dark, &x, &y, &w, &h, &anchor, &config)
+}
+
+@@blueprint player_background(x, y, w, h) {
+    if (${ui.fhd}) {
+        @player_background_fhd(&x, &y, &w, &h)
+    }
+    if (not ${ui.fhd}) {
+        @player_background_hd(&x, &y, &w, &h)
+    }
+}
+
+@@blueprint player_background_hd(x, y, w, h) {
+    @player_background_config(&x, &y, &w, &h, "hd")
+}
+
+@@blueprint player_background_fhd(x, y, w, h) {
+    @player_background_config(&x, &y, &w, &h, "fhd")
+}
+
+@@blueprint player_background_config(x, y, w, h, config) {
+    @surface(::ASSETS.player_background, &x, &y, &w, &h, none, &config)
+}
+
+@@blueprint recipe_list_background(x, y, w, h) {
+    if (${ui.fhd}) {
+        @recipe_list_background_fhd(&x, &y, &w, &h)
+    }
+    if (not ${ui.fhd}) {
+        @recipe_list_background_hd(&x, &y, &w, &h)
+    }
+}
+
+@@blueprint recipe_list_background_hd(x, y, w, h) {
+    @recipe_list_background_config(&x, &y, &w, &h, "hd")
+}
+
+@@blueprint recipe_list_background_fhd(x, y, w, h) {
+    @recipe_list_background_config(&x, &y, &w, &h, "fhd")
+}
+
+@@blueprint recipe_list_background_config(x, y, w, h, config) {
+    @surface(::ASSETS.recipe_list_background, &x, &y, &w, &h, none, &config)
+}
+
+@@blueprint inset_background(x, y, w, h) {
+    if (${ui.fhd}) {
+        @inset_background_fhd(&x, &y, &w, &h)
+    }
+    if (not ${ui.fhd}) {
+        @inset_background_hd(&x, &y, &w, &h)
+    }
+}
+
+@@blueprint inset_background_hd(x, y, w, h) {
+    @inset_background_config(&x, &y, &w, &h, "hd")
+}
+
+@@blueprint inset_background_fhd(x, y, w, h) {
+    @inset_background_config(&x, &y, &w, &h, "fhd")
+}
+
+@@blueprint inset_background_config(x, y, w, h, config) {
+    @surface(::ASSETS.slot_gray_alpha, &x, &y, &w, &h, none, &config)
+}
+
+@@blueprint slot(x, y, w, h) {
+    if (${ui.fhd}) {
+        @slot_fhd(&x, &y, &w, &h)
+    }
+    if (not ${ui.fhd}) {
+        @slot_hd(&x, &y, &w, &h)
+    }
+}
+
+@@blueprint slot_hd(x, y, w, h) {
+    @slot_config(&x, &y, &w, &h, "hd")
+}
+
+@@blueprint slot_fhd(x, y, w, h) {
+    @slot_config(&x, &y, &w, &h, "fhd")
+}
+
+@@blueprint slot_config(x, y, w, h, config) {
+    @surface(::ASSETS.slot_gray, &x, &y, &w, &h, none, &config)
+}
+
+@@blueprint slot_alt(x, y, w, h) {
+    if (${ui.fhd}) {
+        @slot_alt_fhd(&x, &y, &w, &h)
+    }
+    if (not ${ui.fhd}) {
+        @slot_alt_hd(&x, &y, &w, &h)
+    }
+}
+
+@@blueprint slot_alt_hd(x, y, w, h) {
+    @slot_config(&x, &y, &w, &h, "hd_alt")
+}
+
+@@blueprint slot_alt_fhd(x, y, w, h) {
+    @slot_config(&x, &y, &w, &h, "fhd_alt")
+}
+
+@@blueprint catalog_slot(x, y, w, h) {
+    if (${ui.fhd}) {
+        @catalog_slot_fhd(&x, &y, &w, &h)
+    }
+    if (not ${ui.fhd}) {
+        @catalog_slot_hd(&x, &y, &w, &h)
+    }
+}
+
+@@blueprint catalog_slot_hd(x, y, w, h) {
+    @catalog_slot_config(&x, &y, &w, &h, "hd")
+}
+
+@@blueprint catalog_slot_fhd(x, y, w, h) {
+    @catalog_slot_config(&x, &y, &w, &h, "fhd")
+}
+
+@@blueprint catalog_slot_config(x, y, w, h, config) {
+    @surface(::ASSETS.item_slot, &x, &y, &w, &h, none, &config)
+}
+
+@@blueprint recipe_slot(x, y, w, h, craftable, variant) {
+    if (${ui.fhd}) {
+        @recipe_slot_fhd(&x, &y, &w, &h, &craftable, &variant)
+    }
+    if (not ${ui.fhd}) {
+        @recipe_slot_hd(&x, &y, &w, &h, &craftable, &variant)
+    }
+}
+
+@@blueprint recipe_slot_hd(x, y, w, h, craftable, variant) {
+    @recipe_slot_config(&x, &y, &w, &h, &craftable, &variant, "hd")
+}
+
+@@blueprint recipe_slot_fhd(x, y, w, h, craftable, variant) {
+    @recipe_slot_config(&x, &y, &w, &h, &craftable, &variant, "fhd")
+}
+
+@@blueprint recipe_slot_config(x, y, w, h, craftable, variant, config) {
+    @@var texture = if (&variant)
+        if (&craftable) ::ASSETS.recipe_variant_available else ::ASSETS.recipe_variant_unavailable
+        else if (&craftable) ::ASSETS.recipe_slot_available else ::ASSETS.recipe_slot_unavailable
+    @surface(&texture, &x, &y, &w, &h, none, &config)
+}
+
+@@blueprint slot_highlight(w, h, border) {
+    rectangle { x: 0 y: 0 w: &w h: &h color: #4dffffff }
+    rectangle { x: 0 y: 0 w: &w h: &border color: #ffffff }
+    rectangle { x: 0 y: mat(&h - &border) w: &w h: &border color: #ffffff }
+    rectangle { x: 0 y: &border w: &border h: mat(&h - 2 * &border) color: #ffffff }
+    rectangle { x: mat(&w - &border) y: &border w: &border h: mat(&h - 2 * &border) color: #ffffff }
+}
+
+@@blueprint toast_panel(x, y, w, h) {
+    @surface(::ASSETS.toast_background, &x, &y, &w, &h, none, if (${ui.fhd}) "fhd" else "hd")
+}
+
+@@blueprint toast_panel_hd(x, y, w, h) {
+    @surface(::ASSETS.toast_background, &x, &y, &w, &h, none, "hd")
+}
+
+@@blueprint toast_panel_fhd(x, y, w, h) {
+    @surface(::ASSETS.toast_background, &x, &y, &w, &h, none, "fhd")
+}
+
+@@blueprint button(x, y, w, h) {
+    @button_config(&x, &y, &w, &h, if (${ui.fhd}) "fhd" else "hd")
+}
+
+@@blueprint button_hd(x, y, w, h) {
+    @button_config(&x, &y, &w, &h, "hd")
+}
+
+@@blueprint button_fhd(x, y, w, h) {
+    @button_config(&x, &y, &w, &h, "fhd")
+}
+
+@@blueprint button_config(x, y, w, h, config) {
+    @surface(::ASSETS.button, &x, &y, &w, &h, none, &config)
+}
+
+@@blueprint button_hover(x, y, w, h, alpha) {
+    @button_hover_config(&x, &y, &w, &h, if (${ui.fhd}) "fhd" else "hd", &alpha)
+}
+
+@@blueprint button_hover_hd(x, y, w, h, alpha) {
+    @button_hover_config(&x, &y, &w, &h, "hd", &alpha)
+}
+
+@@blueprint button_hover_fhd(x, y, w, h, alpha) {
+    @button_hover_config(&x, &y, &w, &h, "fhd", &alpha)
+}
+
+@@blueprint button_hover_config(x, y, w, h, config, alpha) {
+    @fading_surface(::ASSETS.button_hover, &x, &y, &w, &h, none, &config, &alpha)
+}
+
+@@blueprint button_highlight(x, y, w, h, alpha) {
+    @button_highlight_config(&x, &y, &w, &h, if (${ui.fhd}) "fhd" else "hd", &alpha)
+}
+
+@@blueprint button_highlight_hd(x, y, w, h, alpha) {
+    @button_highlight_config(&x, &y, &w, &h, "hd", &alpha)
+}
+
+@@blueprint button_highlight_fhd(x, y, w, h, alpha) {
+    @button_highlight_config(&x, &y, &w, &h, "fhd", &alpha)
+}
+
+@@blueprint button_highlight_config(x, y, w, h, config, alpha) {
+    @fading_surface(::ASSETS.button_highlighted, &x, &y, &w, &h, none, &config, &alpha)
+}
+
+@@blueprint control_button(x, y, w, h, active, highlighted) {
+    image {
+        texture: if (not &active) ::ASSETS.button_disabled
+            else if (&highlighted) ::ASSETS.button_highlighted else ::ASSETS.button
+        meta: &active
+        x: &x y: &y w: &w h: &h
+    }
+}
+
+@@blueprint draft_report(w, h) {
+    @@var size = if (${is.small}) 26 else 15
+    @sprite(::ASSETS.draft_report, mat(&w - &size - 4), mat((&h - &size) / 2), &size, &size)
+}
+
+@@blueprint edit_box(x, y, w, h, active) {
+    @edit_box_config(&x, &y, &w, &h, if (${ui.fhd}) "fhd" else "hd", &active)
+}
+
+@@blueprint edit_box_hd(x, y, w, h, active) {
+    @edit_box_config(&x, &y, &w, &h, "hd", &active)
+}
+
+@@blueprint edit_box_fhd(x, y, w, h, active) {
+    @edit_box_config(&x, &y, &w, &h, "fhd", &active)
+}
+
+@@blueprint edit_box_config(x, y, w, h, config, active) {
+    @@var texture = if (&active) ::ASSETS.edit_box else ::ASSETS.edit_box_disabled
+    @surface(&texture, &x, &y, &w, &h, none, &config)
+}
+
+@@blueprint slider(x, y, w, h, active, alpha) {
+    @slider_config(&x, &y, &w, &h, if (${ui.fhd}) "fhd" else "hd", &active, &alpha)
+}
+
+@@blueprint slider_hd(x, y, w, h, active, alpha) {
+    @slider_config(&x, &y, &w, &h, "hd", &active, &alpha)
+}
+
+@@blueprint slider_fhd(x, y, w, h, active, alpha) {
+    @slider_config(&x, &y, &w, &h, "fhd", &active, &alpha)
+}
+
+@@blueprint slider_config(x, y, w, h, config, active, alpha) {
+    @@var texture = if (&active) ::ASSETS.slider else ::ASSETS.slider_disabled
+    @fading_surface(&texture, &x, &y, &w, &h, none, &config, &alpha)
+}
+
+@@blueprint slider_highlight(x, y, w, h, alpha) {
+    @slider_highlight_config(&x, &y, &w, &h, if (${ui.fhd}) "fhd" else "hd", &alpha)
+}
+
+@@blueprint slider_highlight_hd(x, y, w, h, alpha) {
+    @slider_highlight_config(&x, &y, &w, &h, "hd", &alpha)
+}
+
+@@blueprint slider_highlight_fhd(x, y, w, h, alpha) {
+    @slider_highlight_config(&x, &y, &w, &h, "fhd", &alpha)
+}
+
+@@blueprint slider_highlight_config(x, y, w, h, config, alpha) {
+    @fading_surface(::ASSETS.slider_highlighted, &x, &y, &w, &h, none, &config, &alpha)
+}
+
+@@blueprint back_icon(x, y, w, h, active) {
+    image {
+        texture: ::ASSETS.icon_left_arrow
+        meta: &active
+        x: &x y: &y w: &w h: &h
+    }
+}
+
+@@blueprint check_icon(x, y, w, h, alpha) {
+    image {
+        texture: ::ASSETS.icon_check
+        x: &x y: &y w: &w h: &h
+        alpha: &alpha
+    }
+}
+
+@@blueprint scroller(x, y, w, h, scrollable) {
+    @scroller_config(&x, &y, &w, &h, &scrollable, if (${ui.fhd}) "fhd" else "hd")
+}
+
+@@blueprint scroller_hd(x, y, w, h, scrollable) {
+    @scroller_config(&x, &y, &w, &h, &scrollable, "hd")
+}
+
+@@blueprint scroller_fhd(x, y, w, h, scrollable) {
+    @scroller_config(&x, &y, &w, &h, &scrollable, "fhd")
+}
+
+@@blueprint scroller_config(x, y, w, h, scrollable, config) {
+    @@var texture = if (&scrollable) ::ASSETS.scroller else ::ASSETS.scroller_disabled
+    @surface(&texture, &x, &y, &w, &h, none, &config)
+}
+
+@@blueprint menu_scroller(x, y, w, h, scrollable) {
+    @@var texture = if (&scrollable) ::ASSETS.menu_scroller else ::ASSETS.menu_scroller_disabled
+    @sprite(&texture, &x, &y, &w, &h)
+}
+
+@@blueprint tab(x, y, w, h, index, last_index, selected) {
+    @tab_config(&x, &y, &w, &h, &index, &last_index, &selected, if (${ui.fhd}) "fhd" else "hd")
+}
+
+@@blueprint tab_hd(x, y, w, h, index, last_index, selected) {
+    @tab_config(&x, &y, &w, &h, &index, &last_index, &selected, "hd")
+}
+
+@@blueprint tab_fhd(x, y, w, h, index, last_index, selected) {
+    @tab_config(&x, &y, &w, &h, &index, &last_index, &selected, "fhd")
+}
+
+@@blueprint tab_config(x, y, w, h, index, last_index, selected, config) {
+    @@var texture = if (&index == 0) if (&selected) ::ASSETS.tab_left_selected else ::ASSETS.tab_left
+        else if (&index == &last_index) if (&selected) ::ASSETS.tab_right_selected else ::ASSETS.tab_right
+        else if (&selected) ::ASSETS.tab_center_selected else ::ASSETS.tab_center
+    @surface(&texture, &x, &y, &w, &h, none, &config)
+}
+
+@@blueprint recipe_variants_icon(x, y, w, h, expanded) {
+    @@var texture = if (&expanded) ::ASSETS.icon_recipe_variants_open else ::ASSETS.icon_recipe_variants_closed
+    @sprite(&texture, &x, &y, &w, &h)
+}
+
+@@blueprint recipe_category_icon(x, y, w, h, category) {
+    @@var texture = if (&category == "BUILDING_BLOCKS") ::ASSETS.icon_building_blocks
+        else if (&category == "EQUIPMENT_AND_TOOLS") ::ASSETS.icon_equipment
+        else if (&category == "RESOURCES_AND_FOOD") ::ASSETS.icon_materials
+        else if (&category == "REDSTONE_AND_MECHANISMS") ::ASSETS.icon_redstone_and_mechanisms
+        else if (&category == "DECORATION") ::ASSETS.icon_decoration else ::ASSETS.icon_search
+    @sprite(&texture, &x, &y, &w, &h)
+}
+
+@@blueprint recipe_arrow(x, y, w, h) {
+    @sprite(::ASSETS.recipe_result, &x, &y, &w, &h)
+}
+
+@@blueprint recipe_progress(x, y, w, h) {
+    @sprite(::ASSETS.recipe_progress, &x, &y, &w, &h)
+}
+
+@@blueprint flame_background(x, y, w, h) {
+    @sprite(::ASSETS.flame_base, &x, &y, &w, &h)
+}
+
+@@blueprint flame_progress(x, y, w, h) {
+    @sprite(::ASSETS.flame_progress, &x, &y, &w, &h)
+}
+
+@@blueprint controller_icon(x, y, w, h) {
+    image {
+        texture: ::ASSETS.steam_button_select
+        x: &x y: &y w: &w h: &h
+        uv: (0, 0)
+        uv_size: (45, 48)
+        atlas_size: (45, 48)
+    }
+}
+
+@@blueprint sprite(asset, x, y, w, h) {
+    @anchored_sprite(&asset, &x, &y, &w, &h, none)
+}
+
+@@blueprint anchored_sprite(asset, x, y, w, h, anchor) {
+    image {
+        texture: &asset
+        anchor: &anchor
+        x: &x y: &y w: &w h: &h
+    }
+}
+
+@@blueprint named_sprite(id, asset, x, y, w, h) {
+    image {
+        id: &id
+        texture: &asset
+        x: &x y: &y w: &w h: &h
+    }
+}
+
+@@blueprint named_surface(id, asset, x, y, w, h) {
+    image {
+        id: &id
+        texture: &asset
+        meta: true
+        x: &x y: &y w: &w h: &h
+    }
+}
+
+@@blueprint surface(asset, x, y, w, h, anchor, config) {
+    image {
+        texture: &asset
+        meta: true
+        config: &config
+        anchor: &anchor
+        x: &x y: &y w: &w h: &h
+    }
+}
+
+@@blueprint fading_surface(asset, x, y, w, h, anchor, config, alpha) {
+    image {
+        texture: &asset
+        meta: true
+        config: &config
+        anchor: &anchor
+        x: &x
+        y: &y
+        w: &w
+        h: &h
+        alpha: &alpha
+    }
+}

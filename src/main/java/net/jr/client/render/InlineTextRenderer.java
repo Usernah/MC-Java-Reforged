@@ -258,7 +258,8 @@ final class InlineTextRenderer {
             return new TextRun(builder, builder.width(), builder.lineHeight());
         }
         if (atom instanceof GlyphAtom glyphAtom) {
-            return new GlyphRun(ResolvedGlyph.from(glyphAtom.definition()));
+            return new GlyphRun(ResolvedGlyph.from(glyphAtom.definition(), style.glyphScale()),
+                (style.color() >>> 24) / 255.0F);
         }
         if (atom instanceof SpacingAtom spacingAtom) {
             return new SpacingRun(spacingAtom.width());
@@ -288,6 +289,7 @@ final class InlineTextRenderer {
 
     record TextStyle(
             float scale,
+            float glyphScale,
             int color,
             boolean shadow,
             boolean legacyShadow,
@@ -303,6 +305,7 @@ final class InlineTextRenderer {
         private final List<Float> lineTops;
         private final float width;
         private final float height;
+        private final float centerY;
         private final float lineHeight;
 
         private Layout(
@@ -365,6 +368,7 @@ final class InlineTextRenderer {
             this.lineTops = List.copyOf(positions);
             this.width = measuredWidth;
             this.height = maxY - minY;
+            this.centerY = (minY + maxY) / 2.0F;
             this.lineHeight = measuredLineHeight;
         }
 
@@ -374,6 +378,10 @@ final class InlineTextRenderer {
 
         float height() {
             return this.height;
+        }
+
+        float centerY() {
+            return this.centerY;
         }
 
         float lineHeight() {
@@ -468,7 +476,8 @@ final class InlineTextRenderer {
     }
 
     private record GlyphRun(
-            ResolvedGlyph glyph
+            ResolvedGlyph glyph,
+            float alpha
     ) implements Run {
         @Override
         public float advance() {
@@ -517,6 +526,7 @@ final class InlineTextRenderer {
                     )
                     .uvSize(bounds.sourceWidth(), bounds.sourceHeight())
                     .atlasSize(bounds.sourceWidth(), bounds.sourceHeight())
+                    .alpha(this.alpha)
                     .draw(graphics);
         }
     }

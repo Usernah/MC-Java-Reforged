@@ -55,27 +55,27 @@ public final class WorldHintRules {
         BlockState state = stateContext.state();
         if (isOpenable(state)) {
             boolean isOpen = state.hasProperty(BlockStateProperties.OPEN) && Boolean.TRUE.equals(state.getValue(BlockStateProperties.OPEN));
-            return Component.literal(isOpen ? "Cerrar" : "Abrir");
+            return Component.translatable(isOpen ? "hint.gameplay.java_reforged.close" : "hint.gameplay.java_reforged.open");
         }
 
         if (isChestLike(state)) {
-            return Component.literal("Abrir");
+            return Component.translatable("hint.gameplay.java_reforged.open");
         }
 
         if (isActionLike(state)) {
-            return Component.literal("Accionar");
+            return Component.translatable("hint.gameplay.java_reforged.activate");
         }
 
         if (stateContext.menuProvider() != null) {
-            return Component.literal("Usar");
+            return Component.translatable("hint.gameplay.java_reforged.use");
         }
 
         ItemStack heldItem = mainHeldItem(context.player());
         if (!heldItem.isEmpty()) {
             if (heldItem.getItem() instanceof BlockItem) {
-                return Component.literal("Colocar");
+                return Component.translatable("hint.gameplay.java_reforged.place");
             }
-            return Component.literal("Usar");
+            return Component.translatable("hint.gameplay.java_reforged.use");
         }
 
         return null;

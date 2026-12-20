@@ -16,6 +16,7 @@ import net.jr.client.ui.dsl.UiDocument.Value;
 final class UiLayoutContext {
     private final UiElementContext elements;
     private final Children children;
+    private boolean scrollbarAllowed;
 
     UiLayoutContext(UiElementContext elements, Children children) {
         this.elements = elements;
@@ -33,7 +34,24 @@ final class UiLayoutContext {
         Map<String, Value> parameters,
         Deque<Key> stack
     ) throws UiCompileException {
-        return this.children.compile(document, statements, allowThis, parameters, stack);
+        return this.compile(document, statements, allowThis, parameters, stack, false);
+    }
+
+    List<EntryDefinition> compile(
+        UiDocument document, List<Statement> statements, boolean allowThis,
+        Map<String, Value> parameters, Deque<Key> stack, boolean scrollbarAllowed
+    ) throws UiCompileException {
+        boolean previous = this.scrollbarAllowed;
+        this.scrollbarAllowed = scrollbarAllowed;
+        try {
+            return this.children.compile(document, statements, allowThis, parameters, stack);
+        } finally {
+            this.scrollbarAllowed = previous;
+        }
+    }
+
+    boolean scrollbarAllowed() {
+        return this.scrollbarAllowed;
     }
 
     void requireVisual(UiDocument document, Node block, List<EntryDefinition> entries)
@@ -42,6 +60,7 @@ final class UiLayoutContext {
             if (!(entry instanceof RenderableDefinition)
                 && !(entry instanceof CanvasDefinition)
                 && !(entry instanceof LoadingBarDefinition)
+                && !(entry instanceof UiCompiledDocument.CollectionDefinition)
                 && !(entry instanceof ConditionalEntryDefinition)) {
                 throw this.elements.error(document, block.position(),
                     "Block '" + block.name() + "' can only contain visual elements");

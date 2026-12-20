@@ -10,14 +10,14 @@ public final class GuiScaleCalculator {
     private GuiScaleCalculator() {
     }
 
-    public static int resolve(int width, int height, int requestedScale, boolean enforceUnicode) {
+    public static int resolve(ViewportLayout layout, int width, int height, int requestedScale, boolean enforceUnicode) {
         int maximum = resolveStandard(
             width,
             height,
             0,
             enforceUnicode
         );
-        if (!UiPresentation.isSmall() && maximum > 1) {
+        if (layout == ViewportLayout.SINGLE && !UiPresentation.isSmall() && maximum > 1) {
             maximum--;
         }
         return requestedScale == 0
@@ -67,12 +67,12 @@ public final class GuiScaleCalculator {
     public static int maximumForSlot(int slotId, boolean enforceUnicode) {
         var viewport = Viewport.getOrNull(slotId);
         if (viewport != null) {
-            return resolve(viewport.glWidth(), viewport.glHeight(), 0, enforceUnicode);
+            return resolve(viewport.layout(), viewport.glWidth(), viewport.glHeight(), 0, enforceUnicode);
         }
         var metrics = Viewport.windowOrNull();
         if (metrics == null) {
             return 1;
         }
-        return resolve(metrics.framebufferWidth(), metrics.framebufferHeight(), 0, enforceUnicode);
+        return resolve(ViewportLayout.SINGLE, metrics.framebufferWidth(), metrics.framebufferHeight(), 0, enforceUnicode);
     }
 }

@@ -16,9 +16,11 @@ import net.jr.screens.TransitionScreen;
 import net.jr.screens.inventory.CreativeInventoryHandler;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
+import net.minecraft.client.gui.screens.ProgressScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.LevelLoadTracker;
 import net.minecraft.client.renderer.extract.LevelExtractor;
@@ -160,12 +162,14 @@ public abstract class MinecraftMixin {
             target = "Lnet/minecraft/client/Minecraft;disconnectWithProgressScreen()V"))
     private void javaReforged$preserveWorldLoadMusic(Minecraft minecraft) {
         Screen currentScreen = minecraft.gui.screen();
-        MessageScreen messageScreen = currentScreen instanceof MessageScreen currentMessage
-                ? currentMessage
-                : new MessageScreen(Component.translatable("selectWorld.resource_load"));
+        Screen loadingScreen = currentScreen instanceof TransitionScreen
+                ? currentScreen
+                : currentScreen instanceof MessageScreen currentMessage
+                    ? currentMessage
+                    : new MessageScreen(Component.translatable("selectWorld.resource_load"));
         WorldMusicTransitionHandler.runInternalDisconnect(
                 this.javaReforged$musicTransitionState,
-                () -> minecraft.disconnect(messageScreen, false, true)
+                () -> minecraft.disconnect(loadingScreen, false, true)
         );
     }
 
@@ -182,6 +186,11 @@ public abstract class MinecraftMixin {
             Operation<LevelLoadingScreen> original
     ) {
         Minecraft minecraft = (Minecraft)(Object)this;
+        if (minecraft.gui.screen() instanceof TransitionScreen transition) {
+            transition.update(loadTracker, reason);
+            transition.progress().resetVisual();
+            return transition;
+        }
         if (minecraft.gui.screen() instanceof MessageScreen messageScreen) {
             return new TransitionScreen(
                     loadTracker,
@@ -204,6 +213,19 @@ public abstract class MinecraftMixin {
             method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V",
             at = @At(
                     value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/Gui;setScreen(Lnet/minecraft/client/gui/screens/Screen;)V"
+            )
+    )
+    private void javaReforged$useDisconnectMessageWhileSaving(
+            Gui gui, Screen savingScreen, Operation<Void> original, Screen requestedScreen
+    ) {
+        original.call(gui, requestedScreen instanceof MessageScreen ? requestedScreen : savingScreen);
+    }
+
+    @WrapOperation(
+            method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V",
+            at = @At(
+                    value = "INVOKE",
                     target = "Lnet/minecraft/client/Minecraft;setScreenAndShow(Lnet/minecraft/client/gui/screens/Screen;)V"
             )
     )
@@ -212,6 +234,11 @@ public abstract class MinecraftMixin {
             Screen nextScreen,
             Operation<Void> original
     ) {
+        if (nextScreen instanceof ProgressScreen
+                && minecraft.gui.screen() instanceof TransitionScreen transition
+                && transition.waitsForCombinedProgress()) {
+            return;
+        }
         if (nextScreen instanceof MessageScreen && minecraft.gui.screen() == nextScreen) {
             minecraft.renderFrame(false);
             return;

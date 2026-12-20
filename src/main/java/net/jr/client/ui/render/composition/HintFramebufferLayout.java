@@ -2,6 +2,7 @@ package net.jr.client.ui.render.composition;
 
 import net.jr.client.runtime.viewport.ViewportArea;
 import net.jr.client.runtime.viewport.ViewportGuiScale;
+import net.jr.client.runtime.viewport.ViewportLayout;
 import net.jr.client.ui.presentation.UiPresentation;
 import net.jr.client.ui.presentation.UiResolution;
 
@@ -21,8 +22,8 @@ public record HintFramebufferLayout(
         float parentPresentationScale,
         int maximumCanvasHeight
     ) {
-        if (!UiPresentation.isSmall()) {
-            return resolveFullHd(
+        if (viewport.layout() == ViewportLayout.SINGLE && !UiPresentation.isSmall()) {
+            return resolveNormal(
                 viewport,
                 parentHeight,
                 parentPresentationScale,
@@ -30,40 +31,31 @@ public record HintFramebufferLayout(
             );
         }
 
-        float baseScale = UiPresentation.framebufferScale().value();
-        UiFramebufferLayout base = UiFramebufferLayout.resolve(
-            viewport,
-            baseScale
-        );
+        UiFramebufferLayout base = UiFramebufferLayout.resolve(viewport);
         int canvasHeight = Math.min(
             base.canvasHeight(),
             Math.max(1, maximumCanvasHeight)
         );
-        int rasterScale = Math.max(2, base.rasterScale());
         float scale = base.scale()
             / Math.max(parentPresentationScale, Float.MIN_NORMAL);
         return new HintFramebufferLayout(
             base.resolution(),
             base.canvasWidth(),
             canvasHeight,
-            rasterScale,
+            base.rasterScale(),
             parentHeight - canvasHeight * scale,
             scale,
-            UiFramebufferPresentation.sampleFootprint(
-                viewport,
-                base.scale(),
-                rasterScale
-            )
+            base.sampleFootprint()
         );
     }
 
-    private static HintFramebufferLayout resolveFullHd(
+    private static HintFramebufferLayout resolveNormal(
         ViewportArea viewport,
         int parentHeight,
         float parentPresentationScale,
         int maximumCanvasHeight
     ) {
-        UiResolution resolution = UiResolution.FULL_HD;
+        UiResolution resolution = UiPresentation.resolution();
         int canvasWidth = resolution.referenceWidth();
         int canvasHeight = Math.min(
             resolution.referenceHeight(),
@@ -73,7 +65,7 @@ public record HintFramebufferLayout(
             / (float)canvasWidth;
         float relativeScale = absoluteScale
             / Math.max(parentPresentationScale, Float.MIN_NORMAL);
-        int rasterScale = 2;
+        int rasterScale = UiFramebufferPresentation.RASTER_SCALE;
         return new HintFramebufferLayout(
             resolution,
             canvasWidth,

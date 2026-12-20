@@ -8,9 +8,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
+import net.jr.Java_reforged;
 import net.jr.api.client.input.IGamepad;
 import net.jr.api.client.input.IMutableInputAssignment;
 import net.jr.client.runtime.slot.ClientSlots;
+import net.jr.client.user.UserProfile;
 
 
 public final class InputAssignment implements IMutableInputAssignment {
@@ -22,6 +24,7 @@ public final class InputAssignment implements IMutableInputAssignment {
     private final BooleanSupplier simulationConnected;
     private final Map<IGamepad, Integer> assignedSlots = new HashMap<>();
     private final Map<IGamepad, PhysicalGamepadIdentity> assignedIdentities = new HashMap<>();
+    private final Map<Integer, UserProfile> retainedProfiles = new HashMap<>();
     private final Set<IGamepad> neutralizationPending = new HashSet<>();
 
     InputAssignment(
@@ -92,8 +95,30 @@ public final class InputAssignment implements IMutableInputAssignment {
             throw new IllegalArgumentException("Cannot assign disconnected gamepad");
         }
         this.restoreReconnectedAssignments(this.devices.gamepads());
+        List<IGamepad> replaced = this.assignedSlots.entrySet().stream()
+            .filter(entry -> entry.getValue() == slotId && entry.getKey() != gamepad)
+            .map(Map.Entry::getKey)
+            .toList();
+        for (IGamepad previous : replaced) {
+            this.assignedSlots.remove(previous);
+            this.assignedIdentities.remove(previous);
+            this.requireNeutralBeforePrimaryFallback(previous);
+            Java_reforged.LOGGER.info(
+                "[SplitInput] Replaced gamepad '{}' with '{}' in slot {}",
+                previous.identity().displayName(),
+                gamepad.identity().displayName(),
+                slotId
+            );
+        }
         this.neutralizationPending.remove(gamepad);
-        this.assignedSlots.put(gamepad, slotId);
+        Integer previousSlot = this.assignedSlots.put(gamepad, slotId);
+        var lights = gamepad.profile().lights();
+
+        if (lights.supportsPlayerLeds()) {
+            lights.setPlayerIndex(slotId);
+        }
+        this.retainedProfiles.remove(previousSlot);
+        this.retainedProfiles.remove(slotId);
         PhysicalGamepadIdentity identity = physicalIdentity(gamepad);
         if (identity != null) {
             this.assignedIdentities.put(gamepad, identity);
@@ -102,11 +127,35 @@ public final class InputAssignment implements IMutableInputAssignment {
         }
     }
 
+    boolean hasExplicitAssignmentForSlot(int slotId) {
+        ClientSlots.requireSlotId(slotId);
+        return this.assignedSlots.containsValue(slotId);
+    }
+
+    void retainProfile(int slotId, @Nullable UserProfile profile) {
+        if (profile != null && this.hasExplicitAssignmentForSlot(slotId)) {
+            this.retainedProfiles.put(slotId, profile);
+        }
+    }
+
+    @Nullable
+    UserProfile retainedProfile(IGamepad gamepad) {
+        return this.retainedProfiles.get(this.assignedSlot(gamepad));
+    }
+
+    boolean isSlotAssignedToOtherGamepad(int slotId, IGamepad gamepad) {
+        ClientSlots.requireSlotId(slotId);
+        return this.assignedSlots.entrySet().stream().anyMatch(entry ->
+            entry.getValue() == slotId && entry.getKey() != gamepad
+        );
+    }
+
     @Override
     public void unassign(IGamepad gamepad) {
         Integer removedSlot = this.assignedSlots.remove(gamepad);
         this.assignedIdentities.remove(gamepad);
         if (removedSlot != null) {
+            this.retainedProfiles.remove(removedSlot);
             this.requireNeutralBeforePrimaryFallback(gamepad);
         }
     }
@@ -114,6 +163,7 @@ public final class InputAssignment implements IMutableInputAssignment {
     @Override
     public void unassignSlot(int slotId) {
         ClientSlots.requireSlotId(slotId);
+        this.retainedProfiles.remove(slotId);
         List<IGamepad> released = this.assignedSlots.entrySet().stream()
             .filter(entry -> entry.getValue() == slotId)
             .map(Map.Entry::getKey).toList();
@@ -139,6 +189,7 @@ public final class InputAssignment implements IMutableInputAssignment {
             .filter(gamepad -> !gamepad.connected()).toList();
         released.forEach(this.assignedSlots::remove);
         released.forEach(this.assignedIdentities::remove);
+        this.retainedProfiles.keySet().retainAll(this.assignedSlots.values());
         this.neutralizationPending.removeIf(gamepad -> !gamepad.connected());
         this.refreshNeutralizationState();
         this.devices.evictDisconnectedExcept(this.assignedSlots.keySet());
@@ -148,6 +199,7 @@ public final class InputAssignment implements IMutableInputAssignment {
     public void reset() {
         this.assignedSlots.clear();
         this.assignedIdentities.clear();
+        this.retainedProfiles.clear();
         this.neutralizationPending.clear();
         this.devices.evictDisconnectedExcept(Set.of());
     }
@@ -220,6 +272,12 @@ public final class InputAssignment implements IMutableInputAssignment {
     private void requireNeutralBeforePrimaryFallback(IGamepad gamepad) {
         if (gamepad.connected()) {
             this.neutralizationPending.add(gamepad);
+
+            var lights = gamepad.profile().lights();
+
+            if (lights.supportsPlayerLeds()) {
+                lights.setPlayerIndex(-1);
+            }
         }
     }
 

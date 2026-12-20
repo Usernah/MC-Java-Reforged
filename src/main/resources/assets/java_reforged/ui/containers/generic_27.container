@@ -1,23 +1,21 @@
-@@import asset.local("styles/container_base/generic_27") as base
-
 container {
-    @base.container_base()
+    ::GENERIC_27.container_base()
 
     background {
-        @base.container_size(186, 178)
+        ::GENERIC_27.container_bounds(0, 0, 512, 520)
     }
 
     content {
-        @base.label_text(8, 6, 1)
-        @base.inventory_text(8, 74, 1)
+        ::TEXT_BASE.rInventoryTitleScaled(${container.title}, 22, 20, left, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${container.inventory_title}, 22, 222, left, 3)
 
         item_slots {
             id: "menu"
             map: "chest_27"
 
-            @base.slot_container(8, 18, 18, 16)
-            @base.slot_inventory(8, 85, 18, 16)
-            @base.slot_hotbar(8, 143, 18, 16)
+            ::GENERIC_27.slot_container(22, 60, 52, 48)
+            ::GENERIC_27.slot_inventory(22, 264, 52, 48)
+            ::GENERIC_27.slot_hotbar(22, 444, 52, 48)
         }
     }
 

@@ -9,6 +9,8 @@ import net.minecraft.sounds.Music;
 public final class GameModeMusicController {
 
     private static final Music BATTLE_MUSIC = new Music(ModSounds.MINIGAMES_MUSIC_BATTLE_VANILLA, 20, Integer.MAX_VALUE, true);
+    private static final Music GLIDE_LOBBY_MUSIC = new Music(ModSounds.MINIGAMES_LOBBY_LOBBY, 20, Integer.MAX_VALUE, true);
+    private static final Music GLIDE_RACE_MUSIC = new Music(ModSounds.MINIGAMES_MUSIC_ELYTRA_VANILLA, 20, Integer.MAX_VALUE, true);
 
     private GameModeMusicController() {
     }
@@ -35,5 +37,9 @@ public final class GameModeMusicController {
         }
 
         MusicPlaybackPolicy.silence();
+    }
+
+    public static void syncGlideState(boolean waiting) {
+        MusicPlaybackPolicy.overrideWith(waiting ? GLIDE_LOBBY_MUSIC : GLIDE_RACE_MUSIC);
     }
 }

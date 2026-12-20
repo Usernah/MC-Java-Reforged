@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import net.jr.api.client.local.Client;
 import net.jr.client.runtime.ClientRuntime;
+import net.jr.client.runtime.context.InstanceResolver;
 import net.jr.client.runtime.context.SlotExecution;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
@@ -11,6 +12,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.game.ClientboundTakeItemEntityPacket;
+import net.minecraft.world.entity.item.ItemEntity;
 import javax.annotation.Nullable;
 import net.jr.client.runtime.client.ClientInstance;
 import net.minecraft.client.player.LocalPlayer;
@@ -61,6 +64,15 @@ public final class ClientPacketHandler {
 
     public static void markInitialPositionSynchronized(ClientPacketListener listener) {
         ClientRuntime.INSTANCE.clients().onInitialPositionSynchronized(listener);
+    }
+
+    public static void trackHotbarPickup(ClientPacketListener listener, ClientboundTakeItemEntityPacket packet) {
+        ClientInstance client = InstanceResolver.requireListener(listener);
+        LocalPlayer player = client.player();
+        if (player != null && packet.getPlayerId() == player.getId() && client.level() != null
+                && client.level().getEntity(packet.getItemId()) instanceof ItemEntity item) {
+            client.slot().hudOpacityState().onItemPickup(player, item.getItem());
+        }
     }
 
     @Nullable

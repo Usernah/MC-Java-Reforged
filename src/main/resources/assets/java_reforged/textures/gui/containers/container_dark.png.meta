@@ -1,0 +1,105 @@
+image: {
+    size: {
+        width: 136,
+        height: 140,
+    },
+    scale: 3
+},
+
+nine: {
+    borders: 4,
+    mode: repeat
+},
+
+configuration: {
+    hd: {},
+    fhd: {
+        image: {
+            scale: 5
+        },
+    },
+
+    top_panel: {
+        atlas: {
+            uv: {
+                x: 0,
+                y: 0,
+            },
+            region: {
+                width: 136,
+                height: 136,
+            },
+        },
+        nine: {
+            borders: {
+                top: 4,
+                bottom: 0,
+                left: 4,
+                right: 4,
+            },
+        },
+    },
+
+    bottom_panel: {
+        atlas: {
+            uv: {
+                x: 0,
+                y: 4,
+            },
+            region: {
+                width: 136,
+                height: 136,
+            },
+        },
+        nine: {
+            borders: {
+                top: 0,
+                bottom: 4,
+                left: 4,
+                right: 4,
+            },
+        },
+    },
+
+    left_panel: {
+        atlas: {
+            uv: {
+                x: 0,
+                y: 0,
+            },
+            region: {
+                width: 132,
+                height: 140,
+            },
+        },
+        nine: {
+            borders: {
+                top: 4,
+                bottom: 4,
+                left: 4,
+                right: 0,
+            },
+        },
+    },
+
+    right_panel: {
+        atlas: {
+            uv: {
+                x: 4,
+                y: 0,
+            },
+            region: {
+                width: 132,
+                height: 140,
+            },
+        },
+        nine: {
+            borders: {
+                top: 4,
+                bottom: 4,
+                left: 0,
+                right: 4,
+            },
+        },
+    },
+}

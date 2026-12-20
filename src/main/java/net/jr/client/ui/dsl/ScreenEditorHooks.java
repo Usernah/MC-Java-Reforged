@@ -20,7 +20,7 @@ public final class ScreenEditorHooks {
 
     /** Called from raw key routing, including while a Screen owns keyboard input. */
     public static boolean toggle(Screen screen) {
-        return screen != null && toggleHandler != null && Boolean.TRUE.equals(toggleHandler.apply(screen));
+        return toggleHandler != null && Boolean.TRUE.equals(toggleHandler.apply(screen));
     }
 
     public static void install(Listener next) { listener = next; }

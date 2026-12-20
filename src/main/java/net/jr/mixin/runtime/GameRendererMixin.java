@@ -117,6 +117,8 @@ public abstract class GameRendererMixin {
         HudCompositionPass.closeAll();
         PlayerNameHudPass.closeAll();
         SystemUiRenderPass.closeAll();
+        WindowOverlayPass.close();
+        ToastRenderPass.closeAll();
         HudOpacityPass.closeAll();
         BottomHudPass.closeAll();
         ScreenCompositionPass.closeAll();

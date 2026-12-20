@@ -1,7 +1,10 @@
 package net.jr.client.ui.dsl;
 
 import net.jr.client.components.widgets.Button;
+import net.jr.client.components.widgets.EditBoxElement;
 import net.jr.client.components.widgets.SkinCarouselElement;
+import net.jr.client.components.widgets.SliderElement;
+import net.jr.client.components.widgets.TogleElement;
 import net.jr.client.ui.container.slots.ItemSlotGrid;
 
 import java.util.LinkedHashMap;
@@ -15,6 +18,9 @@ public final class UiDslRegistry {
 
     static {
         register(Button.DSL);
+        register(TogleElement.DSL);
+        register(SliderElement.DSL);
+        register(EditBoxElement.DSL);
         register(SkinCarouselElement.DSL);
         register(ItemSlotGrid.DSL);
     }

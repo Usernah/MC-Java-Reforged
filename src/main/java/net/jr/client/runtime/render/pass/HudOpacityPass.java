@@ -19,6 +19,11 @@ public final class HudOpacityPass {
     private HudOpacityPass() {
     }
 
+    static float opacity(HudRenderContext context) {
+        var slot = context.slot();
+        return slot.hudOpacityState().opacity(slot.optionsState().hudOpacity().get());
+    }
+
     public static void extract(
         HudRenderContext parentContext,
         Consumer<HudRenderContext> extractor
@@ -38,11 +43,7 @@ public final class HudOpacityPass {
         int targetKind,
         Consumer<HudRenderContext> extractor
     ) {
-        double transparency = parentContext.slot()
-            .optionsState()
-            .hudTransparency()
-            .get();
-        float alpha = 1.0F - (float)Math.clamp(transparency, 0.0D, 1.0D);
+        float alpha = opacity(parentContext);
         if (alpha <= 0.0F) {
             return;
         }

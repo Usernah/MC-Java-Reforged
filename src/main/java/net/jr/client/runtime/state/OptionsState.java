@@ -1,6 +1,7 @@
 package net.jr.client.runtime.state;
 
 import com.mojang.serialization.Codec;
+import java.util.List;
 import java.util.Locale;
 import java.util.Arrays;
 import net.minecraft.client.AttackIndicatorStatus;
@@ -21,6 +22,17 @@ public final class OptionsState {
     private static final double DEFAULT_CONTROLLER_CAMERA_SENSITIVITY = 24.0D;
     private static final double DEFAULT_CONTROLLER_SPYGLASS_SENSITIVITY = 6.0D;
     private static final int DEFAULT_BOTTOM_HUD_SCALE = 1;
+    private static final OptionInstance<Double> GLOBAL_BRIGHTNESS = new OptionInstance<>(
+            "options.gamma",
+            OptionInstance.noTooltip(),
+            (caption, value) -> Options.genericValueLabel(
+                    caption,
+                    Component.literal(Math.round(value * 100.0D) + "%")
+            ),
+            OptionInstance.UnitDouble.INSTANCE,
+            0.5D,
+            value -> ClientRuntime.INSTANCE.playerOptions().save()
+    );
 
     private final int slotId;
 
@@ -29,10 +41,11 @@ public final class OptionsState {
     private final OptionInstance<Integer> bottomHudScale;
     private final OptionInstance<Integer> splitBottomHudScale;
     private final OptionInstance<Integer> fov;
-    private final OptionInstance<Double> brightness;
     private final OptionInstance<Double> legacyGamma;
-    private final OptionInstance<Double> hudTransparency;
+    private final OptionInstance<Double> hudOpacity;
+    private final OptionInstance<Integer> safeZone;
     private final OptionInstance<Boolean> showPlayerModelHud;
+    private final OptionInstance<Boolean> showCoordinates;
     private final OptionInstance<Boolean> showPlayerNameHud;
     private final OptionInstance<Boolean> showControlHints;
     private final OptionInstance<Boolean> showLocatorBar;
@@ -60,6 +73,8 @@ public final class OptionsState {
     private final OptionInstance<Double> controllerCursorSensitivity;
     private final OptionInstance<Double> controllerCameraSensitivity;
     private final OptionInstance<Double> controllerSpyglassSensitivity;
+    private final OptionInstance<TouchpadMode> touchpadMode;
+    private final OptionInstance<Boolean> controllerVibration;
     private final OptionInstance<Boolean> invertControllerMovementY;
     private final OptionInstance<Boolean> invertControllerCameraX;
     private final OptionInstance<Boolean> invertControllerCameraY;
@@ -99,10 +114,10 @@ public final class OptionsState {
                 ),
                 (caption, value) -> value.caption(),
                 new OptionInstance.Enum<>(
-                        Arrays.asList(UiSizeMode.values()),
+                        List.of(UiSizeMode.SMALL),
                         Codec.STRING.xmap(UiSizeMode::byName, UiSizeMode::serializedName)
                 ),
-                UiSizeMode.NORMAL,
+                UiSizeMode.SMALL,
                 this::applyInterfaceMode
         );
 
@@ -161,18 +176,6 @@ public final class OptionsState {
                 }
         );
 
-        this.brightness = new OptionInstance<>(
-                "options.gamma",
-                OptionInstance.noTooltip(),
-                (caption, value) -> Options.genericValueLabel(
-                        caption,
-                        Component.literal(Math.round(value * 100.0D) + "%")
-                ),
-                OptionInstance.UnitDouble.INSTANCE,
-                0.5D,
-                value -> this.save()
-        );
-
         this.legacyGamma = new OptionInstance<>(
                 "options.java_reforged.legacy_gamma",
                 OptionInstance.noTooltip(),
@@ -185,19 +188,28 @@ public final class OptionsState {
                 value -> this.save()
         );
 
-        this.hudTransparency = new OptionInstance<>(
-                "options.java_reforged.hud_transparency",
+        this.safeZone = new OptionInstance<>(
+                "options.java_reforged.safe_zone",
+                OptionInstance.noTooltip(),
+                (caption, value) -> Options.genericValueLabel(caption, Component.literal(value + " px")),
+                new OptionInstance.IntRange(0, 40),
+                0,
+                value -> this.save()
+        );
+        this.hudOpacity = new OptionInstance<>(
+                "options.java_reforged.hud_opacity",
                 OptionInstance.noTooltip(),
                 (caption, value) -> Options.genericValueLabel(
                         caption,
                         Component.literal(Math.round(value * 100.0D) + "%")
                 ),
                 OptionInstance.UnitDouble.INSTANCE,
-                0.7D,
+                1.0D,
                 value -> this.save()
         );
 
         this.showPlayerModelHud = this.visibilityOption("options.java_reforged.player_model_hud", true);
+        this.showCoordinates = this.visibilityOption("options.java_reforged.coordinates", true);
         this.showPlayerNameHud = this.visibilityOption("options.java_reforged.player_name_hud", true);
         this.showControlHints = this.visibilityOption("options.java_reforged.control_hints", true);
         this.showLocatorBar = this.visibilityOption("options.java_reforged.locator_bar", true);
@@ -380,6 +392,22 @@ public final class OptionsState {
                 DEFAULT_CONTROLLER_SPYGLASS_SENSITIVITY,
                 50
         );
+        this.touchpadMode = new OptionInstance<>(
+                "controls.java_reforged.touchpad_mode",
+                OptionInstance.noTooltip(),
+                (caption, value) -> value.caption(),
+                new OptionInstance.Enum<>(
+                        List.of(TouchpadMode.values()),
+                        Codec.STRING.xmap(TouchpadMode::byName, TouchpadMode::serializedName)
+                ),
+                TouchpadMode.TWO_BUTTONS,
+                value -> this.save()
+        );
+        this.controllerVibration = OptionInstance.createBoolean(
+                "controls.java_reforged.vibration",
+                true,
+                value -> this.save()
+        );
         this.invertControllerMovementY = OptionInstance.createBoolean(
                 "controls.java_reforged.invert_movement_y",
                 false,
@@ -437,15 +465,19 @@ public final class OptionsState {
     }
 
     public OptionInstance<Double> brightness() {
-        return this.brightness;
+        return GLOBAL_BRIGHTNESS;
     }
 
     public OptionInstance<Double> legacyGamma() {
         return this.legacyGamma;
     }
 
-    public OptionInstance<Double> hudTransparency() {
-        return this.hudTransparency;
+    public OptionInstance<Double> hudOpacity() {
+        return this.hudOpacity;
+    }
+
+    public OptionInstance<Integer> safeZone() {
+        return this.safeZone;
     }
 
     public OptionInstance<Boolean> showPlayerModelHud() {
@@ -453,6 +485,8 @@ public final class OptionsState {
     }
 
     public OptionInstance<Boolean> showPlayerNameHud() { return this.showPlayerNameHud; }
+
+    public OptionInstance<Boolean> showCoordinates() { return this.showCoordinates; }
 
     public OptionInstance<Boolean> showControlHints() { return this.showControlHints; }
 
@@ -540,6 +574,14 @@ public final class OptionsState {
         return this.controllerSpyglassSensitivity;
     }
 
+    public OptionInstance<TouchpadMode> touchpadMode() {
+        return this.touchpadMode;
+    }
+
+    public OptionInstance<Boolean> controllerVibration() {
+        return this.controllerVibration;
+    }
+
     public OptionInstance<Boolean> invertControllerMovementY() {
         return this.invertControllerMovementY;
     }
@@ -557,7 +599,7 @@ public final class OptionsState {
     }
 
     public void setInterfaceMode(UiSizeMode interfaceMode) {
-        this.interfaceMode.set(interfaceMode);
+        this.interfaceMode.values().validateValue(interfaceMode).ifPresent(this.interfaceMode::set);
     }
 
     public void setBottomHudScale(int bottomHudScale) {
@@ -573,15 +615,15 @@ public final class OptionsState {
     }
 
     public void setBrightness(double brightness) {
-        this.brightness.set(brightness);
+        GLOBAL_BRIGHTNESS.set(brightness);
     }
 
     public void setLegacyGamma(double legacyGamma) {
         this.legacyGamma.set(legacyGamma);
     }
 
-    public void setHudTransparency(double hudTransparency) {
-        this.hudTransparency.set(hudTransparency);
+    public void setHudOpacity(double hudOpacity) {
+        this.hudOpacity.set(hudOpacity);
     }
 
     public void setShowPlayerModelHud(boolean showPlayerModelHud) {
@@ -589,6 +631,8 @@ public final class OptionsState {
     }
 
     public void setShowPlayerNameHud(boolean value) { this.showPlayerNameHud.set(value); }
+
+    public void setShowCoordinates(boolean value) { this.showCoordinates.set(value); }
 
     public void setShowControlHints(boolean value) { this.showControlHints.set(value); }
 
@@ -697,7 +741,7 @@ public final class OptionsState {
     public void initialize(InitialValues values) {
         this.cameraType = values.cameraType();
         this.fov.set(values.fov());
-        this.brightness.set(values.brightness());
+        if (this.slotId == 0) GLOBAL_BRIGHTNESS.set(values.brightness());
         this.sensitivity.set(values.sensitivity());
         this.mouseWheelSensitivity.set(values.mouseWheelSensitivity());
         this.rawMouseInput.set(values.rawMouseInput());

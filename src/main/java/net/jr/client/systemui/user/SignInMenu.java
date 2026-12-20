@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import javax.annotation.Nullable;
 import net.jr.api.client.input.GamepadDigitalInput;
 import net.jr.api.client.input.IGamepad;
 import net.jr.api.client.render.Draw;
@@ -29,9 +30,9 @@ import org.lwjgl.glfw.GLFW;
 
 public final class SignInMenu extends AbstractSystemPanel {
     private static final int PANEL_WIDTH = 1006;
-    private static final int PANEL_HEIGHT = 751;
+    private static final int PANEL_HEIGHT = 662;
     private static final int LIST_X = 3;
-    private static final int LIST_Y = 92;
+    private static final int LIST_Y = 3;
     private static final int LIST_WIDTH = 1000;
     private static final int LIST_HEIGHT = 656;
     private static final int BUTTON_WIDTH = 1000;
@@ -209,9 +210,10 @@ public final class SignInMenu extends AbstractSystemPanel {
         this.userList.clearChildren();
         this.entries.clear();
         for (UserProfile user : UserManager.get().users()) {
-            this.addEntry(user, Component.literal(user.displayName()), Asset.PARSE(user.icon().texture()));
+            Asset icon = user.icon() == null ? null : user.icon().load();
+            this.addEntry(user, Component.literal(user.displayName()), icon);
         }
-        this.addEntry(null, Component.literal("Crear usuario"), CREATE_USER_ICON);
+        // this.addEntry(null, Component.literal("Crear usuario"), CREATE_USER_ICON);
 
         if (preferredSelection != null) {
             for (int index = 0; index < this.entries.size(); index++) {
@@ -226,7 +228,7 @@ public final class SignInMenu extends AbstractSystemPanel {
         this.updateSelection();
     }
 
-    private void addEntry(UserProfile user, Component label, Asset icon) {
+    private void addEntry(UserProfile user, Component label, @Nullable Asset icon) {
         TextElement text = new TextElement(label, 0.0F, 0.0F, null);
         text.setFont(ModFonts.Montserrat_bold);
         text.setScale(1.0F);
@@ -249,13 +251,15 @@ public final class SignInMenu extends AbstractSystemPanel {
                 ).alpha(alpha).draw(graphics);
                 text.setColor(highlighted ? TEXT_HOVER_COLOR : TEXT_COLOR);
                 text.setAlpha(alpha);
-                Draw.image(
-                    icon,
-                    widget.getX() + ICON_X,
-                    widget.getY() + ICON_Y,
-                    ICON_SIZE,
-                    ICON_SIZE
-                ).alpha(alpha).draw(graphics);
+                if (icon != null) {
+                    Draw.image(
+                        icon,
+                        widget.getX() + ICON_X,
+                        widget.getY() + ICON_Y,
+                        ICON_SIZE,
+                        ICON_SIZE
+                    ).alpha(alpha).draw(graphics);
+                }
                 text.setPosition(widget.getX() + TEXT_X, widget.getY() + TEXT_Y);
                 text.draw(graphics);
             })

@@ -1,0 +1,27 @@
+screen {
+    background {
+        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+    }
+    content {
+        ::OPTIONS_CONTROLS.page("options.chat.title") {
+            ::OPTIONS_CONTROLS.slider_option("visibility", "options.chat.visibility")
+            ::OPTIONS_CONTROLS.toggle_option("colors", "options.chat.color")
+            ::OPTIONS_CONTROLS.toggle_option("links", "options.chat.links")
+            ::OPTIONS_CONTROLS.toggle_option("links_prompt", "options.chat.links.prompt")
+            ::OPTIONS_CONTROLS.slider_option("opacity", "options.chat.opacity")
+            ::OPTIONS_CONTROLS.slider_option("background_opacity", "options.accessibility.text_background_opacity")
+            ::OPTIONS_CONTROLS.toggle_option("background_chat_only", "options.accessibility.text_background")
+            ::OPTIONS_CONTROLS.slider_option("scale", "options.chat.scale")
+            ::OPTIONS_CONTROLS.slider_option("line_spacing", "options.chat.line_spacing")
+            ::OPTIONS_CONTROLS.slider_option("delay", "options.chat.delay_instant")
+            ::OPTIONS_CONTROLS.slider_option("width", "options.chat.width")
+            ::OPTIONS_CONTROLS.slider_option("height_focused", "options.chat.height.focused")
+            ::OPTIONS_CONTROLS.slider_option("height_unfocused", "options.chat.height.unfocused")
+            ::OPTIONS_CONTROLS.toggle_option("auto_suggestions", "options.autoSuggestCommands")
+            ::OPTIONS_CONTROLS.toggle_option("hide_matched_names", "options.hideMatchedNames")
+            ::OPTIONS_CONTROLS.toggle_option("reduced_debug", "options.reducedDebugInfo")
+            ::OPTIONS_CONTROLS.toggle_option("secure_chat_only", "options.onlyShowSecureChat")
+            ::OPTIONS_CONTROLS.toggle_option("save_drafts", "options.chat.drafts")
+        }
+    }
+}

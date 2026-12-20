@@ -2,9 +2,7 @@ package net.jr.client.ui.hint.render;
 
 import net.jr.api.client.render.Draw;
 import net.jr.api.client.ui.UiDataValues;
-import net.jr.client.ui.hint.ControlHintContext;
 import net.jr.client.ui.hint.model.ResolvedControlHint;
-import net.jr.client.ui.presentation.UiPresentation;
 import net.jr.registry.ModUi;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -12,68 +10,48 @@ import net.minecraft.network.chat.Component;
 import java.util.List;
 
 public final class ControlHintRenderer {
-    static UiDataValues c_data = ModUi.CONTROL_TOOLTIPS_DAT.readData();
-    private static final int TEXT_COLOR = 0xFFFFFFFF;
-    private static final int TEXT_SHADOW = 0xFF101010;
+    private static final UiDataValues DATA = ModUi.CONTROL_TOOLTIPS_DAT.readData();
 
     private ControlHintRenderer() {
     }
 
-    private static ControlHintMetrics metrics() {
-        return ControlHintMetrics.current();
+    private static UiDataValues currentData() {
+        return UiDataValues.loaded(DATA.file(), DATA.values());
     }
 
     public static int reservedScreenBottomHeight() {
-        ControlHintMetrics metrics = metrics();
-        return (int)Math.ceil(metrics.barHeight() + metrics.bottomPadding());
+        UiDataValues data = currentData();
+        return (int)Math.ceil(data.decimal("bar_height") + data.decimal("bottom_padding"));
     }
 
-
     public static void renderDirect(
-            ControlHintContext context,
             GuiGraphicsExtractor graphics,
             List<ResolvedControlHint> hints,
-            float canvasWidth,
             float canvasHeight
     ) {
-        ControlHintMetrics metrics = metrics();
+        UiDataValues data = currentData();
 
-        int textHeight = Draw.text(Component.empty())
-                .scale(metrics.textScale())
-                .font(UiPresentation.currentFont())
-                .height();
-        int textY = Math.round(
-                canvasHeight
-                        - metrics.bottomPadding()
-                        - textHeight
-        );
-
-        float cursorX = metrics.leftPadding();
+        float centerY = canvasHeight - data.decimal("bottom_padding") - data.decimal("bar_height") / 2.0F;
+        float cursorX = data.decimal("left_padding");
+        float interHintPadding = data.decimal("inter_hint_padding");
 
         for (ResolvedControlHint hint : hints) {
-            Draw.TextBuilder text = Draw.text(hint.content())
-                    .scale(metrics.textScale())
-                    .shadowColor(c_data.color("t_shadow_color"))
-                    .legacyShadow(c_data.bool("t_shadow"))
-                    .color(c_data.color("t_color"))
-                    .font(c_data.asset("t_font"));
+            Draw.TextBuilder text = hintText(hint.content(), data);
 
-            text.position(
-                    Math.round(cursorX),
-                    textY
-            ).draw(graphics);
+            text.x(Math.round(cursorX)).drawCenteredVertically(graphics, centerY);
 
-            cursorX += text.width()
-                    + metrics.interHintPadding();
+            cursorX += text.width() + interHintPadding;
         }
     }
 
 
-    public static int compositionHeight(
-        ControlHintContext context,
-        List<ResolvedControlHint> hints
-    ) {
-        ControlHintMetrics metrics = metrics();
-        return (int)Math.ceil(metrics.bottomPadding() + metrics.barHeight());
+    private static Draw.TextBuilder hintText(Component content, UiDataValues data) {
+        return Draw.text(content)
+                .scale(data.decimal("text_scale"))
+                .glyphScale(data.decimal("glyph_scale"))
+                .shadowColor(data.color("t_shadow_color"))
+                .legacyShadow(data.bool("t_shadow"))
+                .color(data.color("t_color"))
+                .font(data.asset("t_font"));
     }
 }

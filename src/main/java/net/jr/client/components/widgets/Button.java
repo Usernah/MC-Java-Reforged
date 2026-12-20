@@ -37,11 +37,15 @@ public class Button extends JavaBaseWidget {
     }
 
     public Button(DslNode dsl) {
+        this(dsl, DSL);
+    }
+
+    protected Button(DslNode dsl, UiDslKind<? extends Button> kind) {
         super(dsl, Component.empty());
         this.setSoundHandler(DEFAULT_SOUND_HANDLER);
         this.onPress = button -> {
         };
-        this.completeDslConstruction(DSL);
+        this.completeDslConstruction(kind);
     }
 
     public Button onPress(OnPress onPress) {
@@ -122,6 +126,7 @@ public class Button extends JavaBaseWidget {
         private IWidgetRenderer renderer;
         private IWidgetSoundHandler soundHandler;
         private boolean active = true;
+        private boolean focusable = true;
 
         public Builder(int x, int y, int width, int height) {
             this.x = x;
@@ -150,10 +155,16 @@ public class Button extends JavaBaseWidget {
             return this;
         }
 
+        public Builder focusable(boolean focusable) {
+            this.focusable = focusable;
+            return this;
+        }
+
         public Button build() {
 
             Button button = new Button(x, y, width, height, onPress, renderer);
             button.setActive(this.active);
+            button.setFocusable(this.focusable);
             if (this.soundHandler != null) {
                 button.setSoundHandler(this.soundHandler);
             }

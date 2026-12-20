@@ -1,0 +1,53 @@
+container {
+    background {
+        ::GRAPHICS.panel_bounds(0, 0, 520, 530)
+        ::GRAPHICS.player_background(${horse.preview_x}, ${horse.preview_y}, ${horse.preview_w}, ${horse.preview_h})
+    }
+
+    content {
+        ::TEXT_BASE.rInventoryTitleScaled(${menu.title}, 26, 22, left, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${menu.inventory_title}, 26, 235, left, 3)
+
+        item_slots {
+            id: "menu"
+            map: "horse_inventory"
+            background { ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height}) }
+
+            column {
+                group: "horse_equipment"
+                x: 26
+                y: 56
+                size: 52
+                item_size: 48
+                background {
+                    if (${this.active}) {
+                        ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height})
+                    }
+                }
+            }
+            grid {
+                group: "horse_storage"
+                x: 244
+                y: 56
+                rows: 3
+                size: 50
+                item_size: 46
+            }
+            grid {
+                group: "player_inventory"
+                x: 26
+                y: 274
+                columns: 9
+                size: 52
+                item_size: 48
+            }
+            line {
+                group: "player_hotbar"
+                x: 26
+                y: 452
+                size: 52
+                item_size: 48
+            }
+        }
+    }
+}

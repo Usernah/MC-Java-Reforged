@@ -3,7 +3,9 @@ package net.jr.client.ui.hint.provider;
 import net.jr.client.ui.hint.ControlHintContext;
 import net.jr.client.ui.hint.model.ControlHintRequest;
 import net.jr.client.input.binding.ModKeyBindings;
+import net.jr.client.runtime.input.GamepadInputHandler;
 import net.jr.client.ui.container.actions.ContainerItemSlotFocusController;
+import net.jr.client.ui.container.slots.CustomItemSlotLayout;
 import net.jr.client.ui.navigation.UiInputModeController;
 import net.jr.mixin.accessors.AbstractContainerScreenAccessor;
 import net.jr.client.ui.container.actions.CreativeContainerActions;
@@ -119,10 +121,10 @@ public final class ContainerControlHintProvider implements ControlHintProvider {
                         Component.translatable("hint.container.java_reforged.view_variants")
                 ));
             }
-            if (alternate == RecipeControlHintHost.Activation.CRAFT) {
+            if (alternate == RecipeControlHintHost.Activation.MATERIALS) {
                 hints.add(new ControlHintRequest(
                         ModKeyBindings.UI_ALTERNATE,
-                        Component.translatable("hint.container.java_reforged.craft")
+                        Component.translatable("hint.container.java_reforged.materials")
                 ));
             }
         }
@@ -160,6 +162,13 @@ public final class ContainerControlHintProvider implements ControlHintProvider {
             Integer focusedIndex = ContainerItemSlotFocusController.getFocusedItemSlotIndex(screen);
             if (focusedIndex != null && focusedIndex >= 0 && focusedIndex < screen.getMenu().slots.size()) {
                 return screen.getMenu().slots.get(focusedIndex);
+            }
+        } else {
+            CustomItemSlotLayout layout = CustomItemSlotLayout.active(screen);
+            if (layout != null) {
+                return layout.itemSlotLayer().getItemSlotAt(
+                    layout.itemSlotGrid(), GamepadInputHandler.cursorX(), GamepadInputHandler.cursorY()
+                );
             }
         }
         return ((AbstractContainerScreenAccessor) screen).javaReforged$getHoveredItemSlot();

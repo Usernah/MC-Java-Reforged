@@ -7,11 +7,17 @@ import net.jr.client.ui.render.composition.ScreenFramebufferSpace;
 import net.minecraft.client.gui.screens.Screen;
 
 public final class ViewportGuiDimensions {
+    private static final ThreadLocal<Layout> LAYOUT = new ThreadLocal<>();
+
     private ViewportGuiDimensions() {
     }
 
     @Nullable
     public static Integer activeWidthOrNull() {
+        Layout layout = LAYOUT.get();
+        if (layout != null) {
+            return layout.width();
+        }
         GuiCompositionScope.Extraction composition = GuiCompositionScope.activeExtractionOrNull();
         if (composition != null) {
             return composition.width();
@@ -26,6 +32,10 @@ public final class ViewportGuiDimensions {
 
     @Nullable
     public static Integer activeHeightOrNull() {
+        Layout layout = LAYOUT.get();
+        if (layout != null) {
+            return layout.height();
+        }
         GuiCompositionScope.Extraction composition = GuiCompositionScope.activeExtractionOrNull();
         if (composition != null) {
             return composition.height();
@@ -38,6 +48,32 @@ public final class ViewportGuiDimensions {
         return viewport != null ? viewport.guiHeight() : null;
     }
 
+
+    /** Use these dimensions for layout within the current render target. */
+    public static Scope useLayout(int width, int height) {
+        Layout previous = LAYOUT.get();
+        LAYOUT.set(new Layout(width, height));
+        return new Scope(previous);
+    }
+
+    private record Layout(int width, int height) {}
+
+    public static final class Scope implements AutoCloseable {
+        private final Layout previous;
+
+        private Scope(Layout previous) {
+            this.previous = previous;
+        }
+
+        @Override
+        public void close() {
+            if (this.previous == null) {
+                LAYOUT.remove();
+            } else {
+                LAYOUT.set(this.previous);
+            }
+        }
+    }
 
     public static int width(ViewportArea viewport) {
         Integer activeWidth = activeWidthOrNull();

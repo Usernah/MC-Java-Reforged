@@ -1,0 +1,69 @@
+@@def button_width = 285
+@@def button_height = 36
+
+screen {
+    background {
+        rectangle {
+            x: 0
+            y: 0
+            w: ${viewport.width}
+            h: ${viewport.height}
+            color: #D9080808
+        }
+    }
+
+    content {
+        ::LOGO_RENDER.render()
+
+        grid {
+            x: 0
+            y: if (${is.client.primary}) mat(@button_height + 6) else 0
+            anchor: "center"
+            columns: 1
+            horizontal_gap: 10
+            vertical_gap: 6
+            direction: vertical(center)
+
+          button {
+              id: "return_game"
+              w: @button_width
+              h: @button_height
+              renderables {
+                  ::BUTTON.main_button_white("menu.returnToGame")
+              }
+          },
+          button {
+              id: "advancements"
+              w: @button_width
+              h: @button_height
+              renderables {
+                  ::BUTTON.main_button_white("gui.advancements")
+              }
+          },
+          button {
+              id: "stats"
+              w: @button_width
+              h: @button_height
+              renderables {
+                  ::BUTTON.main_button_white("gui.stats")
+              }
+          },
+          button {
+              id: "options"
+              w: @button_width
+              h: @button_height
+              renderables {
+                  ::BUTTON.main_button_white("menu.options")
+              }
+          },
+          button {
+              id: "exit_world"
+              w: @button_width
+              h: @button_height
+              renderables {
+                  ::BUTTON.main_button_white("gui.toTitle")
+              }
+          }
+       }
+    }
+}

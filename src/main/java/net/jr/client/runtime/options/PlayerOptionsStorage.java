@@ -11,6 +11,7 @@ import net.jr.util.JsonFileStore;
 import net.jr.client.runtime.state.OptionsState;
 import net.jr.client.runtime.state.CraftingMode;
 import net.jr.client.runtime.state.LegacyBehaviorMode;
+import net.jr.client.runtime.state.TouchpadMode;
 import net.jr.client.ui.presentation.UiSizeMode;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.CameraType;
@@ -70,6 +71,7 @@ public final class PlayerOptionsStorage {
                     "interface_mode",
                     state.interfaceMode().get().serializedName()
             )));
+            state.safeZone().set(Math.clamp(integer(player, "safe_zone", state.safeZone().get()), 0, 40));
         }
         state.setBottomHudScale(integer(player, "bottom_hud_scale", state.bottomHudScale().get()));
         state.setSplitBottomHudScale(integer(
@@ -78,11 +80,12 @@ public final class PlayerOptionsStorage {
                 state.splitBottomHudScale().get()
         ));
         state.setFov(integer(player, "fov", state.fov().get()));
-        state.setBrightness(decimal(player, "brightness", state.brightness().get()));
         if (slot.isPrimary()) {
+            state.setBrightness(decimal(player, "brightness", state.brightness().get()));
             state.setLegacyGamma(decimal(player, "legacy_gamma", state.legacyGamma().get()));
         }
-        state.setHudTransparency(decimal(player, "hud_transparency", state.hudTransparency().get()));
+        double legacyTransparency = decimal(player, "hud_transparency", 0.0D);
+        state.setHudOpacity(decimal(player, "hud_opacity", 1.0D - Math.clamp(legacyTransparency, 0.0D, 1.0D)));
         state.setShowPlayerModelHud(bool(
                 player,
                 "show_player_model_hud",
@@ -93,6 +96,7 @@ public final class PlayerOptionsStorage {
             state.setShowWorldPlayerNames(bool(player, "show_world_player_names", state.showWorldPlayerNames().get()));
         }
         state.setShowControlHints(bool(player, "show_control_hints", state.showControlHints().get()));
+        state.setShowCoordinates(bool(player, "show_coordinates", state.showCoordinates().get()));
         state.setShowLocatorBar(bool(player, "show_locator_bar", state.showLocatorBar().get()));
         state.setCameraType(cameraType(string(player, "camera_type", cameraTypeId(state.cameraType()))));
         state.setSensitivity(decimal(player, "sensitivity", state.sensitivity().get()));
@@ -150,6 +154,16 @@ public final class PlayerOptionsStorage {
                 "controller_spyglass_sensitivity",
                 state.controllerSpyglassSensitivity().get()
         ));
+        state.touchpadMode().set(TouchpadMode.byName(string(
+                player,
+                "touchpad_mode",
+                TouchpadMode.TWO_BUTTONS.serializedName()
+        )));
+        state.controllerVibration().set(bool(
+                player,
+                "controller_vibration",
+                state.controllerVibration().get()
+        ));
         state.setInvertControllerMovementY(bool(
                 player,
                 "invert_controller_movement_y",
@@ -173,21 +187,23 @@ public final class PlayerOptionsStorage {
         player.addProperty("gui_scale", state.requestedGuiScale());
         if (slot.isPrimary()) {
             player.addProperty("interface_mode", state.interfaceMode().get().serializedName());
+            player.addProperty("safe_zone", state.safeZone().get());
         }
         player.addProperty("bottom_hud_scale", state.bottomHudScale().get());
         player.addProperty("split_bottom_hud_scale", state.splitBottomHudScale().get());
         player.addProperty("fov", state.fov().get());
-        player.addProperty("brightness", state.brightness().get());
         if (slot.isPrimary()) {
+            player.addProperty("brightness", state.brightness().get());
             player.addProperty("legacy_gamma", state.legacyGamma().get());
         }
-        player.addProperty("hud_transparency", state.hudTransparency().get());
+        player.addProperty("hud_opacity", state.hudOpacity().get());
         player.addProperty("show_player_model_hud", state.showPlayerModelHud().get());
         if (slot.isPrimary()) {
             player.addProperty("show_player_name_hud", state.showPlayerNameHud().get());
             player.addProperty("show_world_player_names", state.showWorldPlayerNames().get());
         }
         player.addProperty("show_control_hints", state.showControlHints().get());
+        player.addProperty("show_coordinates", state.showCoordinates().get());
         player.addProperty("show_locator_bar", state.showLocatorBar().get());
         player.addProperty("camera_type", cameraTypeId(state.cameraType()));
         player.addProperty("sensitivity", state.sensitivity().get());
@@ -213,6 +229,8 @@ public final class PlayerOptionsStorage {
         player.addProperty("controller_cursor_sensitivity", state.controllerCursorSensitivity().get());
         player.addProperty("controller_camera_sensitivity", state.controllerCameraSensitivity().get());
         player.addProperty("controller_spyglass_sensitivity", state.controllerSpyglassSensitivity().get());
+        player.addProperty("touchpad_mode", state.touchpadMode().get().serializedName());
+        player.addProperty("controller_vibration", state.controllerVibration().get());
         player.addProperty("invert_controller_movement_y", state.invertControllerMovementY().get());
         player.addProperty("invert_controller_camera_x", state.invertControllerCameraX().get());
         player.addProperty("invert_controller_camera_y", state.invertControllerCameraY().get());

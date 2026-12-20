@@ -1,0 +1,89 @@
+container {
+    background {
+        ::GRAPHICS.panel_bounds(0, -16, 520, 588)
+
+        ::GRAPHICS.sprite(::ASSETS.grindstone, 78, 60, 216, 232)
+    }
+
+    content {
+        ::TEXT_BASE.rInventoryTitleScaled(${grindstone.title}, 26, 26, left, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${grindstone.inventory_title}, 26, 306, left, 3)
+
+        ::GRAPHICS.recipe_arrow(308, 130, 50, 42)
+
+        if (${grindstone.invalid_input}) {
+            text {
+                literal: "×"
+                x: 332
+                y: 140
+                align: center
+                color: ::TEXT_BASE.invalid_input_color
+                shadow: true
+                shadow_color: ::TEXT_BASE.invalid_input_shadow_color
+                scale: 3
+            }
+        }
+
+        item_slots {
+            id: "menu"
+            map: "grindstone"
+
+            background {
+                ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height})
+            }
+
+            point {
+                group: "grindstone_input"
+                index: 0
+                x: 150
+                y: 76
+                size: 72
+                item_size: 64
+                background {
+                    ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height})
+                }
+            }
+
+            point {
+                group: "grindstone_input"
+                index: 1
+                x: 150
+                y: 160
+                size: 72
+                item_size: 64
+                background {
+                    ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height})
+                }
+            }
+
+            point {
+                group: "grindstone_result"
+                index: 0
+                x: 372
+                y: 124
+                size: 72
+                item_size: 64
+                background {
+                    ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height})
+                }
+            }
+
+            grid {
+                group: "player_inventory"
+                x: 26
+                y: 340
+                columns: 9
+                size: 52
+                item_size: 48
+            }
+
+            line {
+                group: "player_hotbar"
+                x: 26
+                y: 510
+                size: 52
+                item_size: 48
+            }
+        }
+    }
+}

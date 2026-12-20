@@ -1,5 +1,7 @@
 package net.jr.experimental_features.dsl_editor;
 
+import static net.jr.experimental_features.dsl_editor.DslEditorMetrics.size;
+
 import net.jr.api.client.resource.Asset;
 import net.jr.client.ui.container.DslContainerBridge;
 import net.jr.client.runtime.context.SlotExecution;
@@ -19,6 +21,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
@@ -44,9 +48,34 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
     private static final int TEXT = 0xFFECEFF2;
     private static final int MUTED = 0xFF9BA4B0;
     private static final int RED = 0xFFFF6363;
-    private static final int PANEL_WIDTH = 340;
-    private static final int TOOLBAR_HEIGHT = 30;
-    private static final int HANDLE = 14;
+    private static final int PANEL_WIDTH = size(340);
+    private static final int TOOLBAR_HEIGHT = size(30);
+    private static final int PREVIEW_TOOLBAR_HEIGHT = size(56);
+    private static final int STATUS_HEIGHT = size(21);
+    private static final int CANVAS_MARGIN = size(16);
+    private static final int BUTTON_HEIGHT = size(20);
+    private static final int SECTION_HEIGHT = size(20);
+    private static final int TREE_ROW_HEIGHT = size(16);
+    private static final int PROPERTY_ROW_HEIGHT = size(22);
+    private static final int DATA_ROW_HEIGHT = size(18);
+    private static final int PROPERTY_ROWS_OFFSET = size(36);
+    private static final ButtonBounds SHOW_TOOLBAR = ButtonBounds.scaled(7, 5, 26);
+    private static final ButtonBounds SAVE = ButtonBounds.scaled(7, 5, 65);
+    private static final ButtonBounds RESTORE = ButtonBounds.scaled(77, 5, 83);
+    private static final ButtonBounds UNDO = ButtonBounds.scaled(165, 5, 70);
+    private static final ButtonBounds REDO = ButtonBounds.scaled(240, 5, 65);
+    private static final ButtonBounds TOGGLE_INSPECTOR = ButtonBounds.scaled(310, 5, 96);
+    private static final ButtonBounds HIDE_TOOLBAR = ButtonBounds.scaled(411, 5, 25);
+    private static final ButtonBounds FILES = ButtonBounds.scaled(7, 31, 68);
+    private static final ButtonBounds TOGGLE_DATA = ButtonBounds.scaled(80, 31, 122);
+    private static final ButtonBounds TOGGLE_INTERACTION = ButtonBounds.scaled(207, 31, 122);
+    private static final ButtonBounds MAIN_TAB = ButtonBounds.scaled(6, 31, 78);
+    private static final ButtonBounds COMPILED_TAB = ButtonBounds.scaled(89, 31, 92);
+    private static final ButtonBounds SOURCE_TAB = ButtonBounds.scaled(186, 31, 72);
+    private static final float MIN_ZOOM = 0.20F;
+    private static final float MAX_ZOOM = 5.0F;
+    private static final int SELECTION_STROKE = 4;
+    private static final int HANDLE = 28;
 
     private Screen screen;
     private final int slotId;
@@ -55,6 +84,7 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
     private static final Map<Asset, String> memoryBaseline = new LinkedHashMap<>();
     private static final Set<Asset> touched = new HashSet<>();
     private final Map<String, DslUiContext.ResolvedVisual> boxes = new LinkedHashMap<>();
+    private final Map<String, String> widgetPropertyBindings = new HashMap<>();
     private DslUiContext<?> context;
     private UiCompiledDocument compiled;
     private String selectedId;
@@ -87,12 +117,14 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
     private double panDragStartX, panDragStartY;
     private float panStartX, panStartY;
     private float zoom = 1.0F;
+    private boolean viewInitialized;
     private float panX;
     private float panY;
     private double cursorX;
     private double cursorY;
     private final Deque<HistoryEntry> undo = new ArrayDeque<>();
     private final Deque<HistoryEntry> redo = new ArrayDeque<>();
+    private int previewButton = -1;
     private boolean applyingHistory;
 
     DslEditorOverlay(Screen screen) {
@@ -126,6 +158,7 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
     }
 
     private static DslUiContext<?> findContext(Screen current) {
+        if (current instanceof DslEditorPreviewScreen preview) return preview.context();
         if (current instanceof DslContainerBridge containers) {
             DslUiContext<?> container = containers.javaReforged$peekDslContainerContext();
             if (container != null) return container;
@@ -141,6 +174,7 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
         this.context = updated;
         this.compiled = updated == null ? null : updated.compiledDocument();
         this.boxes.clear();
+        this.widgetPropertyBindings.clear();
         Set<Object> known = Collections.newSetFromMap(new IdentityHashMap<>());
         if (updated != null) {
             known.addAll(updated.boundElements());
@@ -164,14 +198,28 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
             properties.put("active", widget.active);
             properties.put("x", widget.getX()); properties.put("y", widget.getY());
             properties.put("width", widget.getWidth()); properties.put("height", widget.getHeight());
-            this.tree.addRuntimeWidget(id, widget.getClass().getSimpleName(), properties);
+            String property = updated == null ? null : updated.widgetPropertyBinding(widget);
+            if (property != null) this.widgetPropertyBindings.put(id, property);
+            this.tree.addRuntimeWidget(id, widget.getClass().getSimpleName(), properties,
+                this.documentPropertyLocations(property));
         }
     }
 
     @Override
     public void before(Screen current, GuiGraphicsExtractor graphics) {
+        if (current instanceof DslEditorPreviewScreen preview) {
+            preview.preparePreview();
+        }
+        this.updateView();
+        if (current instanceof DslEditorPreviewScreen preview) {
+            boolean overEditor = this.cursorY < this.topBar()
+                || this.cursorY >= this.canvasBottom() || this.cursorX >= this.canvasRight();
+            preview.pointer(overEditor ? -1 : this.logicalX(this.cursorX),
+                overEditor ? -1 : this.logicalY(this.cursorY));
+        }
         // Drawn into ScreenFramebufferPass BEFORE the regular screen, not via a new FBO.
         graphics.fill(0, 0, current.width, current.height, 0x80000000);
+        graphics.enableScissor(0, this.topBar(), this.canvasRight(), this.canvasBottom());
         graphics.pose().pushMatrix();
         graphics.pose().translate(this.panX, this.panY);
         graphics.pose().scale(this.zoom, this.zoom);
@@ -180,20 +228,14 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
     @Override
     public void after(Screen current, GuiGraphicsExtractor graphics) {
         graphics.pose().popMatrix();
-        this.inspect(current); // The original screen has already laid out and rendered its real objects.
-        if (toolbarHidden) {
-            this.button(graphics, 7, 5, 26, 20, "+");
+        if (current instanceof DslEditorPreviewScreen preview) {
+            try (var ignored = preview.usePreviewLayout()) {
+                this.inspect(current);
+            }
         } else {
-            this.fill(graphics, 0, 0, current.width, TOOLBAR_HEIGHT, 0xEC1A1E25);
-            this.button(graphics, 7, 5, 65, 20, "Guardar");
-            this.button(graphics, 77, 5, 83, 20, "Restaurar");
-            this.button(graphics, 165, 5, 70, 20, "Deshacer");
-            this.button(graphics, 240, 5, 65, 20, "Rehacer");
-            this.button(graphics, 310, 5, 96, 20, this.panelHidden ? "Inspector" : "Ocultar");
-            this.button(graphics, 411, 5, 25, 20, "-");
-            this.label(graphics, this.context == null ? "Widgets Java (sin DSL)" : this.compiled.source().toString(),
-                442, 11, MUTED);
+            this.inspect(current);
         }
+        this.drawScreenBounds(graphics);
         for (String id : this.selectedIds) {
             if (this.boxes.containsKey(id) && !id.equals(this.selectedId)) {
                 this.drawSelection(graphics, id, GREEN, false);
@@ -203,12 +245,32 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
             this.drawSelection(graphics, this.selectedId, CYAN, true);
         }
         if (this.drag != Drag.NONE && this.drag != Drag.PAN) this.drawDragDelta(graphics);
+        graphics.disableScissor();
+        if (toolbarHidden) {
+            this.button(graphics, SHOW_TOOLBAR, "+");
+        } else {
+            this.fill(graphics, 0, 0, current.width, this.topBar(), 0xEC1A1E25);
+            this.button(graphics, SAVE, "Guardar");
+            this.button(graphics, RESTORE, "Restaurar");
+            this.button(graphics, UNDO, "Deshacer");
+            this.button(graphics, REDO, "Rehacer");
+            this.button(graphics, TOGGLE_INSPECTOR, this.panelHidden ? "Inspector" : "Ocultar");
+            this.button(graphics, HIDE_TOOLBAR, "-");
+            this.labelInWidth(graphics, this.context == null ? "Widgets Java (sin DSL)" : this.compiled.source().toString(),
+                size(442), size(11), current.width - size(449), MUTED);
+            if (current instanceof DslEditorPreviewScreen preview) {
+                this.button(graphics, FILES, "Archivos");
+                this.button(graphics, TOGGLE_DATA, preview.sampleData() ? "Datos: sí" : "Datos: no");
+                this.button(graphics, TOGGLE_INTERACTION, preview.interactive() ? "Interacción: sí" : "Interacción: no");
+            }
+        }
         if (!this.panelHidden) this.drawInspector(graphics);
-        this.fill(graphics, 0, current.height - 21, current.width, current.height, 0xD51A1E25);
+        this.fill(graphics, 0, this.canvasBottom(), current.width, current.height, 0xD51A1E25);
         String message = error.isBlank()
-            ? status + " · zoom " + Math.round(this.zoom * 100.0F) + "%"
+            ? status + " · " + this.previewWidth() + " × " + this.previewHeight()
+                + " · zoom " + Math.round(this.zoom / this.nativeScale() * 100.0F) + "%"
             : error;
-        this.label(graphics, message, 7, current.height - 15,
+        this.labelInWidth(graphics, message, size(7), current.height - size(15), current.width - size(14),
             error.isBlank() ? MUTED : RED);
     }
 
@@ -235,18 +297,40 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
         status="Recargado desde el resource pack";
     }
 
-    private int topBar() { return toolbarHidden ? 0 : TOOLBAR_HEIGHT; }
+    private int topBar() {
+        return toolbarHidden ? 0 : this.screen instanceof DslEditorPreviewScreen ? PREVIEW_TOOLBAR_HEIGHT : TOOLBAR_HEIGHT;
+    }
+
+    private int canvasRight() {
+        return this.panelHidden ? this.screen.width : Math.max(0, this.screen.width - PANEL_WIDTH);
+    }
+
+    private int canvasBottom() {
+        return Math.max(0, this.screen.height - STATUS_HEIGHT);
+    }
+
+    private void drawScreenBounds(GuiGraphicsExtractor graphics) {
+        int left = Math.round(this.viewX(0));
+        int top = Math.round(this.viewY(0));
+        int right = Math.round(this.viewX(this.previewWidth()));
+        int bottom = Math.round(this.viewY(this.previewHeight()));
+        int stroke = size(1);
+        this.fill(graphics, left - stroke, top - stroke, right + stroke, top, MUTED);
+        this.fill(graphics, left - stroke, bottom, right + stroke, bottom + stroke, MUTED);
+        this.fill(graphics, left - stroke, top, left, bottom, MUTED);
+        this.fill(graphics, right, top, right + stroke, bottom, MUTED);
+    }
 
     private void drawInspector(GuiGraphicsExtractor graphics) {
         int left = Math.max(0, this.screen.width - PANEL_WIDTH);
         int top = topBar();
-        this.fill(graphics, left, top, this.screen.width, this.screen.height - 21, 0xEC171A20);
-        this.fill(graphics, left, top, this.screen.width, top + 28, 0xF62A3039);
-        this.label(graphics, "Inspector DSL", left + 9, top + 10, WHITE);
-        this.button(graphics, this.screen.width - 27, top + 4, 20, 20, "X");
-        this.inspectorTab(graphics, left + 6, top + 31, 78, "Principal", InspectorTab.MAIN);
-        this.inspectorTab(graphics, left + 89, top + 31, 92, "Compilado", InspectorTab.COMPILED);
-        this.inspectorTab(graphics, left + 186, top + 31, 72, "Fuente", InspectorTab.SOURCE);
+        this.fill(graphics, left, top, this.screen.width, this.canvasBottom(), 0xEC171A20);
+        this.fill(graphics, left, top, this.screen.width, top + size(28), 0xF62A3039);
+        this.label(graphics, "Inspector DSL", left + size(9), top + size(10), WHITE);
+        this.button(graphics, this.closeInspectorButton(top), "X");
+        this.inspectorTab(graphics, MAIN_TAB.offset(left, top), "Principal", InspectorTab.MAIN);
+        this.inspectorTab(graphics, COMPILED_TAB.offset(left, top), "Compilado", InspectorTab.COMPILED);
+        this.inspectorTab(graphics, SOURCE_TAB.offset(left, top), "Fuente", InspectorTab.SOURCE);
         InspectorLayout layout = inspectorLayout();
         if (this.inspectorTab != InspectorTab.MAIN) {
             String title = this.inspectorTab == InspectorTab.SOURCE ? "Árbol fuente" : "Instancias compiladas";
@@ -254,14 +338,16 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
             List<DslEditorTree.Node> nodes = this.activeStructureNodes();
             if (structureExpanded) {
                 int scroll = this.activeTreeScroll();
-                int rows = Math.max(1, layout.structureHeight() / 16);
+                int rows = Math.max(1, layout.structureHeight() / TREE_ROW_HEIGHT);
                 for (int i = scroll; i < Math.min(nodes.size(), scroll + rows); i++) {
                     DslEditorTree.Node node = nodes.get(i);
-                    int y = layout.structureTop() + (i - scroll) * 16;
-                    if (node.id().equals(selectedId)) this.fill(graphics, left + 4, y, this.screen.width - 4, y + 16, 0x9A236E9C);
+                    int y = layout.structureTop() + (i - scroll) * TREE_ROW_HEIGHT;
+                    if (node.id().equals(selectedId)) this.fill(graphics, left + size(4), y,
+                        this.screen.width - size(4), y + TREE_ROW_HEIGHT, 0x9A236E9C);
                     int color = this.compiled != null && node.source().source().equals(this.compiled.source()) ? (node.visible() ? TEXT : MUTED) : PURPLE;
-                    this.label(graphics, truncate(node.type() + "  " + node.id(), 48 - node.depth()),
-                        left + 8 + Math.min(12, node.depth()) * 10, y + 4, color);
+                    int labelX = left + size(8) + Math.min(12, node.depth()) * size(10);
+                    this.labelInWidth(graphics, node.type() + "  " + node.id(), labelX, y + size(4),
+                        this.screen.width - size(4) - labelX, color);
                 }
             }
         } else {
@@ -269,35 +355,40 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
             DslEditorTree.Node node = tree.node(selectedId);
             if (propertiesExpanded) {
                 if (node == null) {
-                    this.label(graphics, "Selecciona una instancia", left + 9, layout.propertiesTop() + 7, MUTED);
+                    this.label(graphics, "Selecciona una instancia", left + size(9), layout.propertiesTop() + size(7), MUTED);
                 } else {
-                    int py = layout.propertiesTop() + 4;
-                    this.label(graphics, truncate(node.id(), 47), left + 9, py, CYAN);
-                    py += 15;
-                    this.label(graphics, truncate(node.source().source() + " @ " + node.source().line(), 49),
-                        left + 9, py, this.compiled != null && node.source().source().equals(this.compiled.source()) ? MUTED : PURPLE);
-                    py += 17;
+                    int labelX = left + size(9);
+                    int labelWidth = this.screen.width - size(5) - labelX;
+                    this.labelInWidth(graphics, node.id(), labelX, layout.propertiesTop() + size(4), labelWidth, CYAN);
+                    this.labelInWidth(graphics, node.source().source() + " @ " + node.source().line(),
+                        labelX, layout.propertiesTop() + size(19), labelWidth,
+                        this.compiled != null && node.source().source().equals(this.compiled.source()) ? MUTED : PURPLE);
+                    int py = layout.propertiesTop() + PROPERTY_ROWS_OFFSET;
                     List<ValueRow> props = propertyRows();
-                    int available = Math.max(0, (layout.propertiesTop() + layout.propertiesHeight() - py) / 22);
+                    int available = Math.max(0, (layout.propertiesTop() + layout.propertiesHeight() - py) / PROPERTY_ROW_HEIGHT);
                     for (int i = propertiesScroll; i < Math.min(props.size(), propertiesScroll + available); i++) {
                         ValueRow entry = props.get(i);
                         int row = i - propertiesScroll;
-                        int y = py + row * 22;
-                        this.fill(graphics, left + 6, y, this.screen.width - 5, y + 20,
+                        int y = py + row * PROPERTY_ROW_HEIGHT;
+                        this.fill(graphics, left + size(6), y, this.screen.width - size(5), y + size(20),
                             i % 2 == 0 ? 0xB02D333C : 0x88303941);
                         String key = entry.label();
                         boolean editable = entry.location() != null && entry.location().editable();
-                        this.label(graphics, truncate(key, 16), left + 11 + entry.depth()*10, y + 6, editable ? PURPLE : MUTED);
+                        int keyX = left + size(11) + entry.depth() * size(10);
+                        int valueX = left + size(147);
+                        this.labelInWidth(graphics, this.propertyLabel(key), keyX, y + size(6),
+                            valueX - size(6) - keyX, editable ? PURPLE : MUTED);
                         boolean branchEditing = entry.location()!=null && entry.location().equals(editingBranch);
                         boolean propertyEditing = editingKey!=null && editingKey.equals(key) && entry.depth()==0;
                         boolean editing = branchEditing || propertyEditing;
                         String value = editing ? editorDisplay(28) : entry.value();
                         if ("true".equals(value) || "false".equals(value)) {
-                            this.fill(graphics, left + 148, y + 3, left + 185, y + 18,
+                            this.fill(graphics, left + size(148), y + size(3), left + size(185), y + size(18),
                                 value.equals("true") ? 0xFF146B60 : 0xFF494D55);
-                            this.fill(graphics, value.equals("true") ? left + 169 : left + 151,
-                                y + 5, value.equals("true") ? left + 183 : left + 165, y + 16, WHITE);
-                        } else this.label(graphics, truncate(value, 28), left + 147, y + 6,
+                            this.fill(graphics, value.equals("true") ? left + size(169) : left + size(151),
+                                y + size(5), value.equals("true") ? left + size(183) : left + size(165), y + size(16), WHITE);
+                        } else this.labelInWidth(graphics, value, valueX, y + size(6),
+                            this.screen.width - size(5) - valueX,
                             (key.equals(editingKey) || editing) && !this.error.isEmpty() ? RED : TEXT);
                     }
                 }
@@ -305,51 +396,59 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
             section(graphics, left, layout.dataHeader(), "Datos .data consumidos", dataExpanded);
             if (dataExpanded) {
                 List<DataValueRow> usages = dataRows();
-                int rows = Math.max(1, layout.dataHeight() / 18);
+                int rows = Math.max(1, layout.dataHeight() / DATA_ROW_HEIGHT);
                 for (int i = dataScroll; i < Math.min(usages.size(), dataScroll + rows); i++) {
                     DataValueRow usage = usages.get(i);
-                    int y = layout.dataTop() + (i - dataScroll) * 18;
-                    this.fill(graphics, left + 6, y, this.screen.width - 5, y + 17,
+                    int y = layout.dataTop() + (i - dataScroll) * DATA_ROW_HEIGHT;
+                    this.fill(graphics, left + size(6), y, this.screen.width - size(5), y + size(17),
                         i % 2 == 0 ? 0xB02D333C : 0x88303941);
                     UiCompiledDocument.SourceLocation location = usage.location();
                     boolean editable = location != null && location.editable();
                     boolean branchEditing=location!=null && location.equals(editingBranch);
                     String value = branchEditing || (usage.usage()!=null && sameData(editingData,usage.usage()))
                         ? editorDisplay(17) : usage.value();
-                    this.label(graphics, truncate(usage.label(), 28), left + 10 + usage.depth()*10, y + 5,
-                        editable ? PURPLE : MUTED);
-                    this.label(graphics, truncate(value, 17), left + 220, y + 5, editable ? TEXT : MUTED);
+                    int labelX = left + size(10) + usage.depth() * size(10);
+                    int valueX = left + size(220);
+                    this.labelInWidth(graphics, usage.label(), labelX, y + size(5),
+                        valueX - size(6) - labelX, editable ? PURPLE : MUTED);
+                    this.labelInWidth(graphics, value, valueX, y + size(5),
+                        this.screen.width - size(5) - valueX, editable ? TEXT : MUTED);
                 }
-                if (usages.isEmpty()) this.label(graphics, "Aún no se registraron lecturas", left + 9, layout.dataTop() + 7, MUTED);
+                if (usages.isEmpty()) this.label(graphics, "Aún no se registraron lecturas",
+                    left + size(9), layout.dataTop() + size(7), MUTED);
             }
         }
-        if (!error.isBlank()) this.label(graphics, truncate(error, 50), left + 8, this.screen.height - 38, RED);
+        if (!error.isBlank()) this.labelInWidth(graphics, error, left + size(8), this.screen.height - size(38),
+            this.screen.width - left - size(16), RED);
     }
 
-    private void inspectorTab(GuiGraphicsExtractor graphics, int x, int y, int width,
-                              String label, InspectorTab tab) {
+    private void inspectorTab(GuiGraphicsExtractor graphics, ButtonBounds bounds, String label, InspectorTab tab) {
         boolean active = this.inspectorTab == tab;
-        this.fill(graphics, x, y, x + width, y + 20, active ? 0xFF343C47 : 0xFF22272F);
-        this.fill(graphics, x, active ? y : y + 19, x + width, active ? y + 2 : y + 20,
+        int x = bounds.x();
+        int y = bounds.y();
+        int right = x + bounds.width();
+        int bottom = y + BUTTON_HEIGHT;
+        this.fill(graphics, x, y, right, bottom, active ? 0xFF343C47 : 0xFF22272F);
+        this.fill(graphics, x, active ? y : bottom - size(1), right, active ? y + size(2) : bottom,
             active ? CYAN : 0xFF4A525E);
-        this.label(graphics, label, x + 7, y + 6, active ? WHITE : MUTED);
+        this.buttonLabel(graphics, bounds, label, active ? WHITE : MUTED);
     }
 
     private void section(GuiGraphicsExtractor graphics, int left, int y, String title, boolean expanded) {
-        this.fill(graphics, left + 3, y, this.screen.width - 3, y + 20, 0xF22A3039);
-        this.label(graphics, expanded ? "▼" : "▶", left + 8, y + 6, CYAN);
-        this.label(graphics, title, left + 24, y + 6, TEXT);
+        this.fill(graphics, left + size(3), y, this.screen.width - size(3), y + SECTION_HEIGHT, 0xF22A3039);
+        this.label(graphics, expanded ? "▼" : "▶", left + size(8), y + size(6), CYAN);
+        this.label(graphics, title, left + size(24), y + size(6), TEXT);
     }
 
     private InspectorLayout inspectorLayout() {
-        int top = topBar() + 54;
-        int usable = Math.max(30, this.screen.height - 21 - top);
+        int top = topBar() + size(54);
+        int usable = Math.max(size(30), this.canvasBottom() - top);
         if (this.inspectorTab != InspectorTab.MAIN) {
-            int structure = structureExpanded ? Math.max(0, usable - 20) : 0;
-            return new InspectorLayout(top, top + 20, structure,
+            int structure = structureExpanded ? Math.max(0, usable - SECTION_HEIGHT) : 0;
+            return new InspectorLayout(top, top + SECTION_HEIGHT, structure,
                 top, top, 0, top, top, 0);
         }
-        int bodies = Math.max(0, usable - 40);
+        int bodies = Math.max(0, usable - 2 * SECTION_HEIGHT);
         int properties;
         int data;
         if (propertiesExpanded && dataExpanded) {
@@ -363,9 +462,9 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
             data = dataExpanded ? bodies : 0;
         }
         int propertiesHeader = top;
-        int propertiesTop = propertiesHeader + 20;
+        int propertiesTop = propertiesHeader + SECTION_HEIGHT;
         int dataHeader = propertiesTop + properties;
-        int dataTop = dataHeader + 20;
+        int dataTop = dataHeader + SECTION_HEIGHT;
         return new InspectorLayout(top, top, 0, propertiesHeader,
             propertiesTop, properties, dataHeader, dataTop, data);
     }
@@ -437,17 +536,33 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
 
     private UiCompiledDocument.SourceLocation propertyLocation(String id, String key) {
         String owner = owner(id);
-        if (compiled == null || owner == null || owner.startsWith("@java/")) return null;
+        if (compiled == null || owner == null) return null;
         if (owner.startsWith("@source/") && key.equals("value")) {
             DslEditorTree.Node sourceNode=tree.node(owner);
             return sourceNode==null?null:sourceNode.source();
         }
-        UiCompiledDocument.SourceLocation found = compiled.propertyLocation(owner, key);
-        if (!found.editable() && !found.branchesEditable() && key.equals("w")) found = compiled.propertyLocation(owner, "width");
-        if (!found.editable() && !found.branchesEditable() && key.equals("h")) found = compiled.propertyLocation(owner, "height");
-        if (!found.editable() && !found.branchesEditable() && key.equals("width")) found = compiled.propertyLocation(owner, "w");
-        if (!found.editable() && !found.branchesEditable() && key.equals("height")) found = compiled.propertyLocation(owner, "h");
-        return found;
+        var locations = owner.startsWith("@java/")
+            ? this.documentPropertyLocations(this.widgetPropertyBindings.get(owner))
+            : compiled.propertyLocations(owner);
+        String sourceKey = DslEditorTree.sourceKey(locations, key);
+        return sourceKey == null ? null : locations.get(sourceKey);
+    }
+
+    private Map<String, UiCompiledDocument.SourceLocation> documentPropertyLocations(String property) {
+        if (property == null || this.compiled == null) return Map.of();
+        Map<String, UiCompiledDocument.SourceLocation> locations = new LinkedHashMap<>();
+        this.compiled.propertyLocations("$document").forEach((key, location) -> {
+            if (key.equals(property) || key.startsWith(property + ".")) locations.put(key, location);
+        });
+        return locations;
+    }
+
+    private String propertyLabel(String key) {
+        String property = this.widgetPropertyBindings.get(this.selectedId);
+        if (property != null && key.startsWith(property + ".")) {
+            return "config." + key.substring(property.length() + 1);
+        }
+        return key.startsWith("arguments.") ? key.substring("arguments.".length()) : key;
     }
 
     private void drawSelection(
@@ -457,7 +572,7 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
             boolean active
     ) {
         DslUiContext.ResolvedVisual box = boxes.get(id);
-        boolean draggingActive = active && drag != Drag.NONE && drag != Drag.PAN;
+        boolean draggingActive = active && drag != Drag.NONE && drag != Drag.PAN && drag != Drag.MOVE;
         boolean draggingSelection = drag == Drag.MOVE && selectedIds.contains(id);
         float moveX = editX - startX;
         float moveY = editY - startY;
@@ -472,14 +587,10 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
         int r = Math.round(this.viewX(logicalX + logicalWidth));
         int b = Math.round(this.viewY(logicalY + logicalHeight));
         if (r <= l || b <= t) return;
-        // White 2 px exterior within bounds, cyan 2 px inner line.
-        fill(g, l, t, r, t + 2, WHITE); fill(g, l, b - 2, r, b, WHITE);
-        fill(g, l, t + 2, l + 2, b - 2, WHITE); fill(g, r - 2, t + 2, r, b - 2, WHITE);
-        if (r - l >= 6 && b - t >= 6) {
-            fill(g, l + 2, t + 2, r - 2, t + 4, accent);
-            fill(g, l + 2, b - 4, r - 2, b - 2, accent);
-            fill(g, l + 2, t + 4, l + 4, b - 4, accent);
-            fill(g, r - 4, t + 4, r - 2, b - 4, accent);
+        this.selectionOutline(g, l, t, r, b, WHITE);
+        int stroke = SELECTION_STROKE;
+        if (r - l >= stroke * 3 && b - t >= stroke * 3) {
+            this.selectionOutline(g, l + stroke, t + stroke, r - stroke, b - stroke, accent);
         }
         if (!active) return;
         if (isReadOnly()) return;
@@ -510,24 +621,66 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
     private boolean canResizeRight() { return editableLocation("w") != null; }
     private boolean canResizeTop() { return canMoveY() && editableLocation("h") != null; }
     private boolean canResizeBottom() { return editableLocation("h") != null; }
+
+    private void selectionOutline(GuiGraphicsExtractor g, int l, int t, int r, int b, int color) {
+        int stroke = Math.min(SELECTION_STROKE, (Math.min(r - l, b - t) + 1) / 2);
+        fill(g, l, t, r, t + stroke, color);
+        fill(g, l, b - stroke, r, b, color);
+        fill(g, l, t + stroke, l + stroke, b - stroke, color);
+        fill(g, r - stroke, t + stroke, r, b - stroke, color);
+    }
+
     private void handle(GuiGraphicsExtractor g, int x, int y, int accent) {
         int half = HANDLE / 2;
-        fill(g,x-half,y-half,x+half,y+half,WHITE);
-        fill(g,x-half+2,y-half+2,x+half-2,y+half-2,accent);
+        int inner = half - SELECTION_STROKE;
+        fill(g, x - half, y - half, x + half, y + half, WHITE);
+        fill(g, x - inner, y - inner, x + inner, y + inner, accent);
     }
-    private void button(GuiGraphicsExtractor g, int x, int y, int width, int height, String label) {
-        fill(g,x,y,x+width,y+height,0xFF373D47);
-        fill(g,x,y,x+width,y+1,CYAN);
-        label(g,label,x+5,y+7,TEXT);
+
+    private void button(GuiGraphicsExtractor g, ButtonBounds bounds, String label) {
+        int x = bounds.x();
+        int y = bounds.y();
+        int right = x + bounds.width();
+        fill(g, x, y, right, y + BUTTON_HEIGHT, 0xFF373D47);
+        fill(g, x, y, right, y + size(1), CYAN);
+        this.buttonLabel(g, bounds, label, TEXT);
     }
+
+    private void buttonLabel(GuiGraphicsExtractor graphics, ButtonBounds bounds, String label, int color) {
+        var font = Minecraft.getInstance().font;
+        int padding = size(5);
+        int y = bounds.y() + (BUTTON_HEIGHT - DslEditorMetrics.textHeight(font)) / 2;
+        this.labelInWidth(graphics, label, bounds.x() + padding, y, bounds.width() - 2 * padding, color);
+    }
+
+    private ButtonBounds closeInspectorButton(int top) {
+        return new ButtonBounds(this.screen.width - size(27), top + size(4), size(20));
+    }
+
+    private void labelInWidth(GuiGraphicsExtractor g, String value, int x, int y, int width, int color) {
+        var font = Minecraft.getInstance().font;
+        String fitted = DslEditorMetrics.fitText(font, value, width);
+        DslEditorMetrics.drawText(g, font, Component.literal(fitted), x, y, color);
+    }
+
     private void label(GuiGraphicsExtractor g, String value, int x, int y, int color) {
-        g.text(Minecraft.getInstance().font, Component.literal(value), x, y, color, false);
+        DslEditorMetrics.drawText(g, Minecraft.getInstance().font, Component.literal(value), x, y, color);
     }
     private void fill(GuiGraphicsExtractor g, int l,int t,int r,int b,int color) {
         if (r > l && b > t) g.fill(l,t,r,b,color);
     }
-    private static String truncate(String text,int max) {
-        return text.length() > max ? text.substring(0, Math.max(1,max-1)) + "…" : text;
+    private record ButtonBounds(int x, int y, int width) {
+        private static ButtonBounds scaled(int x, int y, int width) {
+            return new ButtonBounds(size(x), size(y), size(width));
+        }
+
+        private ButtonBounds offset(int x, int y) {
+            return new ButtonBounds(this.x + x, this.y + y, this.width);
+        }
+
+        private boolean contains(double x, double y) {
+            return x >= this.x && x < this.x + this.width && y >= this.y && y < this.y + BUTTON_HEIGHT;
+        }
     }
 
     private String editorDisplay(int max) {
@@ -547,6 +700,13 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
         this.cursorX = x;
         this.cursorY = y;
         if (action == GLFW.GLFW_RELEASE) {
+            if (s instanceof DslEditorPreviewScreen preview && button == this.previewButton) {
+                this.previewButton = -1;
+                try (var ignored = preview.usePreviewLayout()) {
+                    preview.mouseReleased(this.previewMouseEvent(x, y, button));
+                }
+                return true;
+            }
             if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && drag == Drag.PAN) {
                 drag = Drag.NONE;
                 dragDirty = false;
@@ -565,18 +725,36 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
             return true;
         }
         if (action != GLFW.GLFW_PRESS) return true;
-        if (toolbarHidden && inside(x,y,7,5,26,20)) {
+        if (toolbarHidden && SHOW_TOOLBAR.contains(x, y)) {
             if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) toolbarHidden=false;
             return true;
         }
-        if (!toolbarHidden && y < TOOLBAR_HEIGHT) {
+        if (!toolbarHidden && y < this.topBar()) {
             if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-                if (inside(x,y,7,5,65,20)) save();
-                else if (inside(x,y,77,5,83,20)) restore();
-                else if (inside(x,y,165,5,70,20)) undo();
-                else if (inside(x,y,240,5,65,20)) redo();
-                else if (inside(x,y,310,5,96,20)) panelHidden = !panelHidden;
-                else if (inside(x,y,411,5,25,20)) toolbarHidden = true;
+                if (SAVE.contains(x, y)) save();
+                else if (RESTORE.contains(x, y)) restore();
+                else if (UNDO.contains(x, y)) undo();
+                else if (REDO.contains(x, y)) redo();
+                else if (TOGGLE_INSPECTOR.contains(x, y)) panelHidden = !panelHidden;
+                else if (HIDE_TOOLBAR.contains(x, y)) toolbarHidden = true;
+                else if (s instanceof DslEditorPreviewScreen preview) {
+                    if (FILES.contains(x, y)) preview.onClose();
+                    else if (TOGGLE_DATA.contains(x, y)) {
+                        this.previewButton = -1;
+                        preview.toggleData();
+                    } else if (TOGGLE_INTERACTION.contains(x, y)) {
+                        this.previewButton = -1;
+                        preview.toggleInteraction();
+                    }
+                }
+            }
+            return true;
+        }
+        if (y >= this.canvasBottom()) return true;
+        if (s instanceof DslEditorPreviewScreen preview && preview.interactive()
+                && (this.panelHidden || x < Math.max(0, s.width - PANEL_WIDTH))) {
+            try (var ignored = preview.usePreviewLayout()) {
+                if (preview.mouseClicked(this.previewMouseEvent(x, y, button), false)) this.previewButton = button;
             }
             return true;
         }
@@ -613,15 +791,15 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
                 beginDrag(hit,this.logicalX(x),this.logicalY(y));
                 return true;
             }
-            DslUiContext.ResolvedVisual selected = boxes.get(selectedId);
-            double logicalX = logicalX(x);
-            double logicalY = logicalY(y);
-            if (selected != null
-                && logicalX >= selected.x() && logicalX < selected.x() + selected.width()
-                && logicalY >= selected.y() && logicalY < selected.y() + selected.height()) {
-                if (canMoveX() || canMoveY()) beginDrag(Drag.MOVE, logicalX, logicalY);
-                return true;
-            }
+        }
+        double logicalX = this.logicalX(x);
+        double logicalY = this.logicalY(y);
+        var anchor = this.selectedIds.stream().map(this.boxes::get)
+            .filter(box -> box != null && contains(box, logicalX, logicalY))
+            .min(Comparator.comparingDouble(box -> box.width() * box.height())).orElse(null);
+        if (anchor != null && this.selectedIds.stream().anyMatch(id -> canMoveX(id) || canMoveY(id))) {
+            if (!anchor.id().equals(this.selectedId)) this.activateSelection(anchor.id());
+            this.beginDrag(Drag.MOVE, logicalX, logicalY);
         }
         return true;
     }
@@ -629,22 +807,77 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
     private void applySelectionAt(double x, double y, boolean control, boolean shift) {
         double logicalX = this.logicalX(x);
         double logicalY = this.logicalY(y);
-        DslUiContext.ResolvedVisual found = this.boxes.values().stream()
-            .filter(b -> logicalX >= b.x() && logicalX < b.x()+b.width()
-                && logicalY >= b.y() && logicalY < b.y()+b.height())
-            .min(Comparator.comparingDouble(b -> b.width()*b.height())).orElse(null);
-        if (found != null) {
-            if (control && shift) {
-                this.removeSelection(found.id());
-            } else if (control) {
-                this.addSelection(found.id());
-            } else {
-                this.selectOnly(found.id());
-            }
-        } else {
+        List<String> path = this.selectionPathAt(logicalX, logicalY);
+        if (path.isEmpty()) {
             this.clearSelection();
             drag = Drag.NONE;
+        } else if (control && shift) {
+            path.reversed().stream().filter(this.selectedIds::contains).findFirst().ifPresent(this::removeSelection);
+        } else if (control) {
+            this.addSelection(path.getFirst());
+        } else if (shift) {
+            this.selectOnly(path.getLast());
+        } else {
+            int current = this.selectedId == null ? -1 : path.indexOf(this.selectedId);
+            int next = (current + 1) % path.size();
+            this.selectOnly(path.get(next));
         }
+    }
+
+    private List<String> selectionPathAt(double x, double y) {
+        Map<String, List<String>> hits = new LinkedHashMap<>();
+        Set<String> ancestors = new HashSet<>();
+        for (var box : this.boxes.values()) {
+            if (!contains(box, x, y)) continue;
+            List<String> path = this.selectionPath(box, x, y);
+            hits.put(box.id(), path);
+            ancestors.addAll(path.subList(0, path.size() - 1));
+        }
+        return hits.entrySet().stream()
+            .filter(hit -> !ancestors.contains(hit.getKey()))
+            .min(Comparator.comparingDouble(hit -> {
+                var box = this.boxes.get(hit.getKey());
+                return box.width() * box.height();
+            }))
+            .map(Map.Entry::getValue).orElseGet(List::of);
+    }
+
+    private List<String> selectionPath(DslUiContext.ResolvedVisual box, double x, double y) {
+        Deque<String> path = new ArrayDeque<>();
+        path.addFirst(box.id());
+        Set<String> visited = new HashSet<>();
+        visited.add(box.id());
+        String parent = this.selectionParent(box.id());
+        while (parent != null && visited.add(parent)) {
+            var parentBox = this.boxes.get(parent);
+            if (parentBox != null && contains(parentBox, x, y)
+                    && (parent.equals(box.selectionParent()) || this.hasDeclaredGeometry(parent))) {
+                path.addFirst(parent);
+            }
+            parent = this.selectionParent(parent);
+        }
+        return List.copyOf(path);
+    }
+
+    private String selectionParent(String id) {
+        var box = this.boxes.get(id);
+        if (box != null && box.selectionParent() != null) return box.selectionParent();
+        var node = this.tree.node(id);
+        return node == null ? null : node.parent();
+    }
+
+    private boolean hasDeclaredGeometry(String id) {
+        return this.propertyLocation(id, "x") != null || this.propertyLocation(id, "y") != null
+            || this.propertyLocation(id, "w") != null || this.propertyLocation(id, "h") != null;
+    }
+
+    private static boolean contains(DslUiContext.ResolvedVisual box, double x, double y) {
+        return x >= box.x() && x < box.x() + box.width()
+            && y >= box.y() && y < box.y() + box.height();
+    }
+
+    private MouseButtonEvent previewMouseEvent(double x, double y, int button) {
+        return new MouseButtonEvent(this.logicalX(x), this.logicalY(y), new MouseButtonInfo(button, 0));
     }
 
     private void selectOnly(String id) {
@@ -704,38 +937,38 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
     private void inspectorClick(double x, double y) {
         int top = topBar();
         int left = Math.max(0, this.screen.width - PANEL_WIDTH);
-        if (inside(x,y,screen.width-27,top+4,20,20)) {
+        if (this.closeInspectorButton(top).contains(x, y)) {
             panelHidden = true; editingKey = null; editingData = null; editingBranch = null; error = "";
             return;
         }
-        if (inside(x, y, left + 6, top + 31, 78, 20)) {
+        if (MAIN_TAB.offset(left, top).contains(x, y)) {
             this.selectInspectorTab(InspectorTab.MAIN);
             return;
         }
-        if (inside(x, y, left + 89, top + 31, 92, 20)) {
+        if (COMPILED_TAB.offset(left, top).contains(x, y)) {
             this.selectInspectorTab(InspectorTab.COMPILED);
             return;
         }
-        if (inside(x, y, left + 186, top + 31, 72, 20)) {
+        if (SOURCE_TAB.offset(left, top).contains(x, y)) {
             this.selectInspectorTab(InspectorTab.SOURCE);
             return;
         }
         InspectorLayout layout = inspectorLayout();
         if (this.inspectorTab != InspectorTab.MAIN
-                && y >= layout.structureHeader() && y < layout.structureHeader() + 20) {
+                && y >= layout.structureHeader() && y < layout.structureHeader() + SECTION_HEIGHT) {
             structureExpanded = !structureExpanded; return;
         }
         if (this.inspectorTab == InspectorTab.MAIN
-                && y >= layout.propertiesHeader() && y < layout.propertiesHeader() + 20) {
+                && y >= layout.propertiesHeader() && y < layout.propertiesHeader() + SECTION_HEIGHT) {
             propertiesExpanded = !propertiesExpanded; return;
         }
         if (this.inspectorTab == InspectorTab.MAIN
-                && y >= layout.dataHeader() && y < layout.dataHeader() + 20) {
+                && y >= layout.dataHeader() && y < layout.dataHeader() + SECTION_HEIGHT) {
             dataExpanded = !dataExpanded; return;
         }
         if (this.inspectorTab != InspectorTab.MAIN && structureExpanded
                 && y >= layout.structureTop() && y < layout.structureTop()+layout.structureHeight()) {
-            int row = (int)(y-layout.structureTop())/16;
+            int row = (int)(y - layout.structureTop()) / TREE_ROW_HEIGHT;
             int index = this.activeTreeScroll() + row;
             List<DslEditorTree.Node> nodes = this.activeStructureNodes();
             if (index>=0 && index<nodes.size()) {
@@ -744,10 +977,10 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
             return;
         }
         DslEditorTree.Node node = tree.node(selectedId);
-        int py = layout.propertiesTop() + (node == null ? 0 : 36);
+        int py = layout.propertiesTop() + PROPERTY_ROWS_OFFSET;
         if (this.inspectorTab == InspectorTab.MAIN && propertiesExpanded && node != null
                 && y >= py && y < layout.propertiesTop()+layout.propertiesHeight()) {
-            int index=propertiesScroll+(int)(y-py)/22;
+            int index = propertiesScroll + (int)(y - py) / PROPERTY_ROW_HEIGHT;
             List<ValueRow> props=propertyRows();
             if (index<0 || index>=props.size()) return;
             ValueRow prop=props.get(index);
@@ -770,7 +1003,7 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
         }
         if (this.inspectorTab == InspectorTab.MAIN && dataExpanded
                 && y >= layout.dataTop() && y < layout.dataTop()+layout.dataHeight()) {
-            int index=dataScroll+(int)(y-layout.dataTop())/18;
+            int index = dataScroll + (int)(y - layout.dataTop()) / DATA_ROW_HEIGHT;
             List<DataValueRow> usages=dataRows();
             if (index<0 || index>=usages.size()) return;
             DataValueRow row=usages.get(index);
@@ -899,8 +1132,20 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
 
     @Override
     public boolean mouseMove(Screen s, double x, double y) {
+        double oldX = this.cursorX;
+        double oldY = this.cursorY;
         this.cursorX = x;
         this.cursorY = y;
+        if (s instanceof DslEditorPreviewScreen preview && preview.interactive()) {
+            try (var ignored = preview.usePreviewLayout()) {
+                if (this.previewButton >= 0) {
+                    preview.mouseDragged(this.previewMouseEvent(x, y, this.previewButton),
+                        (x - oldX) / this.zoom, (y - oldY) / this.zoom);
+                }
+                preview.mouseMoved(this.logicalX(x), this.logicalY(y));
+            }
+            return true;
+        }
         if (drag==Drag.NONE) return true;
         if (drag==Drag.PAN) {
             panX = panStartX + (float)(x - panDragStartX);
@@ -911,14 +1156,16 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
         }
         int dx=Math.round((float)(this.logicalX(x)-dragStartX));
         int dy=Math.round((float)(this.logicalY(y)-dragStartY));
+        if (!drag.changesX()) dx=0;
+        if (!drag.changesY()) dy=0;
         float right=startX+startW, bottom=startY+startH;
         editX=drag.left? Math.min(right-1,startX+dx) : startX;
         editY=drag.top? Math.min(bottom-1,startY+dy) : startY;
         float newRight=drag.right ? Math.max(editX+1,right+dx) : right;
         float newBottom=drag.bottom ? Math.max(editY+1,bottom+dy) : bottom;
         if (drag==Drag.MOVE) {
-            editX=canMoveX() ? Math.round(startX+dx) : startX;
-            editY=canMoveY() ? Math.round(startY+dy) : startY;
+            editX=startX+dx;
+            editY=startY+dy;
             editW=startW;
             editH=startH;
         }
@@ -928,7 +1175,7 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
             editW=Math.round(newRight-editX);
             editH=Math.round(newBottom-editY);
         }
-        dragDirty=true;
+        dragDirty |= dx != 0 || dy != 0;
         return true;
     }
 
@@ -944,16 +1191,23 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
         int dx = Math.round((float)(this.logicalX(cursorX) - dragStartX));
         int dy = Math.round((float)(this.logicalY(cursorY) - dragStartY));
         if (drag == Drag.MOVE) {
-            if (!canMoveX()) dx = 0;
-            if (!canMoveY()) dy = 0;
+            if (this.selectedIds.stream().noneMatch(this::canMoveX)) dx = 0;
+            if (this.selectedIds.stream().noneMatch(this::canMoveY)) dy = 0;
+        } else {
+            if (!drag.changesX()) dx = 0;
+            if (!drag.changesY()) dy = 0;
         }
         String text = "[X " + direction(dx, "←", "→") + ", Y " + direction(dy, "↑", "↓") + "]";
-        int width = Minecraft.getInstance().font.width(text) + 10;
-        int x = clamp((int)cursorX + 13, 2, Math.max(2, this.screen.width - width - 2));
-        int y = clamp((int)cursorY + 13, this.topBar() + 2, Math.max(this.topBar() + 2, this.screen.height - 35));
-        this.fill(graphics, x, y, x + width, y + 18, 0xF21A1E25);
-        this.fill(graphics, x, y, x + width, y + 1, CYAN);
-        this.label(graphics, text, x + 5, y + 6, TEXT);
+        var font = Minecraft.getInstance().font;
+        int width = DslEditorMetrics.textWidth(font, text) + 2 * size(5);
+        int height = size(18);
+        int margin = size(2);
+        int upper = this.topBar() + margin;
+        int x = clamp((int)cursorX + size(13), margin, Math.max(margin, this.canvasRight() - width - margin));
+        int y = clamp((int)cursorY + size(13), upper, Math.max(upper, this.canvasBottom() - height - margin));
+        this.fill(graphics, x, y, x + width, y + height, 0xF21A1E25);
+        this.fill(graphics, x, y, x + width, y + size(1), CYAN);
+        this.label(graphics, text, x + size(5), y + (height - DslEditorMetrics.textHeight(font)) / 2, TEXT);
     }
 
     private static String direction(int value, String negative, String positive) {
@@ -1070,13 +1324,11 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
     private static boolean near(double x,double y,int cx,int cy) {
         return Math.abs(x-cx)<=HANDLE/2.0 && Math.abs(y-cy)<=HANDLE/2.0;
     }
-    private static boolean inside(double x,double y,int l,int t,int w,int h) {
-        return x>=l && y>=t && x<l+w && y<t+h;
-    }
 
     @Override
     public boolean mouseScroll(Screen s,double x,double y,double horizontal,double vertical) {
-        if (!panelHidden && x>=s.width-PANEL_WIDTH) {
+        if (y < this.topBar() || y >= this.canvasBottom()) return true;
+        if (!panelHidden && x >= this.canvasRight()) {
             InspectorLayout layout = inspectorLayout();
             if (this.inspectorTab != InspectorTab.MAIN && structureExpanded
                     && y>=layout.structureTop() && y<layout.structureTop()+layout.structureHeight()) {
@@ -1090,16 +1342,23 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
                     Math.max(0,dataRows().size()-1));
             return true;
         }
+        if (s instanceof DslEditorPreviewScreen preview && preview.interactive()) {
+            try (var ignored = preview.usePreviewLayout()) {
+                preview.mouseScrolled(this.logicalX(x), this.logicalY(y), horizontal, vertical);
+            }
+            return true;
+        }
         if (vertical != 0.0D) {
             float previous = this.zoom;
             float factor = vertical > 0.0D ? 1.12F : 1.0F / 1.12F;
-            this.zoom = Math.max(1.0F, Math.min(5.0F, previous * factor));
+            float nativeScale = this.nativeScale();
+            float minimum = Math.min(MIN_ZOOM * nativeScale, this.fitZoom());
+            this.zoom = Math.max(minimum, Math.min(MAX_ZOOM * nativeScale, previous * factor));
             if (this.zoom != previous) {
                 this.panX = (float)x - ((float)x - this.panX) * this.zoom / previous;
                 this.panY = (float)y - ((float)y - this.panY) * this.zoom / previous;
                 this.clampPan();
             }
-            status="Zoom "+Math.round(this.zoom*100.0F)+"%";
         }
         return true;
     }
@@ -1110,17 +1369,51 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
     private double logicalX(double viewX) { return (viewX - this.panX) / this.zoom; }
     private double logicalY(double viewY) { return (viewY - this.panY) / this.zoom; }
 
+    private int previewWidth() {
+        return this.screen instanceof DslEditorPreviewScreen preview ? preview.previewWidth() : this.screen.width;
+    }
+
+    private int previewHeight() {
+        return this.screen instanceof DslEditorPreviewScreen preview ? preview.previewHeight() : this.screen.height;
+    }
+
+    private float nativeScale() {
+        return this.screen instanceof DslEditorPreviewScreen preview ? preview.nativeScale() : 1.0F;
+    }
+
+    private void updateView() {
+        if (this.canvasRight() <= 0 || this.canvasBottom() <= this.topBar()) return;
+        if (!this.viewInitialized) {
+            this.zoom = this.fitZoom();
+            this.panX = (this.canvasRight() - this.previewWidth() * this.zoom) / 2.0F;
+            this.panY = (this.topBar() + this.canvasBottom() - this.previewHeight() * this.zoom) / 2.0F;
+            this.viewInitialized = true;
+        }
+        this.clampPan();
+    }
+
+    private float fitZoom() {
+        float width = Math.max(1, this.canvasRight() - 2 * CANVAS_MARGIN);
+        float height = Math.max(1, this.canvasBottom() - this.topBar() - 2 * CANVAS_MARGIN);
+        return Math.min(this.nativeScale(), Math.min(width / this.previewWidth(), height / this.previewHeight()));
+    }
+
     private void clampPan() {
-        float minimumX = this.screen.width * (1.0F - this.zoom);
-        float minimumY = this.screen.height * (1.0F - this.zoom);
-        this.panX = Math.max(minimumX, Math.min(0.0F, this.panX));
-        this.panY = Math.max(minimumY, Math.min(0.0F, this.panY));
+        this.panX = clampPanAxis(this.panX, 0, this.canvasRight(), this.previewWidth() * this.zoom);
+        this.panY = clampPanAxis(this.panY, this.topBar(), this.canvasBottom(), this.previewHeight() * this.zoom);
+    }
+
+    private static float clampPanAxis(float pan, int start, int end, float scaledSize) {
+        float margin = Math.min(CANVAS_MARGIN, Math.max(0, end - start) / 4.0F);
+        float leading = start + margin;
+        float trailing = end - margin - scaledSize;
+        return Math.clamp(pan, Math.min(leading, trailing), Math.max(leading, trailing));
     }
 
     @Override
     public boolean keyPress(Screen s,int action,KeyEvent event) {
-        if (action==GLFW.GLFW_RELEASE) return true;
-        if (event.key()==GLFW.GLFW_KEY_F10) { DslEditorKeyHandler.closeEditor(); return true; }
+        boolean interactive = s instanceof DslEditorPreviewScreen preview && preview.interactive();
+        if (action==GLFW.GLFW_RELEASE) return !interactive;
         if (event.hasControlDown() && event.key()==GLFW.GLFW_KEY_Z) {
             if (event.hasShiftDown()) redo(); else undo();
             return true;
@@ -1136,6 +1429,7 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
             } else this.editTextKey(event);
             return true;
         }
+        if (interactive) return false;
         if (event.key()==GLFW.GLFW_KEY_ESCAPE) {
             this.clearSelection();
             panelHidden=true;
@@ -1163,6 +1457,8 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
 
     @Override
     public boolean charTyped(Screen s,CharacterEvent event) {
+        if (s instanceof DslEditorPreviewScreen preview && preview.interactive()
+                && editingKey==null && editingData==null && editingBranch==null) return false;
         if ((editingKey!=null || editingData!=null || editingBranch!=null)
                 && event.isAllowedChatCharacter() && editingValue.length()<180) {
             String inserted=event.codepointAsString();
@@ -1319,6 +1615,8 @@ final class DslEditorOverlay implements ScreenEditorHooks.Listener {
         TOP(false,true,false,false), BOTTOM(false,false,false,true), LEFT(true,false,false,false), RIGHT(false,false,true,false);
         final boolean left,top,right,bottom;
         Drag(boolean l,boolean t,boolean r,boolean b) {left=l;top=t;right=r;bottom=b;}
+        boolean changesX() { return this == MOVE || left || right; }
+        boolean changesY() { return this == MOVE || top || bottom; }
     }
 
     private record HistoryEntry(Map<Asset,String> before,Map<Asset,String> after) { }

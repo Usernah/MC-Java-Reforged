@@ -13,7 +13,8 @@ public final class CreativeInventoryHandler {
     public static boolean replacesVanilla(Minecraft minecraft, KeyMapping mapping) {
         return mapping == minecraft.options.keyInventory
                 && minecraft.player != null
-                && minecraft.player.hasInfiniteMaterials();
+                && minecraft.player.hasInfiniteMaterials()
+                && (minecraft.gameMode == null || !minecraft.gameMode.isServerControlledInventory());
     }
 
     public static void openIfRequested(Minecraft minecraft, KeyMapping mapping) {

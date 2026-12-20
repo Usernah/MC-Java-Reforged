@@ -1,0 +1,87 @@
+@@blueprint render_Message(title_text, content_text) {
+  @renderPanel(&title_text, &content_text, false, 0)
+}
+
+@@blueprint render_BarAndMessage(title_text, content_text) {
+  @renderPanel(&title_text, &content_text, true, ${loading.progress})
+}
+
+@@blueprint renderPanel(title_text, content_text, show_bar, progress) {
+  @@var available_width = mat(${viewport.width} - 64)
+  @@var panel_width = if (&available_width < 936) &available_width else 936
+  @@var bar_top = 28
+  @@var bar_height = 20
+  @@var tip_y_with_bar = if (${viewport.height} < 500) 76 else 104
+  @@var tip_y = if (&show_bar) &tip_y_with_bar else mat(&tip_y_with_bar - &bar_height)
+  @@var tip_height = 136
+  @@var tip_padding_y = 24
+  @@var panel_height = mat(&tip_y + &tip_height + &tip_padding_y)
+  @@var text_width = mat(&panel_width - 64)
+  @@var bar_width = if (&text_width < 728) &text_width else 728
+  @@var relative_panel_y = mat(${viewport.height} * 0.46 - &bar_top)
+  @@var panel_min_y = if (${is.small}) 184 else 242
+  @@var panel_y = if (&relative_panel_y < &panel_min_y) &panel_min_y else &relative_panel_y
+  @@var title_height = 40
+  @@var title_y = mat(&panel_y + &bar_top - &title_height - 4)
+
+  textbox {
+    anchor: top_center
+    x: 0 y: &title_y w: &panel_width h: &title_height
+    max_lines: 1
+
+    text {
+      literal: &title_text
+      font: ${fonts.java_reforged.minecraft_sevenv4}
+      align: center
+      scale: 4
+      color: ::TEXT_BASE.text_color
+      outline: ::TEXT_BASE.outline_color
+    }
+  }
+
+  canvas {
+    id: "message_panel"
+    anchor: top_center
+    x: 0 y: &panel_y w: &panel_width h: &panel_height
+
+    content {
+      if (&show_bar) {
+        loading_bar {
+          id: "world_progress"
+          anchor: top_center
+          x: 0 y: &bar_top w: &bar_width h: &bar_height
+          fill_x: 0 fill_y: 0 fill_w: &bar_width fill_h: &bar_height
+          progress: &progress
+
+          background {
+            ::GRAPHICS.sprite(::ASSETS.bar, 0, 0, &bar_width, &bar_height)
+          }
+
+          fill {
+            ::GRAPHICS.sprite(::ASSETS.bar_full, 0, 0, &bar_width, &bar_height)
+          }
+        }
+      }
+
+      ::GRAPHICS.toast_panel(0, mat(&tip_y - &tip_padding_y),
+        &panel_width, mat(&tip_height + &tip_padding_y * 2))
+
+      textbox {
+        anchor: top_center
+        x: 0 y: &tip_y w: &text_width h: &tip_height
+        max_lines: 4
+        line_spacing: 8
+
+        text {
+          literal: &content_text
+          font: ${global.font}
+          align: center
+          scale: 3
+          color: ::TEXT_BASE.text_color
+          shadow_color: ::TEXT_BASE.shadow_color
+          legacy_shadow: true
+        }
+      }
+    }
+  }
+}

@@ -150,8 +150,16 @@ public final class UiParser {
             case "blueprint" -> this.blueprintDirective(marker);
             case "var" -> this.variableDirective(marker);
             case "set" -> this.assignmentDirective(marker);
+            case "collection" -> this.collectionDirective(marker);
             default -> throw this.error(name, "Unknown directive '@@" + name.text() + "'");
         };
+    }
+
+    private Node collectionDirective(UiLexer.Token marker) throws UiParseException {
+        this.expect(UiLexer.Type.LEFT_BRACE, "Expected '{' after @@collection");
+        List<Statement> body = this.blockStatements();
+        this.expect(UiLexer.Type.RIGHT_BRACE, "Expected '}' after @@collection");
+        return new Node("@@collection", List.of(), body, this.position(marker));
     }
 
     private ImportDirective importDirective(UiLexer.Token marker) throws UiParseException {
@@ -464,6 +472,11 @@ public final class UiParser {
             );
         }
         if (!this.match(UiLexer.Type.LEFT_PAREN)) {
+            if (name.toString().startsWith("entry.")) {
+                return new UiDocument.EntryValue(
+                    List.of(("$" + name).split("\\.")), this.position(first)
+                );
+            }
             return new BareValue(name.toString(), this.position(first));
         }
 

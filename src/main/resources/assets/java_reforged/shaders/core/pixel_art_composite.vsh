@@ -18,13 +18,13 @@ in float LineWidth;
 
 out vec2 texCoord0;
 out vec4 vertexColor;
-out float pixelBias;
+flat out float sampleControl;
 out vec2 sampleFootprint;
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
     texCoord0 = UV0;
     vertexColor = Color;
-    pixelBias = LineWidth;
+    sampleControl = LineWidth;
     sampleFootprint = vec2(UV1) / 256.0;
 }

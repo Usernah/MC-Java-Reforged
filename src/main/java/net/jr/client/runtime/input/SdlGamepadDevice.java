@@ -1,30 +1,30 @@
 package net.jr.client.runtime.input;
 
 import javax.annotation.Nullable;
-import net.jr.api.client.input.ControllerGlyphSet;
-import net.jr.api.client.input.GamepadAxis;
-import net.jr.api.client.input.GamepadDigitalInput;
-import net.jr.api.client.input.GamepadIdentity;
-import net.jr.api.client.input.IGamepad;
-import net.jr.api.client.input.IGamepadHaptics;
-import net.jr.api.client.input.IGamepadInput;
-import net.jr.api.client.input.IGamepadProfile;
+
+import net.jr.api.client.input.*;
 import net.jr.client.input.gamepad.GamepadInput;
 import net.jr.client.input.gamepad.GamepadProfileResolver;
 import net.jr.client.input.sdl.SdlGamepad;
+import net.jr.client.runtime.ClientRuntime;
+import net.jr.client.runtime.state.TouchpadMode;
 
 
 final class SdlGamepadDevice implements IGamepad, ReconnectableGamepad {
-    private static final IGamepadHaptics NO_HAPTICS = new IGamepadHaptics() {
-        @Override public boolean supported() { return false; }
-        @Override public boolean rumble(float lowFrequency, float highFrequency, int durationMs) { return false; }
-    };
+    private final IGamepadHaptics haptics = new SdlHaptics();
 
-    private final long deviceId;
+    private volatile long deviceId;
     private final IGamepadInput input = new SdlInput();
     private final IGamepadProfile profile = new SdlProfile();
+    private final IGamepadLights lights = new SdlLights();
+
 
     SdlGamepadDevice(long deviceId) {
+        this.deviceId = deviceId;
+
+    }
+
+    void useEndpoint(long deviceId) {
         this.deviceId = deviceId;
     }
 
@@ -75,10 +75,21 @@ final class SdlGamepadDevice implements IGamepad, ReconnectableGamepad {
         return this.profile;
     }
 
+    private boolean splitTouchpadButtons() {
+        var runtime = ClientRuntime.INSTANCE;
+        Integer assignedSlot = runtime.input().assignments().assignedSlot(this);
+        int slotId = assignedSlot != null ? assignedSlot : InputAssignment.KEYBOARD_MOUSE_SLOT;
+        return runtime.slots().slot(slotId).optionsState().touchpadMode().get() == TouchpadMode.TWO_BUTTONS;
+    }
+
     private final class SdlInput implements IGamepadInput {
         @Override
         public boolean pressed(GamepadDigitalInput input) {
-            return SdlGamepad.input(deviceId, input, GamepadInput.DIGITAL_PRESS_THRESHOLD);
+            boolean splitTouchpad = switch (input) {
+                case TOUCHPAD_BUTTON, TOUCHPAD_LEFT_BUTTON, TOUCHPAD_RIGHT_BUTTON -> splitTouchpadButtons();
+                default -> true;
+            };
+            return SdlGamepad.input(deviceId, input, GamepadInput.DIGITAL_PRESS_THRESHOLD, splitTouchpad);
         }
 
         @Override
@@ -96,6 +107,71 @@ final class SdlGamepadDevice implements IGamepad, ReconnectableGamepad {
             return SdlGamepad.calibrationInputActive(deviceId);
         }
     }
+    public class SdlHaptics implements IGamepadHaptics {
+
+        @Override
+        public boolean supported() {
+            return SdlGamepad.supportsRumble(
+                    SdlGamepadDevice.this.deviceId
+            );
+        }
+
+        @Override
+        public boolean rumble(
+                float lowFrequency, float highFrequency, int durationMs
+        ) {
+            return SdlGamepad.rumble(
+                    SdlGamepadDevice.this.deviceId,
+                    lowFrequency,
+                    highFrequency,
+                    durationMs
+            );
+        }
+
+        @Override
+        public boolean rumbleTriggers(
+                float left, float right, int durationMs
+        ) {
+            return SdlGamepad.rumbleTriggers(
+                    SdlGamepadDevice.this.deviceId,
+                    left,
+                    right,
+                    durationMs
+            );
+        }
+    }
+    private final class SdlLights implements IGamepadLights {
+
+        @Override
+        public boolean supported() {
+            return SdlGamepad.supportsRgbLed(
+                    SdlGamepadDevice.this.deviceId
+            );
+        }
+
+        @Override
+        public boolean setColor(int rgb) {
+            return SdlGamepad.setLedColor(
+                    SdlGamepadDevice.this.deviceId,
+                    rgb
+            );
+        }
+
+        @Override
+        public boolean supportsPlayerLeds() {
+            return SdlGamepad.supportsPlayerLeds(
+                    SdlGamepadDevice.this.deviceId
+            );
+        }
+
+        @Override
+        public boolean setPlayerIndex(int index) {
+            return SdlGamepad.setPlayerIndex(
+                    SdlGamepadDevice.this.deviceId, index
+            );
+        }
+    }
+
 
     private final class SdlProfile implements IGamepadProfile {
         @Override
@@ -105,7 +181,12 @@ final class SdlGamepadDevice implements IGamepad, ReconnectableGamepad {
 
         @Override
         public IGamepadHaptics haptics() {
-            return NO_HAPTICS;
+            return SdlGamepadDevice.this.haptics;
+        }
+
+        @Override
+        public IGamepadLights lights() {
+            return SdlGamepadDevice.this.lights;
         }
     }
 }

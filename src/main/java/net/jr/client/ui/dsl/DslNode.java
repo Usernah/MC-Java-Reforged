@@ -102,7 +102,7 @@ public final class DslNode {
 
     public float number(String name) {
         return this.recover(0.0F, () -> {
-            Object value = this.resolveRequired(name);
+            Object value = this.resolveRequired(name, UiCompiledDocument.DataType.NUMBER);
             if (value instanceof Number number) {
                 return number.floatValue();
             }
@@ -124,7 +124,7 @@ public final class DslNode {
 
     public String text(String name) {
         return this.recover("", () -> {
-            Object value = this.resolveRequired(name);
+            Object value = this.resolveRequired(name, UiCompiledDocument.DataType.TEXT);
             if (value instanceof String text) {
                 return text;
             }
@@ -261,6 +261,7 @@ public final class DslNode {
             return;
         }
         this.recover(() -> {
+            if (this.isLayoutManaged()) this.ignoreProperty("column_span");
             this.validateConsumed("DSL element '" + this.id + "'");
             this.context.bind(this, element);
         });
@@ -333,6 +334,10 @@ public final class DslNode {
     }
 
     private Object resolveRequired(String name) {
+        return this.resolveRequired(name, UiCompiledDocument.DataType.VALUE);
+    }
+
+    private Object resolveRequired(String name, UiCompiledDocument.DataType type) {
         Expression<Object> expression = this.properties.get(name);
         if (expression == null) {
             throw this.error(
@@ -341,7 +346,7 @@ public final class DslNode {
         }
         this.consumedProperties.add(name);
         try {
-            return expression.resolve(this.context.data());
+            return expression.resolve(this.context.data().expecting(type));
         } catch (UiDslRuntimeException exception) {
             throw exception;
         } catch (RuntimeException exception) {

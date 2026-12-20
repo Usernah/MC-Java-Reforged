@@ -4,9 +4,12 @@ import com.mojang.blaze3d.textures.FilterMode;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import net.jr.api.client.input.IGamepad;
 import net.jr.api.client.input.IPreJoin;
 import net.jr.api.client.render.Draw;
@@ -26,12 +29,15 @@ import net.jr.client.ui.overlay.ScreenOverlayContext;
 import net.jr.client.ui.overlay.VanillaScreenOverlay;
 import net.jr.client.ui.render.GuiCompositionLayer;
 import net.jr.registry.ModFonts;
+import net.jr.registry.ModSounds;
 import net.jr.client.systemui.user.SignInMenu;
 import net.jr.client.user.UserManager;
 import net.jr.client.user.UserProfile;
+import net.jr.client.user.UserType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
@@ -78,7 +84,15 @@ public final class PreJoinPlayersOverlay implements VanillaScreenOverlay {
         for (int slotId = 1; slotId < this.playerNames.length; slotId++) {
             this.playerNames[slotId] = text(Component.literal(primaryName + " (" + (slotId + 1) + ")"));
         }
-        this.restoreRetainedPlayers(preJoinCandidates());
+        List<IPreJoin> candidates = preJoinCandidates();
+        Java_reforged.LOGGER.info(
+            "[PreJoin] Opening with candidates {}",
+            candidates.stream().map(candidate -> candidate.gamepad().identity().displayName()
+                + "->" + (candidate.assignedSlot() == null
+                    ? "unassigned"
+                    : "slot " + candidate.assignedSlot())).toList()
+        );
+        this.restoreRetainedPlayers(candidates);
     }
 
     public static boolean shouldOpen() {
@@ -312,6 +326,15 @@ public final class PreJoinPlayersOverlay implements VanillaScreenOverlay {
                 players.put(slotId, new PreJoinWorldLoad.PendingPlayer(gamepad, user));
             }
         }
+        Java_reforged.LOGGER.info(
+            "[PreJoin] Confirmed pending players {}",
+            players.entrySet().stream().map(entry -> "slot " + entry.getKey()
+                + "=" + entry.getValue().gamepad().identity().displayName()
+                + "/" + entry.getValue().user().displayName()).toList()
+        );
+        Minecraft.getInstance().getSoundManager().play(
+            SimpleSoundInstance.forUI(ModSounds.UI_CLICK.get(), 1.0F, 1.0F)
+        );
         context.close(ScreenOverlayCloseReason.COMPLETED);
         PreJoinWorldLoad.begin(this.sourceScreen, players, this.openWorld);
     }
@@ -384,6 +407,8 @@ public final class PreJoinPlayersOverlay implements VanillaScreenOverlay {
     }
 
     private void restoreRetainedPlayers(List<IPreJoin> candidates) {
+        Set<UUID> reservedUsers = new HashSet<>();
+        reservedUsers.add(this.selectedUsers[0].id());
         for (IPreJoin candidate : candidates) {
             Integer slotId = candidate.assignedSlot();
             if (slotId == null
@@ -393,9 +418,26 @@ public final class PreJoinPlayersOverlay implements VanillaScreenOverlay {
                 continue;
             }
             this.assignedDevices[slotId] = candidate.gamepad();
-            UserProfile fallback = UserManager.get().fallbackUser(slotId);
-            this.selectedUsers[slotId] = fallback;
-            this.playerNames[slotId].setText(Component.literal(fallback.displayName()));
+            UserProfile user = ClientRuntime.INSTANCE.input().join().retainedProfile(candidate.gamepad());
+            if (user != null && user.type() != UserType.FALLBACK && reservedUsers.add(user.id())) {
+                this.selectedUsers[slotId] = user;
+            }
+        }
+
+        for (int slotId = 1; slotId < this.assignedDevices.length; slotId++) {
+            if (this.assignedDevices[slotId] == null) {
+                continue;
+            }
+            UserProfile user = this.selectedUsers[slotId];
+            if (user == null) {
+                user = UserManager.get().fallbackUser(slotId, reservedUsers);
+                if (!reservedUsers.add(user.id())) {
+                    this.assignedDevices[slotId] = null;
+                    continue;
+                }
+            }
+            this.selectedUsers[slotId] = user;
+            this.playerNames[slotId].setText(Component.literal(user.displayName()));
         }
     }
 

@@ -1,0 +1,91 @@
+@@blueprint power_button(id, x, y, size, icon, selected) {
+    button {
+        id: &id
+        x: &x
+        y: &y
+        w: &size
+        h: &size
+        renderables {
+            ::GRAPHICS.sprite(
+                if (not ${this.active}) ::ASSETS.beacon_button_disabled else if (&selected) ::ASSETS.beacon_button_selected else if (${this.hovered} or ${this.focused}) ::ASSETS.beacon_button_highlighted else ::ASSETS.beacon_button,
+                mat(0), mat(0), ${this.width}, ${this.height}
+            )
+            ::GRAPHICS.sprite(&icon, mat((${this.width} - 36) / 2), mat((${this.height} - 36) / 2), 36, 36)
+        }
+    }
+}
+
+@@blueprint payment_icon(icon, x) {
+    ::GRAPHICS.sprite(&icon, &x, 288, 36, 36)
+}
+
+@@blueprint tier_icon(texture, x, y) {
+    ::GRAPHICS.sprite(&texture, &x, &y, 38, 40)
+}
+
+container {
+    background {
+        ::GRAPHICS.panel_bounds(0, -40, 628, 588)
+        ::GRAPHICS.inset_background(18, 18, 290, 254)
+        ::GRAPHICS.inset_background(320, 18, 290, 254)
+    }
+
+    content {
+        #::TEXT_BASE.rInventoryTitleScaled(${menu.title}, 26, 26, left, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${beacon.primary_label}, 163, 25, center, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${beacon.secondary_label}, 465, 25, center, 3)
+        #::TEXT_BASE.rInventoryTitleScaled(${menu.inventory_title}, 66, 364, left, 3)
+
+        @power_button("power_0", 148, 61, 52, ${beacon.power_0_icon}, ${beacon.power_0_selected})
+        @power_button("power_1", 222, 61, 52, ${beacon.power_1_icon}, ${beacon.power_1_selected})
+        @power_button("power_2", 148, 129, 52, ${beacon.power_2_icon}, ${beacon.power_2_selected})
+        @power_button("power_3", 222, 129, 52, ${beacon.power_3_icon}, ${beacon.power_3_selected})
+        @power_button("power_4", 184, 197, 52, ${beacon.power_4_icon}, ${beacon.power_4_selected})
+        @power_button("power_5", 396, 129, 52, ${beacon.power_5_icon}, ${beacon.power_5_selected})
+        @power_button("upgrade", 482, 129, 52, ${beacon.upgrade_icon}, ${beacon.upgrade_selected})
+
+        @payment_icon(::ASSETS.item_netherite_ingot, 80)
+        @payment_icon(::ASSETS.item_emerald, 124)
+        @payment_icon(::ASSETS.item_diamond, 168)
+        @payment_icon(::ASSETS.item_gold_ingot, 212)
+        @payment_icon(::ASSETS.item_iron_ingot, 256)
+        @tier_icon(::ASSETS.beacon_tier1, 67, 64)
+        @tier_icon(::ASSETS.beacon_tier2, 67, 132)
+        @tier_icon(::ASSETS.beacon_tier3, 67, 200)
+        @tier_icon(::ASSETS.beacon_tier4, 446, 64)
+        ::GRAPHICS.recipe_arrow(296, 290, 38, 32)
+        @power_button("confirm", 444, 279, 56, ::ASSETS.beacon_confirm, false)
+        @power_button("cancel", 522, 279, 56, ::ASSETS.beacon_cancel, false)
+
+        item_slots {
+            id: "menu"
+            map: "beacon"
+            background { ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height}) }
+
+            point {
+                group: "beacon_payment"
+                index: 0
+                x: 340
+                y: 280
+                size: 52
+                item_size: 48
+                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+            }
+            grid {
+                group: "player_inventory"
+                x: 80
+                y: 343
+                columns: 9
+                size: 52
+                item_size: 48
+            }
+            line {
+                group: "player_hotbar"
+                x: 80
+                y: 508
+                size: 52
+                item_size: 48
+            }
+        }
+    }
+}

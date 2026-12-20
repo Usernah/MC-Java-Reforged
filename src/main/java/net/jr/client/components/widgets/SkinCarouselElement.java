@@ -22,6 +22,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -243,13 +244,22 @@ public final class SkinCarouselElement extends JavaBaseWidget {
         SkinDefinition definition,
         Pose pose
     ) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null || pose.size() <= 0.0F || pose.width() <= 0.0F
+        if (pose.size() <= 0.0F || pose.width() <= 0.0F
             || pose.bottom() <= pose.top()) {
             return;
         }
-        var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-        if (!(dispatcher.extractEntity(player, partialTick) instanceof AvatarRenderState state)) {
+        Minecraft minecraft = Minecraft.getInstance();
+        LocalPlayer player = minecraft.player;
+        AvatarRenderState state;
+        if (player == null) {
+            state = new AvatarRenderState();
+            var dimensions = EntityTypes.PLAYER.getDimensions();
+            state.entityType = EntityTypes.PLAYER;
+            state.boundingBoxWidth = dimensions.width();
+            state.boundingBoxHeight = dimensions.height();
+        } else if (minecraft.getEntityRenderDispatcher().extractEntity(player, partialTick) instanceof AvatarRenderState avatar) {
+            state = avatar;
+        } else {
             return;
         }
 

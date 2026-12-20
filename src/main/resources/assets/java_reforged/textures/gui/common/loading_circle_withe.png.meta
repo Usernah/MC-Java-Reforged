@@ -1,0 +1,17 @@
+image: {
+    size: {
+        width: 7,
+        height: 144,
+    },
+},
+
+animation: {
+    frames: 16,
+    frame_size: {
+        width: 7,
+        height: 9,
+    },
+    duration: 350,
+    unit: ms,
+    interpolation: true,
+}

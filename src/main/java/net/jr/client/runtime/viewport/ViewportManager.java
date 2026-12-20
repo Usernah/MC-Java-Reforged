@@ -15,6 +15,7 @@ public final class ViewportManager {
     private final int[] viewportIds = new int[ClientSlots.MAX_SLOTS];
     private ViewportLayout layout = ViewportLayout.SINGLE;
     private SplitOrientation twoPlayerOrientation = SplitOrientation.VERTICAL;
+    private int fullWindowPresentations;
     @Nullable
     private ViewportTable viewportTable;
     @Nullable
@@ -129,6 +130,14 @@ public final class ViewportManager {
         return this.effectiveViewportTable().viewport(this.viewportIds[slotId]);
     }
 
+    @Nullable
+    public ViewportArea presentedViewportOrNull(int slotId) {
+        if (!this.isPresented(slotId) || this.viewportTable == null) {
+            return null;
+        }
+        return this.viewportTable.viewport(this.viewportIds[slotId]);
+    }
+
     public ViewportArea viewport(int slotId) {
         ViewportArea viewport = this.viewportOrNull(slotId);
         if (viewport == null) {
@@ -142,10 +151,9 @@ public final class ViewportManager {
     }
 
     public int viewportCount() {
-        ViewportTable table = this.usesEditorLayout()
-            ? this.fullWindowViewportTable
-            : this.viewportTable;
-        return table != null ? table.size() : this.presentedCount();
+        boolean fullWindow = this.usesFullWindowLayout();
+        ViewportTable table = fullWindow ? this.fullWindowViewportTable : this.viewportTable;
+        return table != null ? table.size() : fullWindow ? 1 : this.presentedCount();
     }
 
     public boolean hasWindowMetrics() {
@@ -257,12 +265,21 @@ public final class ViewportManager {
         );
     }
 
+    public FullWindowPresentation presentPrimaryFullWindow() {
+        this.fullWindowPresentations++;
+        return new FullWindowPresentation();
+    }
+
+    private boolean usesFullWindowLayout() {
+        return this.fullWindowPresentations > 0 || this.usesEditorLayout();
+    }
+
     private ViewportLayout effectiveLayout() {
-        return this.usesEditorLayout() ? ViewportLayout.SINGLE : this.layout;
+        return this.usesFullWindowLayout() ? ViewportLayout.SINGLE : this.layout;
     }
 
     private ViewportTable effectiveViewportTable() {
-        ViewportTable table = this.usesEditorLayout()
+        ViewportTable table = this.usesFullWindowLayout()
             ? this.fullWindowViewportTable
             : this.viewportTable;
         if (table == null) {
@@ -291,5 +308,20 @@ public final class ViewportManager {
     }
 
     public record SlotViewport(Slots slot, ViewportArea viewport) {
+    }
+
+    public final class FullWindowPresentation implements AutoCloseable {
+        private boolean closed;
+
+        private FullWindowPresentation() {
+        }
+
+        @Override
+        public void close() {
+            if (!this.closed) {
+                this.closed = true;
+                ViewportManager.this.fullWindowPresentations--;
+            }
+        }
     }
 }

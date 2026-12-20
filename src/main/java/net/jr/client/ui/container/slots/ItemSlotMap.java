@@ -35,8 +35,8 @@ public final class ItemSlotMap {
                 throw new IllegalStateException("ItemSlotGroup duplicado en ItemSlotMap: " + group);
             }
 
-            if (slice.size() != group.count()) {
-                throw new IllegalStateException("ItemSlotGroup " + group + " esperaba " + group.count() + " slots y recibio " + slice.size());
+            if (!group.acceptsCount(slice.size())) {
+                throw new IllegalStateException("Invalid slot count for " + group + ": " + slice.size());
             }
 
             map.slices[group.ordinal()] = slice;

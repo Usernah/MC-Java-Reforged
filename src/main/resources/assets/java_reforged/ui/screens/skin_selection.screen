@@ -1,0 +1,32 @@
+screen {
+    background {
+        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+    }
+
+    content {
+        ::OPTIONS_CONTROLS.header("skin.java_reforged.title")
+        ::OPTIONS_CONTROLS.done_button()
+
+        skin_carousel {
+            id: "skin_carousel"
+            anchor: top_center
+            x: 0
+            y: if (${is.small}) 100 else 57
+            w: if (${is.small}) 999 else 571
+            h: if (${is.small}) 417 else 238
+
+            renderables {
+                text {
+                    literal: ${this.selected_name}
+                    x: mat(${this.width} / 2)
+                    y: if (${is.small}) mat(${this.height} - 30) else mat(${this.height} - 15)
+                    align: center
+                    scale: ::OPTIONS_CONTROLS.label_scale
+                    color: ::TEXT_BASE.text_color
+                    shadow_color: ::TEXT_BASE.shadow_color
+                    font: ${fonts.java_reforged.minecraft_sevenv4}
+                }
+            }
+        }
+    }
+}

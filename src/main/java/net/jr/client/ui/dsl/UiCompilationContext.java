@@ -14,6 +14,7 @@ final class UiCompilationContext {
     private final State state = new State();
     private UiDocument document;
     private UiLanguageProfile profile;
+    int collectionDepth;
 
     UiCompilationContext(Map<Asset, UiDocument> documents, Map<String, UiDocument> styles) {
         this.documents = Map.copyOf(documents);
@@ -25,6 +26,7 @@ final class UiCompilationContext {
         this.profile = UiLanguageProfile.forType(document.type());
         this.diagnostics.clear();
         this.state.clear();
+        this.collectionDepth = 0;
     }
 
     UiDocument document() {

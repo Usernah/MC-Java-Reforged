@@ -1,13 +1,17 @@
 package net.jr.client.components.widgets;
 
 import net.jr.client.components.interfaces.IWidgetRenderer;
+import net.jr.client.components.interfaces.IWidgetSoundHandler;
 import net.jr.client.components.navigation.UiAction;
+import net.jr.client.ui.dsl.DslNode;
+import net.jr.client.ui.dsl.UiDslKind;
 import net.jr.registry.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
@@ -18,8 +22,16 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntPredicate;
+import org.lwjgl.glfw.GLFW;
 
 public class SliderElement extends JavaBaseWidget {
+    public static final UiDslKind<SliderElement> DSL = new UiDslKind<>("slider", SliderElement.class);
+    private static final IWidgetSoundHandler FOCUS_SOUND = (manager, widget, event) -> {
+        if (event == IWidgetSoundHandler.Event.FOCUS) {
+            manager.play(SimpleSoundInstance.forUI(ModSounds.UI_HOVER.get(), 1.0F, 1.0F));
+        }
+    };
 
     public enum ValueMode {
         NONE,
@@ -28,6 +40,8 @@ public class SliderElement extends JavaBaseWidget {
     }
 
     private final ScrollbarElement scrollbar;
+    private final boolean dslBacked;
+    private final float dslHandleWidth;
 
     private ValueMode valueMode =
             ValueMode.NONE;
@@ -46,6 +60,7 @@ public class SliderElement extends JavaBaseWidget {
 
     private Consumer<SliderElement> onChange =
             ignored -> {};
+    private IntPredicate focusAdjustment = ignored -> false;
 
     private IWidgetRenderer renderer;
 
@@ -56,23 +71,58 @@ public class SliderElement extends JavaBaseWidget {
             int height
     ) {
         super(x, y, width, height, Component.empty());
+        this.setSoundHandler(FOCUS_SOUND);
+        this.dslBacked = false;
+        this.dslHandleWidth = 0.0F;
+        this.scrollbar = this.createScrollbar(x, y, width, height);
+    }
 
-        this.scrollbar =
-                new ScrollbarElement(
-                        x,
-                        y,
-                        width,
-                        height
-                );
+    public SliderElement(DslNode dsl) {
+        super(dsl, Component.empty());
+        this.setSoundHandler(FOCUS_SOUND);
+        this.dslBacked = true;
+        this.dslHandleWidth = Math.max(1, dsl.numberOr("handle_width", 10));
+        this.scrollbar = this.createScrollbar(this.getX(), this.getY(), this.getWidth(), this.getHeight());
+        this.scrollbar.setHandleSize(this.dslHandleWidth);
+        this.setRange(0.0, 1.0);
+        this.completeDslConstruction(DSL);
+    }
 
-        this.scrollbar.setOrientation(
+    private ScrollbarElement createScrollbar(int x, int y, int width, int height) {
+        ScrollbarElement scrollbar = new ScrollbarElement(x, y, width, height);
+
+        scrollbar.setOrientation(
                 ScrollbarElement.Orientation.HORIZONTAL
         );
 
-        this.scrollbar.onPositionChange(
+        scrollbar.onPositionChange(
                 this::applyScrollbarPosition
         );
-        this.scrollbar.setSoundHandler((handler, widget, event) -> {});
+        scrollbar.setSoundHandler((handler, widget, event) -> {});
+        return scrollbar;
+    }
+
+    private void syncDslScrollbarBounds() {
+        if (this.dslBacked) {
+            this.scrollbar.setPosition(this.getX(), this.getY());
+            this.scrollbar.setSize(this.getWidth(), this.getHeight());
+            this.scrollbar.setHandleThickness(this.getHeight());
+        }
+    }
+
+    @Override
+    protected Object resolveDslProperty(String name) {
+        return switch (name) {
+            case "progress" -> switch (this.valueMode) {
+                case NUMERIC -> (this.numericValue - this.minValue) / (this.maxValue - this.minValue);
+                case LIST -> this.listValues.size() <= 1 ? 0.0 : (double)this.selectedIndex / (this.listValues.size() - 1);
+                case NONE -> this.scrollbar.position();
+            };
+            case "editing" -> this.isEditing();
+            case "handle_width" -> this.dslHandleWidth;
+            case "value_text" -> this.getMessage().getString();
+            default -> super.resolveDslProperty(name);
+        };
     }
 
     public ValueMode valueMode() {
@@ -156,6 +206,10 @@ public class SliderElement extends JavaBaseWidget {
 
     public double step() {
         return this.step;
+    }
+
+    public void setFocusAdjustment(IntPredicate adjustment) {
+        this.focusAdjustment = adjustment;
     }
 
     public void setStep(double step) {
@@ -301,6 +355,7 @@ public class SliderElement extends JavaBaseWidget {
             int mouseY,
             float partialTick
     ) {
+        this.syncDslScrollbarBounds();
         super.extractWidgetRenderState(
                 guiGraphics,
                 mouseX,
@@ -335,13 +390,19 @@ public class SliderElement extends JavaBaseWidget {
             return false;
         }
 
+        this.syncDslScrollbarBounds();
         double previous = this.valuePosition();
         boolean handled = this.scrollbar.mouseClicked(
                 event,
                 doubleClick
         );
-        if (handled && this.valueChangedSince(previous)) {
-            playFeedback(Minecraft.getInstance().getSoundManager(), SoundFeedback.CHAR);
+        if (handled) {
+            if (this.dslBacked) {
+                this.setPressed(true);
+                this.playFeedback(SoundFeedback.CLICK);
+            } else if (this.valueChangedSince(previous)) {
+                this.playFeedback(SoundFeedback.CHAR);
+            }
         }
         return handled;
     }
@@ -353,13 +414,15 @@ public class SliderElement extends JavaBaseWidget {
 
     @Override
     public ComponentPath nextFocusPath(FocusNavigationEvent event) {
-        return this.active && this.visible()
-            ? ComponentPath.leaf(this)
-            : null;
+        return this.visible() ? super.nextFocusPath(event) : null;
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (this.dslBacked) {
+            this.setPressed(false);
+            this.syncScrollbarFromValue();
+        }
         return this.scrollbar.mouseReleased(event);
     }
 
@@ -470,6 +533,19 @@ public class SliderElement extends JavaBaseWidget {
         return false;
     }
 
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (!this.dslBacked) return super.keyPressed(event);
+        return switch (event.key()) {
+            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_SPACE ->
+                this.handleUiAction(UiAction.ACCEPT);
+            case GLFW.GLFW_KEY_LEFT -> this.handleUiAction(UiAction.MOVE_LEFT);
+            case GLFW.GLFW_KEY_RIGHT -> this.handleUiAction(UiAction.MOVE_RIGHT);
+            case GLFW.GLFW_KEY_ESCAPE -> this.handleUiAction(UiAction.CANCEL);
+            default -> super.keyPressed(event);
+        };
+    }
+
     private void playFeedback(SoundFeedback feedback) {
         playFeedback(Minecraft.getInstance().getSoundManager(), feedback);
     }
@@ -500,6 +576,10 @@ public class SliderElement extends JavaBaseWidget {
 
         if (this.valueMode != ValueMode.NUMERIC) {
             return false;
+        }
+
+        if (this.focusAdjustment.test(delta)) {
+            return this.valueChangedSince(previous);
         }
 
         double amount =

@@ -1,0 +1,68 @@
+container {
+    background {
+        ::GRAPHICS.panel_bounds(0, 16, 520, 560)
+    }
+
+    content {
+
+        ::TEXT_BASE.rInventoryTitleScaled(${crafting.title}, 260, 16, center, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${crafting.inventory_title}, 26, 266, left, 3)
+
+        item_slots {
+            id: "menu"
+            map: "crafting_table"
+
+            grid {
+                group: "crafting_grid_3x3"
+                x: 76
+                y: 72
+                columns: 3
+                width: 52
+                height: 52
+                item_size: 48
+                background { ::GRAPHICS.slot(0,0,${this.width},${this.height}) }
+            }
+
+            point {
+                group: "crafting_result"
+                index: 0
+                x: 356
+                y: 108
+                width: 84
+                height: 84
+                item_size: 76
+                background { ::GRAPHICS.slot_alt(-2, -2, mat(${this.width} + 4), mat(${this.height} + 4)) }
+            }
+
+            grid {
+                group: "player_inventory"
+                x: 26
+                y: 301
+                columns: 9
+                width: 52
+                height: 52
+                item_size: 48
+
+                background {
+                ::GRAPHICS.slot(0,0,${this.width},${this.height})
+                }
+            }
+
+            grid {
+                group: "player_hotbar"
+                x: 26
+                y: 480
+                columns: 9
+                width: 52
+                height: 52
+                item_size: 48
+
+                background {
+                ::GRAPHICS.slot(0,0,${this.width},${this.height})
+                }
+            }
+        }
+
+        ::GRAPHICS.recipe_arrow(269, 129, 50, 42)
+    }
+}

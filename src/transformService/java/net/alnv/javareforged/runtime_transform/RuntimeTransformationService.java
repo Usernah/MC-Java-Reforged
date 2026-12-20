@@ -16,7 +16,6 @@ public final class RuntimeTransformationService implements ClassProcessorProvide
         } else {
             collector.add(new TerrainLifecycleProcessor());
         }
-        collector.add(new BetterCombatCompatProcessor());
         LOGGER.debug("JavaReforged runtime class processors registered");
     }
 }

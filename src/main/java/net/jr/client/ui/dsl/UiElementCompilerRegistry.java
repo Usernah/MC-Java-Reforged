@@ -18,11 +18,16 @@ final class UiElementCompilerRegistry {
         UiTextCompiler text = new UiTextCompiler(context);
         UiTextBoxCompiler textBox = new UiTextBoxCompiler(context, text);
         this.register(new UiImageCompiler(context));
+        this.register(new UiItemCompiler(context));
+        this.register(new UiItemPreviewCompiler(context, "map_preview", UiCompiledDocument.ItemPreviewKind.MAP));
+        this.register(new UiItemPreviewCompiler(context, "banner", UiCompiledDocument.ItemPreviewKind.BANNER));
         this.register(new UiVideoCompiler(context));
         this.register(new UiRectangleCompiler(context));
         this.register(text);
         this.register(textBox);
-        this.registerLayout(new UiGridCompiler());
+        this.registerLayout(new UiGridCompiler("grid"));
+        this.registerLayout(new UiGridCompiler("grid_list"));
+        this.registerLayout(new UiScrollbarCompiler());
         this.registerLayout(new UiCanvasCompiler());
         this.registerLayout(new UiLoadingBarCompiler());
     }

@@ -1,0 +1,152 @@
+container {
+    ::CATALOG_CELLS.category_tabs(0, 51, 124, 96, -4, ::CATALOG_CELLS.crafting_tab_capacity, "horizontal")
+
+    background {
+        bounds {
+            safe_zone: true
+            x: 0
+            y: 0
+            w: 964
+            h: 640
+        }
+
+        ::GRAPHICS.panel_fhd(0, 127, 964, 513)
+        ::GRAPHICS.recipe_list_background_fhd(26, 198, 824, 144)
+        ::GRAPHICS.inset_background_fhd(26, 350, 452, 264)
+        ::GRAPHICS.inset_background_fhd(488, 350, 452, 264)
+    }
+
+    content {
+        if (${crafting.show_page_label}) {
+            text {
+                literal: ${crafting.page_label}
+                font: ${global.font}
+                x: 880
+                y: 20
+                align: right
+                scale: 3
+                color: ::TEXT_BASE.text_color
+                outline: ::TEXT_BASE.outline_color
+            }
+        }
+
+        if (${crafting.show_tab_title}) {
+            ::TEXT_BASE.rInventoryTitleScaled(${crafting.tab_title}, 482, 160, center, 3)
+        }
+
+        textbox {
+            x: 42
+            y: 366
+            w: 420
+            h: 30
+            max_lines: 1
+
+            text {
+                literal: ${crafting.result_title}
+                font: ${global.font}
+                align: center
+                scale: 3
+                color: ::TEXT_BASE.title_color
+            }
+        }
+
+        ::TEXT_BASE.rInventoryTitleScaled(${crafting.inventory_title}, 714, 366, center, 3)
+
+        item_slots {
+            id: "menu"
+            map: "survival_crafting"
+
+            background {
+                ::GRAPHICS.slot_fhd(0, 0, ${this.width}, ${this.height})
+            }
+
+            grid {
+                group: "player_crafting_grid"
+                x: 95
+                y: 439
+                columns: 2
+                size: 58
+                item_size: 54
+            }
+
+            point {
+                group: "player_crafting_result"
+                index: 0
+                x: 305
+                y: 453
+                size: 88
+                item_size: 80
+                background {
+                    ::GRAPHICS.slot_alt_fhd(-2, -2, mat(${this.width} + 4), mat(${this.height} + 4))
+                }
+            }
+
+            grid {
+                group: "player_inventory"
+                x: 516
+                y: 402
+                columns: 9
+                size: 44
+                item_size: 40
+            }
+
+            line {
+                group: "player_hotbar"
+                x: 516
+                y: 558
+                size: 44
+                item_size: 40
+            }
+        }
+
+        ::GRAPHICS.recipe_arrow(233, 476, 50, 42)
+
+        edit_box {
+            id: "search"
+            x: 282
+            y: 147
+            w: 400
+            h: 44
+            font: ${global.font}
+            max_length: 64
+            text_x: 8
+            text_y: 14
+            text_scale: 3
+            visible_text_width: 128
+            cursor_max_x: 384
+
+            renderables {
+                ::GRAPHICS.edit_box(0, 0, ${this.width}, ${this.height}, true)
+
+                text {
+                    literal: if (${this.empty}) ${this.hint} else ${this.visible_text}
+                    x: ${this.text_x}
+                    y: ${this.text_y}
+                    scale: ${this.text_scale}
+                    color: if (${this.empty}) ::TEXT_BASE.hint_color else ::TEXT_BASE.text_color
+                    font: ${this.font}
+                }
+
+                if (${this.cursor_visible}) {
+                    text {
+                        literal: "|"
+                        x: ${this.cursor_x}
+                        y: ${this.text_y}
+                        scale: ${this.text_scale}
+                        color: ::TEXT_BASE.text_color
+                        font: ${this.font}
+                    }
+                }
+            }
+        }
+
+        ::CATALOG_CELLS.recipe_grid(30, 202, 12, 2, 68, 68, 60, vertical(left)) {
+            ::CATALOG_CELLS.catalog_scrollbar(850, 0, 34, 136, 28, 44)
+        }
+
+        @@collection {
+            source: ${crafting.categories}
+            ::CATALOG_CELLS.recipe_tab(-4, 33, 18, 58)
+        }
+    }
+}

@@ -1,8 +1,9 @@
 package net.jr.client.ui.dsl;
 
-import net.jr.client.components.elements.VisualAnchor;
 import net.jr.client.components.widgets.GridDirection;
 import net.jr.client.ui.dsl.UiCompiledDocument.GridDefinition;
+import net.jr.client.ui.dsl.UiCompiledDocument.EntryDefinition;
+import net.jr.client.ui.dsl.UiCompiledDocument.ScrollbarDefinition;
 import net.jr.client.ui.dsl.UiDocument.Node;
 import net.jr.client.ui.dsl.UiDocument.Property;
 import net.jr.client.ui.dsl.UiDocument.Statement;
@@ -16,9 +17,15 @@ import java.util.List;
 import java.util.Map;
 
 final class UiGridCompiler implements UiLayoutCompiler {
+    private final String name;
+
+    UiGridCompiler(String name) {
+        this.name = name;
+    }
+
     @Override
     public String name() {
-        return "grid";
+        return this.name;
     }
 
     @Override
@@ -36,11 +43,13 @@ final class UiGridCompiler implements UiLayoutCompiler {
         Map<String, Value> properties = new LinkedHashMap<>();
         List<Statement> children = new ArrayList<>();
         List<String> allowed = List.of(
-            "id", "anchor", "x", "y", "columns", "horizontal_gap", "vertical_gap", "direction"
+            "id", "anchor", "safe_zone", "x", "y", "columns", "horizontal_gap", "vertical_gap", "direction"
         );
+        boolean scrollable = this.name.equals("grid_list");
         for (Statement statement : node.body()) {
             if (statement instanceof Property property) {
-                if (!allowed.contains(property.name())) {
+                if (!allowed.contains(property.name()) && !(scrollable
+                        && List.of("w", "h", "cell_width", "cell_height", "clip_padding").contains(property.name()))) {
                     context.report(context.elements().error(document, property.position(),
                         "Unsupported property '" + property.name() + "' in 'grid'"));
                     continue;
@@ -57,11 +66,35 @@ final class UiGridCompiler implements UiLayoutCompiler {
         Value anchor = properties.get("anchor");
         Value horizontalGap = properties.get("horizontal_gap");
         Value verticalGap = properties.get("vertical_gap");
+        var expressions = context.elements().expressions();
+        String id = context.elements().id(document, node);
+        UiCompiledDocument.GridListViewport viewport = scrollable
+            ? new UiCompiledDocument.GridListViewport(
+                expressions.number(document, requireGridProperty(document, node, properties, "w"), false, 0),
+                expressions.number(document, requireGridProperty(document, node, properties, "h"), false, 0),
+                properties.containsKey("cell_width")
+                    ? expressions.integer(document, properties.get("cell_width"), false, 0) : expressions.constant(0),
+                properties.containsKey("cell_height")
+                    ? expressions.integer(document, properties.get("cell_height"), false, 0) : expressions.constant(0),
+                properties.containsKey("clip_padding")
+                    ? expressions.number(document, properties.get("clip_padding"), false, 0) : expressions.constant(0.0F)
+            )
+            : null;
+        List<EntryDefinition> entries = new ArrayList<>();
+        ScrollbarDefinition scrollbar = null;
+        for (EntryDefinition entry : context.compile(document, children, false, Map.of(), expansionStack, scrollable)) {
+            if (entry instanceof ScrollbarDefinition definition) {
+                if (scrollbar != null) {
+                    throw context.elements().error(document, node.position(), "A grid_list can only contain one scrollbar");
+                }
+                scrollbar = definition;
+            } else {
+                entries.add(entry);
+            }
+        }
         return new GridDefinition(
-            context.elements().id(document, node),
-            anchor == null
-                ? context.elements().expressions().constant(VisualAnchor.NONE)
-                : context.elements().expressions().visualAnchor(document, anchor, false, 0),
+            id,
+            expressions.visualAnchor(document, anchor, properties.get("safe_zone"), false),
             context.elements().expressions().number(document, requireGridProperty(document, node, properties, "x"), false, 0),
             context.elements().expressions().number(document, requireGridProperty(document, node, properties, "y"), false, 0),
             context.elements().expressions().integer(document, requireGridProperty(document, node, properties, "columns"), false, 0),
@@ -73,7 +106,9 @@ final class UiGridCompiler implements UiLayoutCompiler {
                 false,
                 0
             ),
-            context.compile(document, children, false, Map.of(), expansionStack)
+            viewport,
+            scrollbar,
+            entries
         );
     }
 

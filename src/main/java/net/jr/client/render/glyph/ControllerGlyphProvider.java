@@ -24,6 +24,8 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 public final class ControllerGlyphProvider implements GlyphProvider {
+    // Temporarily use the normal glyph in both states until the pixel art is finalized.
+    private static final boolean USE_PRESSED_GLYPH_TEXTURES = false;
     private static final String DEFAULTS_ID = "_defaults";
     private static final Set<String> ALLOWED_FIELDS = Set.of(
         "asset", "h", "press_asset", "advance", "offset_x", "offset_y"
@@ -116,7 +118,7 @@ public final class ControllerGlyphProvider implements GlyphProvider {
         }
 
         Asset asset = null;
-        if (pressed && definition.pressAsset() != null) {
+        if (USE_PRESSED_GLYPH_TEXTURES && pressed && definition.pressAsset() != null) {
             asset = themedAsset(root, definition.pressAsset(), true);
         }
         if (asset == null) {

@@ -36,6 +36,11 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MINIGAMES_BATTLE_GRACE = register("minigames.battle.grace");
     public static final DeferredHolder<SoundEvent, SoundEvent> MINIGAMES_BATTLE_GRACEZERO = register("minigames.battle.gracezero");
     public static final DeferredHolder<SoundEvent, SoundEvent> MINIGAMES_BATTLE_SHOWDOWN = register("minigames.battle.showdown");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MINIGAMES_ELYTRA_BOOST = register("minigames.elytra.boost");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MINIGAMES_ELYTRA_START = register("minigames.elytra.cd_zero");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MINIGAMES_ELYTRA_CHECKPOINT = register("minigames.elytra.checkpoint");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MINIGAMES_ELYTRA_RESPAWN = register("minigames.elytra.respawn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MINIGAMES_MUSIC_ELYTRA_VANILLA = register("minigames.music.elytra.vanilla");
     public static final DeferredHolder<SoundEvent, SoundEvent> MINIGAMES_LOBBY_LOBBY = register("minigames.lobby.lobby");
     public static final DeferredHolder<SoundEvent, SoundEvent> MINIGAMES_LOBBY_LOBBYACCENT = register("minigames.lobby.lobbyaccent");
     public static final DeferredHolder<SoundEvent, SoundEvent> MINIGAMES_LOBBY_LOBBYZERO = register("minigames.lobby.lobbyzero");

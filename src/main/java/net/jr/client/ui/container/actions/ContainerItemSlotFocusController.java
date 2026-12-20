@@ -147,21 +147,29 @@ public final class ContainerItemSlotFocusController {
     }
 
     public static FocusedItemSlotCenter getFocusedItemSlotCenter(AbstractContainerScreen<?> screen) {
+        ScreenRectangle bounds = getFocusedItemSlotBounds(screen);
+        return bounds == null ? null : new FocusedItemSlotCenter(
+            bounds.left() + bounds.width() / 2.0D,
+            bounds.top() + bounds.height() / 2.0D
+        );
+    }
+
+    public static ScreenRectangle getFocusedItemSlotBounds(AbstractContainerScreen<?> screen) {
         CustomItemSlotLayout layout = CustomItemSlotLayout.active(screen);
         if (layout != null) {
             Slot slot = layout.itemSlotLayer().getFocusedItemSlot();
             ItemSlotPos position = slot == null ? null : layout.itemSlotGrid().get(slot.index);
-            return position == null ? null : new FocusedItemSlotCenter(
-                position.x() + position.width() / 2.0D,
-                position.y() + position.height() / 2.0D
+            return position == null ? null : new ScreenRectangle(
+                position.x(), position.y(), position.width(), position.height()
             );
         }
         Slot slot = focused(screen);
         if (slot == null) return null;
         AbstractContainerScreenAccessor access = accessor(screen);
-        return new FocusedItemSlotCenter(
-            access.javaReforged$getLeftPos() + slot.x + 8,
-            access.javaReforged$getTopPos() + slot.y + 8
+        return new ScreenRectangle(
+            access.javaReforged$getLeftPos() + slot.x,
+            access.javaReforged$getTopPos() + slot.y,
+            16, 16
         );
     }
 
@@ -209,6 +217,7 @@ public final class ContainerItemSlotFocusController {
                 return false;
             }
             screen.clearFocus();
+            layout.onItemSlotFocused();
             layout.itemSlotLayer().setFocusedItemSlot(slot);
             syncCursorToItemSlot(layout.itemSlotGrid(), slot);
             return true;

@@ -6,6 +6,7 @@ import javax.annotation.Nullable;
 import net.jr.api.client.input.IGamepad;
 import net.jr.Java_reforged;
 import net.jr.client.runtime.ClientRuntime;
+import net.jr.client.runtime.input.ScreenTransitionSoundScope;
 import net.jr.client.user.UserProfile;
 import net.jr.client.runtime.ui.SlotScreenTransitionHandler;
 import net.jr.client.runtime.client.ReadinessPolicy;
@@ -20,7 +21,9 @@ public final class PreJoinWorldLoad {
     private static boolean active;
     private static boolean loadingObserved;
     private static boolean leftSourceScreen;
+    private static boolean preparingPlayers;
     private static @Nullable Screen sourceScreen;
+    private static @Nullable ScreenTransitionSoundScope.Scope soundScope;
 
     private PreJoinWorldLoad() {
     }
@@ -33,7 +36,12 @@ public final class PreJoinWorldLoad {
         reset();
         sourceScreen = source;
         PENDING_PLAYERS.putAll(pendingPlayers);
+        soundScope = ScreenTransitionSoundScope.open();
         active = true;
+        Java_reforged.LOGGER.info(
+            "[PreJoin] Beginning world load with pending slots {}",
+            PENDING_PLAYERS.keySet()
+        );
         try {
             openWorld.run();
         } catch (RuntimeException | Error error) {
@@ -48,7 +56,7 @@ public final class PreJoinWorldLoad {
         }
 
         Screen screen = minecraft.gui.screen();
-        if (screen instanceof LevelLoadingScreen || minecraft.getSingleplayerServer() != null) {
+        if (screen instanceof LevelLoadingScreen || ReadinessPolicy.worldBound(0)) {
             loadingObserved = true;
         } else if (!loadingObserved && screen != sourceScreen) {
             leftSourceScreen = true;
@@ -62,6 +70,7 @@ public final class PreJoinWorldLoad {
             return;
         }
 
+        preparingPlayers = true;
         if (!joinNextPlayerInOrder(minecraft)) {
             return;
         }
@@ -84,17 +93,26 @@ public final class PreJoinWorldLoad {
 
 
     public static void onMinecraftDisconnect() {
-        if (!active || loadingObserved) {
-            reset();
+        if (active && !preparingPlayers) {
+            Java_reforged.LOGGER.info(
+                "[PreJoin] Ignoring primary disconnect while opening the selected world"
+            );
+            return;
         }
+        reset();
     }
 
     public static void reset() {
         active = false;
         loadingObserved = false;
         leftSourceScreen = false;
+        preparingPlayers = false;
         sourceScreen = null;
         PENDING_PLAYERS.clear();
+        if (soundScope != null) {
+            soundScope.close();
+            soundScope = null;
+        }
     }
 
     private static boolean joinNextPlayerInOrder(Minecraft minecraft) {
@@ -111,6 +129,12 @@ public final class PreJoinWorldLoad {
                 }
 
                 PendingPlayer pending = entry.getValue();
+                Java_reforged.LOGGER.info(
+                    "[PreJoin] Preparing slot {} with gamepad '{}' and user '{}'",
+                    slotId,
+                    pending.gamepad().identity().displayName(),
+                    pending.user().displayName()
+                );
                 runtime.input().join().joinWithoutPresenting(
                     minecraft,
                     pending.gamepad(),

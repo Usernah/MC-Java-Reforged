@@ -1,5 +1,6 @@
 package net.jr.mixin;
 
+import net.jr.client.ui.render.composition.GuiCompositionScope;
 import net.jr.client.ui.tooltip.TooltipBackgroundPass;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
@@ -22,7 +23,8 @@ public abstract class TooltipRenderUtilMixin {
         @Nullable Identifier style,
         CallbackInfo callback
     ) {
-        if (TooltipBackgroundPass.extractWithPadding(graphics, x, y, width, height, 4, style)) {
+        if (GuiCompositionScope.isExtractingScreenFramebuffer()
+                && TooltipBackgroundPass.extractWithPadding(graphics, x, y, width, height, style)) {
             callback.cancel();
         }
     }

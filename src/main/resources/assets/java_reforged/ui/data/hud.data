@@ -1,0 +1,9 @@
+effects_background_size: 72
+effects_icon_size: 52
+effects_padding_x: 1
+effects_padding_y: 2
+effects_row_start: 70
+effects_background: ::ASSETS.toast_background
+effects_background_ambient: ::ASSETS.toast_background_ambient
+effects_background_config: if (${ui.fhd}) "fhd" else "hd"
+toast_top_margin: 35

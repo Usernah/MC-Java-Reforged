@@ -15,7 +15,6 @@ public final class MessageScreen extends Screen implements DslScreen {
     private Component title;
     private Component content;
     private boolean error;
-    private boolean closeWhenGameplayReady;
     private final LoadingTextProvider loadingTexts =
         new LoadingTextProvider(TIP_INTERVAL_TICKS);
 
@@ -72,15 +71,6 @@ public final class MessageScreen extends Screen implements DslScreen {
         return this.error;
     }
 
-    public MessageScreen closeWhenGameplayReady() {
-        this.closeWhenGameplayReady = true;
-        return this;
-    }
-
-    public boolean closesWhenGameplayReady() {
-        return this.closeWhenGameplayReady;
-    }
-
     public Component currentTip() {
         return this.loadingTexts.current();
     }
@@ -98,7 +88,6 @@ public final class MessageScreen extends Screen implements DslScreen {
     ) {
         this.extractPanorama(graphics, partialTick);
         this.extractBlurredBackground(graphics);
-        this.extractMenuBackground(graphics);
         this.extractDslBackground(graphics, mouseX, mouseY, partialTick);
     }
 

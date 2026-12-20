@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.jr.api.client.ui.UiScreenFile;
 import net.jr.client.components.widgets.JavaBaseWidget;
+import net.jr.client.sound.action.WidgetSoundRouter;
 import net.jr.client.ui.cursor.ScreenMousePositionResolver;
 import net.jr.client.ui.container.DslContainerBridge;
 import net.jr.client.ui.dsl.DslHostBridge;
@@ -27,6 +28,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ScreenMixin implements DslScreenBridge, DslHostBridge {
     @Unique
     private DslScreenContext javaReforged$dslContext;
+    @Unique
+    private boolean javaReforged$firstWidgetFrame = true;
 
     @Shadow
     protected abstract <T extends GuiEventListener & NarratableEntry> T addWidget(T widget);
@@ -77,6 +80,18 @@ public abstract class ScreenMixin implements DslScreenBridge, DslHostBridge {
         }
     }
 
+    @WrapMethod(method = "init(II)V")
+    private void javaReforged$muteOpeningFocus(int width, int height, Operation<Void> original) {
+        this.javaReforged$firstWidgetFrame = true;
+        WidgetSoundRouter.withoutFocusAndHover(() -> original.call(width, height));
+    }
+
+    @WrapMethod(method = "rebuildWidgets")
+    private void javaReforged$muteRebuiltFocus(Operation<Void> original) {
+        this.javaReforged$firstWidgetFrame = true;
+        WidgetSoundRouter.withoutFocusAndHover(() -> original.call());
+    }
+
     @WrapMethod(method = "extractRenderStateWithTooltipAndSubtitles")
     private void javaReforged$extractDslScreen(
         GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, Operation<Void> original
@@ -84,11 +99,14 @@ public abstract class ScreenMixin implements DslScreenBridge, DslHostBridge {
         DslUiContext<?> context = (Object)this instanceof DslContainerBridge containerBridge
             ? containerBridge.javaReforged$peekDslContainerContext()
             : this.javaReforged$dslContext;
-        if (context == null) {
-            original.call(graphics, mouseX, mouseY, partialTick);
-            return;
+        Runnable extraction = () -> original.call(graphics, mouseX, mouseY, partialTick);
+        Runnable render = context == null ? extraction : () -> context.extractScreen(extraction);
+        if (this.javaReforged$firstWidgetFrame) {
+            this.javaReforged$firstWidgetFrame = false;
+            WidgetSoundRouter.withoutFocusAndHover(render);
+        } else {
+            render.run();
         }
-        context.extractScreen(() -> original.call(graphics, mouseX, mouseY, partialTick));
     }
 
     @ModifyVariable(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("HEAD"), argsOnly = true, ordinal = 0)

@@ -201,7 +201,11 @@ public final class GamepadBindingRegistry {
     }
 
     public void suppressHeldInputs() {
-        this.evaluator().suppressHeldInputs();
+        this.suppressHeldInputs(GamepadDigitalInput.values());
+    }
+
+    public void suppressHeldInputs(GamepadDigitalInput... inputs) {
+        this.evaluator().suppressHeldInputs(inputs);
     }
 
     public Map<String, GamepadInputChord> snapshotBindings() {
@@ -305,6 +309,7 @@ public final class GamepadBindingRegistry {
         defaults.put("key.drop", chord(GamepadDigitalInput.BUTTON_RIGHT));
         defaults.put("key.togglePerspective", chord(GamepadDigitalInput.STICK_LEFT_BUTTON));
         defaults.put("key.sneak", chord(GamepadDigitalInput.STICK_RIGHT_BUTTON));
+        defaults.put("key.socialInteractions", chord(GamepadDigitalInput.BUTTON_SELECT));
         defaults.put(ModKeyBindings.UI_CONFIRM.getName(), chord(GamepadDigitalInput.BUTTON_DOWN));
         defaults.put(ModKeyBindings.UI_BACK.getName(), chord(GamepadDigitalInput.BUTTON_RIGHT));
         defaults.put(ModKeyBindings.UI_ALTERNATE.getName(), chord(GamepadDigitalInput.BUTTON_LEFT));

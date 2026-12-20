@@ -5,7 +5,9 @@ import net.jr.api.client.ui.DslScreen;
 import net.jr.api.client.ui.UiScreenFile;
 import net.jr.client.components.widgets.Button;
 import net.jr.client.runtime.session.DisconnectHandler;
+import net.jr.client.ui.dsl.UiDocumentManager;
 import net.jr.registry.ModUi;
+import net.jr.screens.LoadingMessageScreen;
 import net.jr.screens.skin.SkinSelectionScreen;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -51,7 +53,10 @@ public class OptionsScreen extends Screen implements DslScreen, HasGamemasterPer
 
         new Button(this.dsl("telemetry")).onPress(button ->  {this.minecraft.gui.setScreen(new TelemetryInfoScreen(this, this.options));});
         new Button(this.dsl("credits_and_attribution")).onPress(button -> {this.minecraft.gui.setScreen(new CreditsAndAttributionScreen(this));});
-        new Button(this.dsl("language")).onPress(button -> {this.minecraft.gui.setScreen(new LanguageSelectScreen(this, this.minecraft.options, this.minecraft.getLanguageManager()));});
+        new Button(this.dsl("language")).onPress(button -> this.minecraft.gui.setScreen(
+            UiDocumentManager.getInstance().isCompiled(ModUi.LANGUAGE_OPTIONS_SCN)
+                ? new LanguageMenuScreen(this, this.options, this.minecraft.getLanguageManager())
+                : new LanguageSelectScreen(this, this.options, this.minecraft.getLanguageManager())));
         new Button(this.dsl("resourcepack")).onPress(button ->  {this.minecraft.gui.setScreen(new PackSelectionScreen(
                 this.minecraft.getResourcePackRepository(),
                 this::applyPacks,
@@ -64,15 +69,27 @@ public class OptionsScreen extends Screen implements DslScreen, HasGamemasterPer
     protected void init() {
         primaryClientInit();
 
-        new Button(this.dsl("graphics")).onPress(button -> {this.minecraft.gui.setScreen(new VideoSettingsScreen(this ,this.minecraft, this.minecraft.options));});
-        new Button(this.dsl("sounds")).onPress(button -> {this.minecraft.gui.setScreen(new SoundOptionsScreen(this, this.minecraft.options));});
+        new Button(this.dsl("graphics")).onPress(button -> this.minecraft.gui.setScreen(
+            UiDocumentManager.getInstance().isCompiled(ModUi.GRAPHICS_OPTIONS_SCN)
+                ? new GraphicsOptionsScreen(this, this.minecraft, this.options)
+                : new VideoSettingsScreen(this, this.minecraft, this.options)));
+        new Button(this.dsl("sounds")).onPress(button -> this.minecraft.gui.setScreen(
+            UiDocumentManager.getInstance().isCompiled(ModUi.SOUND_OPTIONS_SCN)
+                ? new SoundMenuScreen(this, this.options) : new SoundOptionsScreen(this, this.options)));
 
-        new Button(this.dsl("chat")).onPress(button -> {this.minecraft.gui.setScreen(new ChatOptionsScreen(this, this.minecraft.options ));});
-        new Button(this.dsl("controls")).onPress(button -> this.minecraft.gui.setScreen(new ControlsScreen(this, this.minecraft.options)));
+        new Button(this.dsl("chat")).onPress(button -> this.minecraft.gui.setScreen(
+            UiDocumentManager.getInstance().isCompiled(ModUi.CHAT_OPTIONS_SCN)
+                ? new ChatMenuScreen(this, this.options) : new ChatOptionsScreen(this, this.options)));
+        new Button(this.dsl("controls")).onPress(button -> this.minecraft.gui.setScreen(
+            UiDocumentManager.getInstance().isCompiled(ModUi.CONTROLS_OPTIONS_SCN)
+                ? new ControlsOptionsScreen(this, this.options)
+                : new ControlsScreen(this, this.options)));
         new Button(this.dsl("skinCustomisation")).onPress(button ->
             this.minecraft.gui.setScreen(new SkinSelectionScreen(this)));
 
-        new Button(this.dsl("accessibility")).onPress(button ->  {this.minecraft.gui.setScreen(new AccessibilityOptionsScreen(this, this.options));});
+        new Button(this.dsl("accessibility")).onPress(button -> this.minecraft.gui.setScreen(
+            UiDocumentManager.getInstance().isCompiled(ModUi.ACCESSIBILITY_OPTIONS_SCN)
+                ? new AccessibilityMenuScreen(this, this.options) : new AccessibilityOptionsScreen(this, this.options)));
         new Button(this.dsl("interface")).onPress(button ->
                 this.minecraft.gui.setScreen(new InterfaceOptionsScreen(this, this.options)));
         new Button(this.dsl("gameplay")).onPress(button ->

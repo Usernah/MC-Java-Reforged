@@ -1,0 +1,60 @@
+transition_duration_ms: 350
+walk_frequency: 3.0
+walk_amplitude: 0.35
+model_pitch: 0
+model_offset_y: 0.0625
+selected_click_radius: if (${is.small}) 126 else 72
+
+clip_x: 0
+clip_y: 0
+clip_w: if (${is.small}) 999 else 571
+clip_h: if (${is.small}) 417 else 238
+
+hidden_left_x: if (${is.small}) -79 else -45
+hidden_left_top: if (${is.small}) 58 else 33
+hidden_left_bottom: if (${is.small}) 350 else 200
+hidden_left_width: if (${is.small}) 165 else 94
+hidden_left_size: if (${is.small}) 60 else 34
+hidden_left_yaw: -30
+
+outer_left_x: if (${is.small}) 72 else 41
+outer_left_top: if (${is.small}) 46 else 26
+outer_left_bottom: if (${is.small}) 350 else 200
+outer_left_width: if (${is.small}) 182 else 104
+outer_left_size: if (${is.small}) 74 else 42
+outer_left_yaw: -30
+
+inner_left_x: if (${is.small}) 275 else 157
+inner_left_top: if (${is.small}) 25 else 14
+inner_left_bottom: if (${is.small}) 359 else 205
+inner_left_width: if (${is.small}) 214 else 122
+inner_left_size: if (${is.small}) 96 else 55
+inner_left_yaw: -30
+
+center_x: if (${is.small}) 500 else 285.5
+center_top: 0
+center_bottom: if (${is.small}) 369 else 211
+center_width: if (${is.small}) 252 else 144
+center_size: if (${is.small}) 126 else 72
+center_yaw: 0
+
+inner_right_x: if (${is.small}) 724 else 414
+inner_right_top: if (${is.small}) 25 else 14
+inner_right_bottom: if (${is.small}) 359 else 205
+inner_right_width: if (${is.small}) 214 else 122
+inner_right_size: if (${is.small}) 96 else 55
+inner_right_yaw: 30
+
+outer_right_x: if (${is.small}) 927 else 530
+outer_right_top: if (${is.small}) 46 else 26
+outer_right_bottom: if (${is.small}) 350 else 200
+outer_right_width: if (${is.small}) 182 else 104
+outer_right_size: if (${is.small}) 74 else 42
+outer_right_yaw: 30
+
+hidden_right_x: if (${is.small}) 1078 else 616
+hidden_right_top: if (${is.small}) 58 else 33
+hidden_right_bottom: if (${is.small}) 350 else 200
+hidden_right_width: if (${is.small}) 165 else 94
+hidden_right_size: if (${is.small}) 60 else 34
+hidden_right_yaw: 30

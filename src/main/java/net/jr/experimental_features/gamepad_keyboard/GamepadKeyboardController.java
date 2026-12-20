@@ -9,6 +9,8 @@ import net.jr.client.ui.overlay.ScreenOverlays;
 import net.jr.client.ui.navigation.UiInputModeController;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.network.chat.Component;
 
 public final class GamepadKeyboardController {
     private GamepadKeyboardController() {
@@ -42,7 +44,13 @@ public final class GamepadKeyboardController {
         if (gamepad == null) {
             return false;
         }
-        QwertyMenu.builder(screen.getTitle(), input)
+        boolean worldSearch = screen instanceof SelectWorldScreen;
+        Component title = worldSearch ? Component.translatable("system_ui.java_reforged.keyboard.world_search.title") : screen.getTitle();
+        Component description = Component.translatable(worldSearch
+            ? "system_ui.java_reforged.keyboard.world_search.description"
+            : "system_ui.java_reforged.keyboard.description");
+        QwertyMenu.builder(title, input)
+            .description(description)
             .activator(gamepad)
             .show();
         return true;

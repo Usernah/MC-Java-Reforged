@@ -11,15 +11,19 @@ final class DslConditionalValueTree {
     private DslConditionalValueTree() { }
 
     static Details inspect(UiCompiledDocument.SourceLocation location) {
-        if (location == null) return null;
-        UiDocument document=UiDocumentManager.getInstance().get(location.source()).orElse(null);
-        if (document==null) return null;
-        UiDocument.Value value=findStatements(document.statements(),location.line(),location.column());
+        UiDocument.Value value=sourceValue(location);
         if (!(value instanceof UiDocument.ConditionalValue conditional)) return null;
         List<Branch> branches=new ArrayList<>();
         append(branches,"true",conditional.whenTrue(),0,location);
         append(branches,"false",conditional.whenFalse(),0,location);
         return new Details(format(conditional.condition()),List.copyOf(branches));
+    }
+
+    static UiDocument.Value sourceValue(UiCompiledDocument.SourceLocation location) {
+        if (location == null) return null;
+        return UiDocumentManager.getInstance().get(location.source())
+            .map(document -> findStatements(document.statements(), location.line(), location.column()))
+            .orElse(null);
     }
 
     private static void append(List<Branch> output,String name,UiDocument.Value value,int depth,
@@ -129,7 +133,9 @@ final class DslConditionalValueTree {
         if (value instanceof UiDocument.ComparisonValue v) return format(v.left())+" "+operator(v.operator())+" "+format(v.right());
         if (value instanceof UiDocument.ArithmeticValue v) return format(v.left())+" "+operator(v.operator())+" "+format(v.right());
         if (value instanceof UiDocument.ConditionalValue v) return "if ("+format(v.condition())+") …";
-        if (value instanceof UiDocument.CallValue v) return v.name()+"(…)";
+        if (value instanceof UiDocument.CallValue v) {
+            return v.name() + "(" + String.join(", ", v.arguments().stream().map(DslConditionalValueTree::format).toList()) + ")";
+        }
         return value.getClass().getSimpleName().replace("Value","").toLowerCase();
     }
 

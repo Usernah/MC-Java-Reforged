@@ -1,0 +1,44 @@
+screen {
+    background {
+        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+    }
+    content {
+        ::OPTIONS_CONTROLS.page("options.java_reforged.graphics.advanced") {
+            ::OPTIONS_CONTROLS.section("display_header", "options.video.display.header")
+            ::OPTIONS_CONTROLS.slider_span("resolution", "options.fullscreen.resolution", 2)
+            ::OPTIONS_CONTROLS.slider_option("fps_limit", "options.framerateLimit")
+            ::OPTIONS_CONTROLS.toggle_option("vsync", "options.vsync")
+            ::OPTIONS_CONTROLS.slider_option("idle_fps", "options.inactivityFpsLimit")
+            ::OPTIONS_CONTROLS.toggle_option("fullscreen", "options.fullscreen")
+            ::OPTIONS_CONTROLS.toggle_option("exclusive_fullscreen", "options.exclusiveFullscreen")
+            ::OPTIONS_CONTROLS.slider_option("brightness", "options.gamma")
+            ::OPTIONS_CONTROLS.slider_option("legacy_gamma", "options.java_reforged.legacy_gamma")
+            ::OPTIONS_CONTROLS.slider_option("graphics_backend", "options.graphicsApi")
+            ::OPTIONS_CONTROLS.section("quality_header", "options.video.quality.header")
+            ::OPTIONS_CONTROLS.slider_span("presets", "options.graphics.preset", 2)
+            ::OPTIONS_CONTROLS.slider_option("biome_blend", "options.biomeBlendRadius")
+            ::OPTIONS_CONTROLS.slider_option("render_distance", "options.renderDistance")
+            ::OPTIONS_CONTROLS.slider_option("chunk_updates", "options.prioritizeChunkUpdates")
+            ::OPTIONS_CONTROLS.slider_option("render_optimization", "menu.java_reforged.video.optimize_experimental")
+            ::OPTIONS_CONTROLS.slider_option("simulation_distance", "options.simulationDistance")
+            ::OPTIONS_CONTROLS.toggle_option("ambient_occlusion", "options.ao")
+            ::OPTIONS_CONTROLS.slider_option("clouds", "options.renderClouds")
+            ::OPTIONS_CONTROLS.slider_option("particles", "options.particles")
+            ::OPTIONS_CONTROLS.slider_option("mipmaps", "options.mipmapLevels")
+            ::OPTIONS_CONTROLS.toggle_option("entity_shadows", "options.entityShadows")
+            ::OPTIONS_CONTROLS.slider_option("entity_distance", "options.entityDistanceScaling")
+            ::OPTIONS_CONTROLS.slider_option("menu_blur", "options.accessibility.menu_background_blurriness")
+            ::OPTIONS_CONTROLS.slider_option("cloud_range", "options.renderCloudsDistance")
+            ::OPTIONS_CONTROLS.toggle_option("cutout_leaves", "options.cutoutLeaves")
+            ::OPTIONS_CONTROLS.toggle_option("transparency", "options.improvedTransparency")
+            ::OPTIONS_CONTROLS.slider_option("texture_filtering", "options.textureFiltering")
+            ::OPTIONS_CONTROLS.slider_option("anisotropy", "options.maxAnisotropy")
+            ::OPTIONS_CONTROLS.slider_option("weather_radius", "options.weatherRadius")
+            ::OPTIONS_CONTROLS.section("preferences_header", "options.video.preferences.header")
+            ::OPTIONS_CONTROLS.toggle_option("vignette", "options.vignette")
+            ::OPTIONS_CONTROLS.slider_option("chunk_fade", "options.chunkFade")
+            ::OPTIONS_CONTROLS.graphics_switch("options.java_reforged.graphics.basic")
+        }
+        ::OPTIONS_CONTROLS.graphics_restart_notice()
+    }
+}

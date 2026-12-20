@@ -1,0 +1,26 @@
+screen {
+    content {
+        ::GRAPHICS.surface(
+            ::ASSETS.loading_circle_gray, 0, if (${is.small}) 108 else 54, if (${is.small}) 126 else 63,
+            if (${is.small}) 154 else 77, center, ""
+        )
+        ::GRAPHICS.surface(
+            ::ASSETS.loading_circle_white, if (${is.small}) -4 else -2, if (${is.small}) 104 else 52,
+            if (${is.small}) 126 else 63, if (${is.small}) 154 else 77, center, ""
+        )
+
+        text {
+            anchor: center
+            scale: if (${is.small}) 3 else 2
+            x: if (${is.small}) -2 else -1
+            y: if (${is.small}) -20 else -10
+            literal: ${loading.message}
+            font: ${fonts.java_reforged.minecraft_sevenv4}
+            align: center
+            color: ::TEXT_BASE.text_color
+            outline: ::TEXT_BASE.outline_color
+
+        }
+        ::LOGO_RENDER.render()
+    }
+}

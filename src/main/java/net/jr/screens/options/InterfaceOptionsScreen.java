@@ -1,67 +1,69 @@
 package net.jr.screens.options;
 
-import java.util.ArrayList;
-import java.util.List;
 import net.jr.api.client.local.Client;
-import net.jr.api.client.split.SplitScreen;
+import net.jr.api.client.ui.UiScreenFile;
+import net.jr.client.components.widgets.JavaBaseWidget;
 import net.jr.client.runtime.options.OptionsStateResolver;
 import net.jr.client.runtime.state.OptionsState;
 import net.jr.client.ui.presentation.SplitOrientationOption;
-import net.minecraft.client.OptionInstance;
+import net.jr.registry.ModUi;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 import net.minecraft.network.chat.Component;
 
-public final class InterfaceOptionsScreen extends OptionsSubScreen {
+public final class InterfaceOptionsScreen extends DslOptionsScreen {
     private static final Component TITLE = Component.translatable("options.java_reforged.interface");
-    private AbstractWidget interfaceModeWidget;
-
     public InterfaceOptionsScreen(Screen lastScreen, Options options) {
         super(lastScreen, options, TITLE);
     }
 
     @Override
-    protected void addOptions() {
+    public UiScreenFile dslFile() {
+        return ModUi.INTERFACE_OPTIONS_SCN;
+    }
+
+    @Override
+    protected void populateOptions() {
         OptionsState state = OptionsStateResolver.current();
         boolean primary = Client.current().isPrimary();
-        List<OptionInstance<?>> entries = new ArrayList<>();
         if (primary) {
-            entries.add(state.bottomHudScale());
+            this.addOption("hud_scale", state.bottomHudScale());
         }
-        entries.add(state.splitBottomHudScale());
-        entries.add(state.guiScale());
+        this.addOption("split_hud_scale", state.splitBottomHudScale());
+        this.addOption("gui_scale", state.guiScale());
         if (primary) {
-            entries.add(state.interfaceMode());
-            entries.add(SplitOrientationOption.INSTANCE);
-            entries.add(state.showPlayerNameHud());
+            this.addOption("interface_mode", state.interfaceMode());
+            this.addOption("split_orientation", SplitOrientationOption.INSTANCE);
+            this.addOption("safe_zone", state.safeZone());
+            this.addOption("player_name_hud", state.showPlayerNameHud());
         }
-        entries.add(state.showPlayerModelHud());
-        entries.add(state.hudTransparency());
-        entries.add(state.showControlHints());
-        entries.add(state.showLocatorBar());
+        this.addOption("player_model_hud", state.showPlayerModelHud());
+        this.addOption("coordinates", state.showCoordinates());
+        this.addOption("hud_opacity", state.hudOpacity());
+        this.addOption("control_hints", state.showControlHints());
+        this.addOption("locator_bar", state.showLocatorBar());
         if (primary) {
-            entries.add(state.showWorldPlayerNames());
+            this.addOption("world_player_names", state.showWorldPlayerNames());
         }
-        entries.add(state.attackIndicator());
+        this.addOption("attack_indicator", state.attackIndicator());
         if (primary) {
-            entries.add(this.options.showAutosaveIndicator());
+            this.addOption("autosave_indicator", this.options.showAutosaveIndicator());
         }
-        this.list.addSmall(entries.toArray(OptionInstance<?>[]::new));
-        this.interfaceModeWidget = primary ? this.list.findOption(state.interfaceMode()) : null;
-        this.updateInterfaceModeAvailability();
     }
 
     @Override
     public void tick() {
         super.tick();
-        this.updateInterfaceModeAvailability();
-    }
-
-    private void updateInterfaceModeAvailability() {
-        if (this.interfaceModeWidget != null) {
-            this.interfaceModeWidget.active = !SplitScreen.isActive();
+        if (!Client.current().isPrimary()) {
+            return;
+        }
+        var widget = this.optionWidget("interface_mode", OptionsStateResolver.current().interfaceMode());
+        if (widget != null && widget.active) {
+            if (widget instanceof JavaBaseWidget dslWidget) {
+                dslWidget.setActive(false);
+            } else {
+                widget.active = false;
+            }
         }
     }
 }

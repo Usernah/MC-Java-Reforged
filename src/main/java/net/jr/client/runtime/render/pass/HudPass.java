@@ -60,6 +60,7 @@ public final class HudPass {
         if (!ReadinessPolicy.currentGameplayReady()) {
             return;
         }
+        context.slot().hudOpacityState().update(Client.current().player());
         Screen screen = Client.current().screen();
         ControlHintPass.PreparedHud preparedHints =
             screen == null && !hud.isHidden()
@@ -76,14 +77,14 @@ public final class HudPass {
         if (screen == null && !hud.isHidden()) {
             PlayerNameHudPass.extract(
                 context,
-                GuiRenderObjects::renderHudFullHdFramebuffer
+                GuiRenderObjects::renderPlayerNameHud
             );
         }
         if (preparedHints != null) {
             ControlHintPass.renderHud(
                 preparedHints,
                 context.graphics(),
-                hudOpacity(context)
+                HudOpacityPass.opacity(context)
             );
         }
     }
@@ -139,7 +140,13 @@ public final class HudPass {
                 preparedHints
             )
         );
-        GuiRenderObjects.renderHudFramebuffer(context);
+        GuiRenderObjects.renderUnfadedHud(context);
+        try (ChatRouter.HudChatRenderScope ignoredChat = ChatRouter.renderHudChat()) {
+            ((HudAccessor)hud).javaReforged$extractChat(
+                context.graphics(),
+                context.deltaTracker()
+            );
+        }
     }
 
     private static void extractTransparentHudContents(
@@ -152,7 +159,9 @@ public final class HudPass {
         float bottomInset = preparedHints != null
                 ? preparedHints.bottomInset()
                 : 0.0F;
+        boolean hasControlHints = preparedHints != null;
         try (
+                ChatRouter.ChatDeferralScope ignoredChat = ChatRouter.deferHudChat();
                 ViewportHudLayout.BottomInsetScope ignoredInset =
                         ViewportHudLayout.pushBottomInset(bottomInset);
                 HudCameraOverlayScope ignoredCameraEffects =
@@ -168,15 +177,7 @@ public final class HudPass {
         ) {
             GuiRenderObjects.renderHud(context);
         }
-        BottomHudPass.extract(hud, context, bottomInset);
-    }
-
-    private static float hudOpacity(HudRenderContext context) {
-        double transparency = context.slot()
-            .optionsState()
-            .hudTransparency()
-            .get();
-        return 1.0F - (float)Math.clamp(transparency, 0.0D, 1.0D);
+        BottomHudPass.extract(hud, context, bottomInset, hasControlHints);
     }
 
     public static void extractTail(Hud hud, HudRenderContext context) {

@@ -1,0 +1,8 @@
+font: ${fonts.java_reforged.minecraft_sevenv4}
+# Insets from the top-right corner of the viewport.
+x: 15
+y: 35
+size: 3.0
+color: ::TEXT_BASE.text_alt_color
+shadow: true
+shadow_color: ::TEXT_BASE.player_name_shadow_color

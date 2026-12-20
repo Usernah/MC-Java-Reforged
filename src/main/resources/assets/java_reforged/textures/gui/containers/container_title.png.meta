@@ -1,0 +1,26 @@
+image: {
+    size: {
+        width: 11,
+        height: 11,
+    },
+    scale: 2
+},
+
+nine: {
+    borders: {
+          top: 4,
+          bottom: 6,
+          left: 4,
+          right: 4,
+    },
+    mode: repeat
+},
+
+configuration: {
+    hd: {},
+    fhd: {
+        image: {
+            scale: 3,
+        },
+    },
+}

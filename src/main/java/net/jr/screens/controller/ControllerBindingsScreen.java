@@ -1,24 +1,26 @@
 package net.jr.screens.controller;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import net.jr.api.client.ui.DslScreen;
+import net.jr.api.client.ui.UiScreenFile;
 import net.jr.client.input.InputApi;
 import net.jr.client.input.binding.GamepadBindingRegistry;
 import net.jr.client.input.binding.GamepadInputChord;
 import net.jr.client.input.binding.KeyboardMouseInputBindings;
 import net.jr.api.client.input.GamepadDigitalInput;
 import net.jr.client.ui.navigation.ControllerBindingCaptureHost;
+import net.jr.client.ui.dsl.UiDocumentManager;
+import net.jr.client.components.widgets.Button;
+import net.jr.registry.ModUi;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.CycleButton;
-import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.InputQuirks;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import net.neoforged.neoforge.client.settings.KeyModifier;
@@ -26,19 +28,20 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
-public class ControllerBindingsScreen extends OptionsSubScreen implements ControllerBindingCaptureHost {
+public class ControllerBindingsScreen extends OptionsSubScreen implements ControllerBindingCaptureHost, DslScreen {
     private static final Component TITLE = Component.translatable("controls.keybinds.title");
-    private static final Component MODE_LABEL = Component.translatable("controls.java_reforged.mode");
-    private static final Component CAPTURE_HINT = Component.translatable("controls.java_reforged.capture_hint");
     private static InputMode lastMode = InputMode.KEYBOARD;
 
     public @Nullable KeyMapping selectedKey;
     private @Nullable KeyMapping selectedControllerKey;
     public long lastKeySelection;
-    private ControllerBindingsList keyBindsList;
-    private Button resetButton;
+    private List<Map<String, ?>> bindingRows = List.of();
+    private @Nullable Button resetButton;
+    private boolean dslActive;
     private final InputMode inputMode;
 
     private InputConstants.Key lastPressedKey = InputConstants.UNKNOWN;
@@ -61,45 +64,87 @@ public class ControllerBindingsScreen extends OptionsSubScreen implements Contro
     }
 
     @Override
-    protected void addContents() {
-        GamepadBindingRegistry.get().ensureLoaded(minecraft);
-        keyBindsList = layout.addToContents(new ControllerBindingsList(this, minecraft));
+    public UiScreenFile dslFile() {
+        return ModUi.CONTROLLER_BINDINGS_SCN;
+    }
+
+    @Override
+    protected void init() {
+        this.resetButton = null;
+        this.dslActive = UiDocumentManager.getInstance().isCompiled(this.dslFile());
+        if (!this.dslActive) {
+            super.init();
+            return;
+        }
+        GamepadBindingRegistry.get().ensureLoaded(this.minecraft);
+        this.refreshBindings();
+        this.dslData().exposeCollection("bindings.rows", () -> this.bindingRows);
+        this.dslData().exposeText("bindings.input_mode", () -> this.inputMode.translationKey);
+        this.dslData().exposeBoolean("bindings.capturing", this::isCapturingControllerBinding);
+        this.resetButton = this.bindButton("reset_bindings", this::resetAllBindings);
+        if (this.resetButton != null) {
+            this.resetButton.setMessage(Component.translatable("controls.resetAll"));
+            this.resetButton.setTooltip(Tooltip.create(this.resetButton.getMessage()));
+        }
+        Button modeButton = this.bindButton("input_mode", () -> this.minecraft.gui.setScreen(
+            new ControllerBindingsScreen(this.lastScreen, this.options,
+                this.isGamepadMode() ? InputMode.KEYBOARD : InputMode.GAMEPAD)));
+        if (modeButton != null) {
+            modeButton.setMessage(this.inputMode.label());
+        }
+        Button doneButton = this.bindButton("done", this::onClose);
+        if (doneButton != null) doneButton.setMessage(Component.translatable("gui.done"));
+        this.updateResetButton();
+    }
+
+    private @Nullable Button bindButton(String id, Runnable action) {
+        var node = this.dsl(id);
+        return node.isPresent() ? new Button(node).onPress(button -> action.run()) : null;
     }
 
     @Override
     protected void addOptions() {
     }
 
-    @Override
-    protected void addFooter() {
-        resetButton = Button.builder(Component.translatable("controls.resetAll"), button -> {
-            if (isGamepadMode()) {
-                GamepadBindingRegistry.get().resetAllToDefaults();
-            } else {
-                for (KeyMapping keyMapping : options.keyMappings) {
-                    keyMapping.setToDefault();
-                }
-            }
-            keyBindsList.resetMappingAndUpdateButtons();
-        }).build();
+    private void resetAllBindings() {
+        if (this.isGamepadMode()) {
+            GamepadBindingRegistry.get().resetAllToDefaults();
+        } else {
+            for (KeyMapping keyMapping : this.options.keyMappings) keyMapping.setToDefault();
+        }
+        this.refreshBindings();
+    }
 
-        CycleButton<InputMode> modeButton = CycleButton.builder(InputMode::label, inputMode)
-            .withValues(InputMode.values())
-            .create(0, 0, 110, 20, MODE_LABEL, (button, value) -> {
-                lastMode = value;
-                minecraft.gui.setScreen(new ControllerBindingsScreen(lastScreen, options, value));
-            });
+    void resetBinding(KeyMapping mapping) {
+        if (this.isGamepadMode()) {
+            GamepadBindingRegistry.get().resetBindingToDefault(mapping);
+        } else {
+            mapping.setToDefault();
+            mapping.setKey(mapping.getDefaultKey());
+        }
+        this.refreshBindings();
+    }
 
-        LinearLayout footer = layout.addToFooter(LinearLayout.horizontal().spacing(8));
-        footer.addChild(modeButton);
-        footer.addChild(resetButton);
-        footer.addChild(Button.builder(CommonComponents.GUI_DONE, button -> onClose()).build());
+    private void refreshBindings() {
+        if (!this.isGamepadMode()) KeyMapping.resetMapping();
+        this.bindingRows = ControllerBindingsData.rows(this, this.options);
+        this.updateResetButton();
+    }
+
+    private void updateResetButton() {
+        if (this.resetButton != null) {
+            this.resetButton.setActive(this.isGamepadMode()
+                ? GamepadBindingRegistry.get().hasAnyCustomBindings() : this.hasKeyboardOverrides());
+        }
     }
 
     @Override
     protected void repositionElements() {
-        layout.arrangeElements();
-        keyBindsList.updateSize(width, layout);
+        if (this.dslActive) {
+            this.rebuildWidgets();
+            return;
+        }
+        super.repositionElements();
     }
 
     @Override
@@ -142,12 +187,13 @@ public class ControllerBindingsScreen extends OptionsSubScreen implements Contro
         if (isGamepadMode() && selectedControllerKey != null) {
             if (event.isEscape()) {
                 cancelControllerSelection();
+                this.refreshBindings();
                 return true;
             }
             if (keyCode == 259 || keyCode == 261) {
                 GamepadBindingRegistry.get().setBinding(selectedControllerKey, (GamepadInputChord) null);
                 cancelControllerSelection();
-                keyBindsList.resetMappingAndUpdateButtons();
+                this.refreshBindings();
             }
             return true;
         }
@@ -163,7 +209,7 @@ public class ControllerBindingsScreen extends OptionsSubScreen implements Contro
                 selectedKey.setKeyModifierAndCode(KeyModifier.NONE, InputConstants.UNKNOWN);
                 selectedKey.setKey(InputConstants.UNKNOWN);
                 resetKeyboardSelectionState();
-                keyBindsList.resetMappingAndUpdateButtons();
+                this.refreshBindings();
             } else {
                 InputConstants.Key key = InputConstants.getKey(event);
                 if (lastPressedKey.equals(key)) {
@@ -201,7 +247,7 @@ public class ControllerBindingsScreen extends OptionsSubScreen implements Contro
                 GamepadInputChord.of(new ArrayList<>(capturedControllerInputs))
             );
             cancelControllerSelection();
-            keyBindsList.resetMappingAndUpdateButtons();
+            this.refreshBindings();
             return;
         }
 
@@ -215,29 +261,24 @@ public class ControllerBindingsScreen extends OptionsSubScreen implements Contro
     }
 
     @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        if (this.dslActive) this.extractDslBackground(graphics, mouseX, mouseY, partialTick);
+        else super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    }
+
+    @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        resetButton.active = isGamepadMode()
-            ? GamepadBindingRegistry.get().hasAnyCustomBindings()
-            : hasKeyboardOverrides();
-        if (selectedControllerKey != null) {
-            graphics.text(
-                font,
-                CAPTURE_HINT,
-                (width - font.width(CAPTURE_HINT)) / 2,
-                layout.getHeaderHeight() - 8,
-                0xFFFF55,
-                false
-            );
+        if (this.dslActive) {
+            this.extractDslContent(graphics, mouseX, mouseY, partialTick);
+            this.extractDslForeground(graphics, mouseX, mouseY, partialTick);
+            return;
         }
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
     public void removed() {
         super.removed();
-        if (keyBindsList != null) {
-            keyBindsList.closeGlyphLayer();
-        }
         GamepadBindingRegistry.get().save();
     }
 
@@ -248,7 +289,7 @@ public class ControllerBindingsScreen extends OptionsSubScreen implements Contro
     public void beginKeyboardSelection(KeyMapping keyMapping) {
         selectedControllerKey = null;
         selectedKey = keyMapping;
-        keyBindsList.resetMappingAndUpdateButtons();
+        this.refreshBindings();
     }
 
     public void beginGamepadSelection(KeyMapping keyMapping) {
@@ -257,7 +298,7 @@ public class ControllerBindingsScreen extends OptionsSubScreen implements Contro
         blockedControllerInputs.clear();
         capturedControllerInputs.clear();
         blockedControllerInputs.addAll(GamepadBindingRegistry.get().currentlyPressedInputs());
-        keyBindsList.resetMappingAndUpdateButtons();
+        this.refreshBindings();
     }
 
     @Nullable
@@ -288,7 +329,7 @@ public class ControllerBindingsScreen extends OptionsSubScreen implements Contro
         selectedKey.setKeyModifierAndCode(modifier, key);
         selectedKey.setKey(key);
         resetKeyboardSelectionState();
-        keyBindsList.resetMappingAndUpdateButtons();
+        this.refreshBindings();
     }
 
     private void resetKeyboardSelectionState() {

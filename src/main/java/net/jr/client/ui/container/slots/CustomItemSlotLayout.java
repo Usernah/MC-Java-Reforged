@@ -23,6 +23,9 @@ public interface CustomItemSlotLayout {
         return true;
     }
 
+    default void onItemSlotFocused() {
+    }
+
     default boolean seedFocusFromPointer(double guiX, double guiY) {
         return false;
     }

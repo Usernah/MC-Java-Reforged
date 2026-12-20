@@ -1,26 +1,21 @@
 package net.jr.client.ui.overlay;
 
-import com.mojang.blaze3d.textures.FilterMode;
-import net.jr.api.client.render.gui.GlobalRenderContext;
-import net.jr.api.client.render.gui.IGlobalRenderObject;
+import net.jr.api.client.render.gui.HudRenderContext;
+import net.jr.api.client.render.gui.HudRenderObject;
 import net.jr.api.client.resource.Asset;
 import net.jr.client.components.elements.ImageElement;
-import net.jr.client.ui.render.GuiCompositionLayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
 
 
-public final class SavingIndicatorRenderObject implements IGlobalRenderObject, AutoCloseable {
-    private static final int CANVAS_WIDTH = 1920;
-    private static final int CANVAS_HEIGHT = 1080;
-    private static final int ICON_WIDTH = 44 * 2;
-    private static final int ICON_HEIGHT = 76 * 2;
-    private static final int MARGIN = 10;
+public final class SavingIndicatorRenderObject implements HudRenderObject {
+    private static final int ICON_WIDTH = 44 ;
+    private static final int ICON_HEIGHT = 76;
+    private static final int MARGIN_X = 5;
+    private static final int MARGIN_Y = 27;
     private static final long VISIBLE_MS = 3_000L;
-    private static final float PIXEL_BIAS = 0.35F;
-    private static final Asset ICON = Asset.MOD("textures/gui/animated/save_icon.png");
+    private static final Asset ICON = Asset.MOD("textures/gui/common/save_icon.png");
 
-    private final GuiCompositionLayer layer = new GuiCompositionLayer(CANVAS_WIDTH, CANVAS_HEIGHT, 1.0F);
     private final ImageElement image = new ImageElement(ICON, 0, 0, ICON_WIDTH, ICON_HEIGHT, null);
     private boolean wasSaving;
     private long visibleUntilMs;
@@ -30,7 +25,7 @@ public final class SavingIndicatorRenderObject implements IGlobalRenderObject, A
     }
 
     @Override
-    public void render(GlobalRenderContext context) {
+    public void render(HudRenderContext context) {
         Minecraft minecraft = Minecraft.getInstance();
         var server = minecraft.getSingleplayerServer();
         if (server == null || !minecraft.options.showAutosaveIndicator().get()) {
@@ -49,19 +44,12 @@ public final class SavingIndicatorRenderObject implements IGlobalRenderObject, A
             return;
         }
 
-        this.layer.submitTopRight(context.graphics(), FilterMode.LINEAR, PIXEL_BIAS, canvas -> {
-            this.image.setBounds(
-                CANVAS_WIDTH - MARGIN - ICON_WIDTH,
-                MARGIN,
-                ICON_WIDTH,
-                ICON_HEIGHT
-            );
-            this.image.draw(canvas.graphics());
-        });
-    }
-
-    @Override
-    public void close() {
-        this.layer.close();
+        this.image.setBounds(
+            context.graphics().guiWidth() - MARGIN_X - ICON_WIDTH,
+            MARGIN_Y,
+            ICON_WIDTH,
+            ICON_HEIGHT
+        );
+        this.image.draw(context.graphics());
     }
 }

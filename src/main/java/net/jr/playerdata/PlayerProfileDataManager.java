@@ -42,17 +42,9 @@ public final class PlayerProfileDataManager {
     public static Component getSplitDisplayName(Player player) {
         PlayerProfileData data = player.getExistingDataOrNull(PLAYER_PROFILE);
         int ordinal = data == null ? PlayerProfileData.NOT_A_SPLIT_PLAYER : data.splitOrdinal();
-        Component inferredName = SecondaryProfile.visibleName(player.getGameProfile());
-        if (ordinal < 0) {
-            return inferredName;
-        }
-
-        String internalName = player.getGameProfile().name();
-        int separator = internalName.lastIndexOf('_');
-        if (separator <= 0) {
-            return inferredName;
-        }
-        return Component.literal(internalName.substring(0, separator) + " (" + ordinal + ")");
+        return ordinal < 0
+                ? SecondaryProfile.visibleName(player.getGameProfile())
+                : SecondaryProfile.visibleName(player.getGameProfile(), ordinal);
     }
 
     @SubscribeEvent

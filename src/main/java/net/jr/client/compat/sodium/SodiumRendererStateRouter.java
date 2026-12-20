@@ -4,6 +4,8 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
+import net.jr.client.runtime.ClientRuntime;
+import net.jr.client.runtime.slot.ClientSlots;
 import net.minecraft.client.multiplayer.ClientLevel;
 
 
@@ -57,6 +59,46 @@ final class SodiumRendererStateRouter {
         if (!this.bindExistingRenderer(renderer, level)) {
             throw new IllegalStateException("Sodium renderer is not initialized");
         }
+    }
+
+    void releaseInactiveLevels(Object renderer) {
+        if (this.states.size() < 2) {
+            return;
+        }
+        ClientLevel boundLevel = SodiumRendererBridge.rendererLevel(renderer);
+        if (!isActive(boundLevel)) {
+            for (var entry : this.states.entrySet()) {
+                if (isActive(entry.getKey())) {
+                    State state = entry.getValue();
+                    SodiumRendererBridge.bindRenderer(renderer, entry.getKey(), state.manager(), state.uniforms());
+                    boundLevel = entry.getKey();
+                    break;
+                }
+            }
+        }
+        var entries = this.states.entrySet().iterator();
+        while (entries.hasNext()) {
+            var entry = entries.next();
+            if (entry.getKey() != boundLevel && !isActive(entry.getKey())) {
+                State state = entry.getValue();
+                entries.remove();
+                SodiumRendererBridge.releaseTerrainState(state.manager());
+                SodiumRendererBridge.deleteUniforms(state.uniforms());
+            }
+        }
+    }
+
+    private static boolean isActive(@Nullable ClientLevel level) {
+        if (level == null) {
+            return false;
+        }
+        for (int slot = 0; slot < ClientSlots.MAX_SLOTS; slot++) {
+            var client = ClientRuntime.INSTANCE.clients().clientOrNull(slot);
+            if (client != null && client.level() == level) {
+                return true;
+            }
+        }
+        return false;
     }
 
     boolean releaseRendererState(Object renderer) {

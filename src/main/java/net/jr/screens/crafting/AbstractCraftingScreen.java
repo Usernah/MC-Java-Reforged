@@ -1,5 +1,6 @@
 package net.jr.screens.crafting;
 
+import com.mojang.datafixers.util.Either;
 import net.jr.api.client.render.Draw;
 import net.jr.api.client.resource.Asset;
 import net.jr.client.ui.presentation.UiPresentation;
@@ -8,7 +9,6 @@ import net.jr.api.client.ui.DslContainer;
 import net.jr.api.client.ui.UiContainerFile;
 import net.jr.api.client.ui.UiDataFile;
 import net.jr.client.components.navigation.UiAction;
-import net.jr.client.components.navigation.UiActionHandler;
 import net.jr.client.components.navigation.TabNavigator;
 import net.jr.client.components.widgets.EditBoxElement;
 import net.jr.client.components.widgets.TabBarElement;
@@ -22,7 +22,6 @@ import net.jr.client.ui.navigation.UiInputBinding;
 import net.jr.client.ui.navigation.UiInputModeController;
 import net.jr.client.ui.cursor.CursorMagnetTarget;
 import net.jr.api.client.input.GamepadDigitalInput;
-import net.jr.client.ui.container.actions.ContainerItemSlotFocusController;
 import net.jr.client.ui.container.DslContainerSize;
 import net.jr.client.ui.container.slots.ItemSlotGrid;
 import net.jr.client.ui.container.slots.ItemSlotGroup;
@@ -36,7 +35,6 @@ import net.jr.experimental_features.gamepad_keyboard.GamepadTextInputFocus;
 import net.jr.mixin.accessors.AbstractContainerScreenAccessor;
 import net.jr.registry.ModSounds;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -44,6 +42,7 @@ import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
 import net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -65,7 +64,6 @@ import net.minecraft.world.item.crafting.display.RecipeDisplayId;
 import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
 import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
-import org.lwjgl.glfw.GLFW;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.CreativeModeTabRegistry;
 
@@ -81,7 +79,7 @@ import java.util.Set;
 
 public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
         extends AbstractContainerScreen<M>
-        implements DslContainer, UiActionHandler, CustomItemSlotLayout, TabNavigationHost, FocusCursorVisibilityHost,
+        implements DslContainer, CustomItemSlotLayout, TabNavigationHost, FocusCursorVisibilityHost,
         RecipeControlHintHost, RecipeUpdateListener {
 
     private static final int MIN_MOD_CRAFTING_RECIPES = 5;
@@ -180,7 +178,12 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
         }
         this.itemSlotLayer = this.itemSlotGrid.itemSlotLayer();
 
-        this.recipeGrid = new RecipeGridElement(
+        var recipeLayout = this.dslContext().gridListMetrics("recipes");
+        this.recipeGrid = recipeLayout != null ? new RecipeGridElement(
+                recipeLayout.x(), recipeLayout.y(), recipeLayout.width(), recipeLayout.height(),
+                Math.max(1, recipeLayout.height() / Math.max(1, recipeLayout.cellHeight())),
+                recipeLayout.columns(), null
+        ) : new RecipeGridElement(
                 this.leftPos + this.screenData.integer("recipe_x"),
                 this.topPos + this.screenData.integer("recipe_y"),
                 this.screenData.integer("recipe_columns") * this.screenData.integer("recipe_cell_size"),
@@ -201,7 +204,17 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
                         this.screenData.decimal("recipe_unavailable_item_alpha")
                 )
         );
-        this.configureRecipeGrid(this.recipeGrid);
+        if (recipeLayout != null) {
+            this.recipeGrid.setCellSize(recipeLayout.cellWidth(), recipeLayout.cellHeight());
+            this.dslContext().bindGridList("recipes", this.recipeGrid);
+        } else {
+            int size = this.screenData.integer("recipe_cell_size");
+            this.recipeGrid.setCellSize(size, size);
+            this.addRenderableWidget(this.recipeGrid);
+        }
+        if (!this.dslContext().hasGridListScrollbar("recipes")) {
+            this.configureRecipeGrid(this.recipeGrid);
+        }
         this.recipeGrid.onCraft(this::craftRecipe);
 
         this.craftingTabGroup = new CraftingTabGroup();
@@ -224,16 +237,18 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
                 AbstractCraftingScreen::playTabSelectionSound
         );
 
-        this.addRenderableWidget(this.recipeGrid);
         this.addRenderableWidget(this.recipeTabs);
         this.addRenderableWidget(this.previousPageButton);
         this.addRenderableWidget(this.nextPageButton);
-        this.addRenderableWidget(this.searchEditBox);
         this.reloadRecipes();
         this.focusFirstRecipeEntryAndMoveCursor();
     }
 
     private void exposeDslData() {
+        this.dslData().exposeCollection("crafting.categories", () -> this.craftingTabGroup == null
+            ? List.of() : this.craftingTabGroup.collectionEntries());
+        this.dslData().exposeCollection("crafting.recipes", () -> this.recipeGrid == null ? List.of()
+            : this.recipeGrid.childWidgets(), cell -> ((RecipeSlotElement)cell).collectionEntry());
         this.dslData().exposeText("crafting.inventory_title", () -> this.playerInventoryTitle.getString());
         this.dslData().exposeText("crafting.title", () -> this.playerInventoryTitle.getString());
         this.dslData().exposeText("crafting.tab_title", () -> this.craftingTabGroup == null
@@ -306,63 +321,16 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
     }
 
     private void createSearchBox() {
-        this.searchEditBox = new EditBoxElement(
-                this.leftPos + this.screenData.integer("search_x"),
-                this.topPos + this.screenData.integer("search_y"),
-                this.screenData.integer("search_width"),
-                this.screenData.integer("search_height"),
-                Component.translatable(this.screenData.string("search_placeholder_key"))
-        );
-        this.searchEditBox.setFont(this.font);
+        this.searchEditBox = new EditBoxElement(this.dsl("search"));
         this.searchEditBox.setHint(
-                Component.translatable(this.screenData.string("search_placeholder_key"))
+                Component.translatable("crafting_tab.java_reforged.search_placeholder")
         );
-        this.searchEditBox.setMaxLength(this.screenData.integer("search_max_length"));
-        this.searchEditBox.setRenderer(this::renderSearchBox);
         this.searchEditBox.setResponder(ignored -> {
             if (this.craftingTabGroup != null && this.craftingTabGroup.isSearchSelected()) {
                 this.reloadRecipes();
             }
         });
         this.setSearchBoxVisible(this.craftingTabGroup.isSearchSelected());
-    }
-
-    private void renderSearchBox(
-            GuiGraphicsExtractor graphics,
-            AbstractWidget widget,
-            int mouseX,
-            int mouseY,
-            float partialTick
-    ) {
-        EditBoxElement box = (EditBoxElement)widget;
-        Draw.image(this.screenData.asset("search_asset"), box.getX(), box.getY(), box.getWidth(), box.getHeight())
-                .draw(graphics);
-
-        boolean empty = box.value().isEmpty();
-        int textX = this.screenData.integer("search_text_x");
-        int textY = this.screenData.integer("search_text_y");
-        float textScale = this.screenData.decimal("search_text_scale");
-        String text = empty
-                ? box.hint().getString()
-                : box.visibleText(this.screenData.integer("search_visible_text_width"));
-        Draw.text(Component.literal(text), box.getX() + textX, box.getY() + textY)
-                .scale(textScale)
-                .color(empty
-                        ? this.screenData.color("search_empty_color")
-                        : this.screenData.color("search_text_color"))
-                .draw(graphics);
-
-        if (box.isCursorVisible()) {
-            int cursorWidth = this.font.width(box.value().substring(0, box.cursorPosition()));
-            int cursorX = box.getX() + textX + Math.min(
-                    this.screenData.integer("search_cursor_max_x"),
-                    Math.round(cursorWidth * textScale)
-            );
-            Draw.text(Component.literal(this.screenData.string("search_cursor_text")), cursorX, box.getY() + textY)
-                    .scale(textScale)
-                    .color(this.screenData.color("search_cursor_color"))
-                    .draw(graphics);
-        }
     }
 
     private void setSearchBoxVisible(boolean visible) {
@@ -380,8 +348,6 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
     }
 
     private void configureRecipeGrid(RecipeGridElement grid) {
-        int cellSize = this.screenData.integer("recipe_cell_size");
-        grid.setCellSize(cellSize, cellSize);
         grid.setAutoPlaceScrollbar(false);
         grid.setFixedScrollbarHandleSize(this.screenData.decimal("scrollbar_handle_size"));
         grid.scrollbar().setX(this.leftPos + this.screenData.integer("scrollbar_x"));
@@ -453,8 +419,8 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
     }
 
     @Override
-    public final boolean allowsItemSlotFocusNavigation() {
-        return this.focusRegion == FocusRegion.INVENTORY;
+    public final void onItemSlotFocused() {
+        this.enterInventoryFocus();
     }
 
     @Override
@@ -499,15 +465,6 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
     @Override
     public final boolean shouldShowCursorDuringFocus() {
         return this.focusRegion == FocusRegion.RECIPES;
-    }
-
-    @Override
-    public final boolean handleItemSlotNavigationBoundary(int keyCode) {
-        if (this.focusRegion == FocusRegion.INVENTORY && keyCode == GLFW.GLFW_KEY_UP) {
-            this.enterRecipeFocus(true);
-            return true;
-        }
-        return false;
     }
 
     @Override
@@ -790,6 +747,10 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
     @Override
     public RecipeControlHintHost.Activation controlHintActivation(UiAction action) {
         RecipeSlotElement.ActivationFeedback feedback = focusedRecipeActivationFeedback(action);
+        if (feedback == RecipeSlotElement.ActivationFeedback.MATERIALS) {
+            return this.menu.getCarried().isEmpty()
+                    ? RecipeControlHintHost.Activation.MATERIALS : RecipeControlHintHost.Activation.NONE;
+        }
         if (feedback == RecipeSlotElement.ActivationFeedback.CRAFT) {
             return RecipeControlHintHost.Activation.CRAFT;
         }
@@ -860,13 +821,12 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         this.updateResultTitle(mouseX, mouseY);
         this.extractDslContent(graphics, mouseX, mouseY, partialTick);
-        this.recipeGrid.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        if (!this.dslContext().isGridListBound("recipes")) {
+            this.recipeGrid.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        }
         this.recipeTabs.extractRenderState(graphics, mouseX, mouseY, partialTick);
         this.previousPageButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
         this.nextPageButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        if (this.searchEditBox != null) {
-            this.searchEditBox.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        }
         this.itemSlotLayer.updateHovered(this.itemSlotGrid, mouseX, mouseY);
         this.itemSlotLayer.renderItemSlotMap(graphics, this.itemSlotGrid);
         this.renderRecipePreview(graphics, mouseX, mouseY);
@@ -900,7 +860,10 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
     }
 
     private void renderRecipeTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        if (this.menu.getCarried().isEmpty() || this.recipeGrid == null) {
+        if (!this.menu.getCarried().isEmpty() || this.recipeGrid == null) {
+            return;
+        }
+        if (UiInputModeController.isFocusNavigationActive() && this.focusRegion != FocusRegion.RECIPES) {
             return;
         }
 
@@ -909,14 +872,24 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
                 mouseY,
                 this.focusRegion == FocusRegion.RECIPES
         );
-        if (slot == null || slot.displayedRecipe().icon().isEmpty()) {
+        if (slot == null || slot.renderedIcon().isEmpty()) {
             return;
         }
 
-        boolean pointerOverSlot = slot.isMouseOver(mouseX, mouseY);
-        int tooltipX = pointerOverSlot ? mouseX : slot.getX() + slot.getWidth() / 2;
-        int tooltipY = pointerOverSlot ? mouseY : slot.getY() + slot.getHeight() / 2;
-        graphics.setTooltipForNextFrame(this.font, slot.displayedRecipe().icon(), tooltipX, tooltipY);
+        if (this.recipeGrid.isShowingMaterials() && this.minecraft.player != null) {
+            var rows = this.recipePreviewRenderer.materials(
+                    slot.displayedRecipe().recipe().display(),
+                    SlotDisplayContext.fromLevel(this.minecraft.player.level()),
+                    this.menu,
+                    this.minecraft.player.getInventory()
+            );
+            RecipeMaterialsTooltip materials = new RecipeMaterialsTooltip(slot.renderedIcon().getHoverName(), rows);
+            graphics.setComponentTooltipFromElementsForNextFrame(
+                    this.font, List.of(Either.right(materials)), mouseX, mouseY, ItemStack.EMPTY
+            );
+            return;
+        }
+        graphics.setTooltipForNextFrame(this.font, slot.renderedIcon(), mouseX, mouseY);
     }
 
     @Override
@@ -937,8 +910,8 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
         if (this.recipeGrid.mouseClicked(event, doubleClick)) {
             if (this.recipeGrid.shouldTakeFocusAfterInteraction()) {
                 this.enterRecipeFocus(
-                        false,
                         recipeFeedback != RecipeSlotElement.ActivationFeedback.CRAFT
+                                && recipeFeedback != RecipeSlotElement.ActivationFeedback.MATERIALS
                 );
             }
             return true;
@@ -1009,18 +982,6 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
         if (this.searchEditBox != null && this.searchEditBox.keyPressed(event)) {
             return true;
         }
-        UiAction navigation = switch (event.key()) {
-            case GLFW.GLFW_KEY_LEFT -> UiAction.MOVE_LEFT;
-            case GLFW.GLFW_KEY_RIGHT -> UiAction.MOVE_RIGHT;
-            case GLFW.GLFW_KEY_UP -> UiAction.MOVE_UP;
-            case GLFW.GLFW_KEY_DOWN -> UiAction.MOVE_DOWN;
-            default -> null;
-        };
-        if (this.focusRegion == FocusRegion.RECIPES
-                && navigation != null
-                && this.handleUiAction(navigation)) {
-            return true;
-        }
         return this.itemSlotLayer.keyPressed(this.itemSlotGrid, event.key(), event.scancode()) || super.keyPressed(event);
     }
 
@@ -1031,33 +992,11 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
     }
 
     @Override
-    public boolean handleUiAction(UiAction action) {
-        if (this.searchEditBox != null && GamepadTextInputFocus.handleFocusedNavigation(
-                this,
-                this.searchEditBox,
-                action,
-                this::assignFirstRecipeFocusAndMoveCursor)) {
-            return true;
+    public void setFocused(GuiEventListener focused) {
+        if (focused != null && focused == this.searchEditBox && this.focusRegion != FocusRegion.SEARCH) {
+            this.prepareSearchFocus();
         }
-        if (this.focusRegion != FocusRegion.RECIPES) {
-            return false;
-        }
-        if (this.recipeGrid.handleUiAction(action)) {
-            return true;
-        }
-        if (this.searchEditBox != null && GamepadTextInputFocus.focusFromContentBoundary(
-                this,
-                this.searchEditBox,
-                action,
-                this::prepareSearchFocus)) {
-            return true;
-        }
-        if (action == UiAction.MOVE_DOWN) {
-            this.enterInventoryFocus();
-            return ContainerItemSlotFocusController.moveFocus(this, GLFW.GLFW_KEY_DOWN);
-        }
-
-        return action.isDirectional();
+        super.setFocused(focused);
     }
 
     private boolean focusSearchBox() {
@@ -1076,11 +1015,7 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
         }
     }
 
-    private void enterRecipeFocus(boolean focusLast) {
-        this.enterRecipeFocus(focusLast, true);
-    }
-
-    private void enterRecipeFocus(boolean focusLast, boolean returnIngredients) {
+    private void enterRecipeFocus(boolean returnIngredients) {
         if (returnIngredients) {
             this.returnCraftingGridItemsToInventory();
         }
@@ -1090,9 +1025,7 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
         }
         this.setFocused(this.recipeGrid);
         if (this.recipeGrid != null) {
-            if (focusLast) {
-                this.recipeGrid.focusLastEntry();
-            } else if (this.recipeGrid.getFocused() == null) {
+            if (this.recipeGrid.getFocused() == null) {
                 this.recipeGrid.focusFirstEntry();
             } else {
                 this.recipeGrid.getFocused().setFocused(true);
@@ -1216,8 +1149,8 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
         int iconSize = this.screenData.integer("tab_icon_size");
         Draw.image(
                 icon,
-                tab.x() + this.screenData.integer("tab_icon_x"),
-                tab.y() + this.screenData.integer("tab_icon_y"),
+                this.tabIconX(tab),
+                this.tabIconY(tab),
                 iconSize,
                 iconSize
         ).draw(graphics);
@@ -1229,37 +1162,44 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
             ItemStack icon
     ) {
         renderCraftingTabBackground(graphics, tab);
+        int iconSize = this.screenData.integer("tab_icon_size");
         graphics.pose().pushMatrix();
         graphics.pose().translate(
-                tab.x() + this.screenData.integer("tab_icon_x"),
-                tab.y() + this.screenData.integer("tab_icon_y")
+                this.tabIconX(tab),
+                this.tabIconY(tab)
         );
-        float iconScale = this.screenData.integer("tab_icon_size") / 16.0F;
+        float iconScale = iconSize / 16.0F;
         graphics.pose().scale(iconScale, iconScale);
         graphics.item(icon, 0, 0);
         graphics.pose().popMatrix();
     }
 
     private void renderCraftingTabBackground(GuiGraphicsExtractor graphics, TabElement tab) {
-        boolean selected = tab.isSelected();
-        Asset background = switch (tab.positionRole()) {
-            case SINGLE, FIRST -> this.screenData.asset(
-                    selected ? "tab_left_selected_asset" : "tab_left_asset");
-            case MIDDLE -> this.screenData.asset(
-                    selected ? "tab_center_selected_asset" : "tab_center_asset");
-            case LAST -> this.screenData.asset(
-                    selected ? "tab_right_selected_asset" : "tab_right_asset");
-        };
-        String config = UiPresentation.isSmall() ? "" : "fhd";
-
+        Asset background = this.screenData.asset(
+                tab.isSelected() ? "tab_center_selected_asset" : "tab_center_asset");
+        String config = UiPresentation.usesHdDensity() ? "hd" : "fhd";
+        int offsetX = this.tabRenderXOffset(tab);
 
         Draw.imageFromMeta(
                 background,
-                tab.x(),
+                tab.x() + offsetX,
                 tab.y(),
-                this.screenData.integer("tab_width"),
-                this.screenData.integer("tab_height")
+                tab.width() - 2 * offsetX,
+                tab.height()
         ).config(config).draw(graphics);
+    }
+
+    private float tabIconX(TabElement tab) {
+        return tab.x() + this.tabRenderXOffset(tab)
+                + this.screenData.integer("tab_icon_x");
+    }
+
+    private float tabIconY(TabElement tab) {
+        return tab.y() + this.screenData.integer("tab_icon_y");
+    }
+
+    private int tabRenderXOffset(TabElement tab) {
+        return tab.isSelected() ? this.screenData.integer("tab_selected_x_offset") : 0;
     }
 
     private record CraftingTab(CraftingCategory category, ModCraftingTab mod) {
@@ -1297,6 +1237,8 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
 
     private final class CraftingTabGroup implements TabNavigator {
         private final TabBarElement tabs;
+        private final TabBarElement.Layout tabLayout;
+        private final boolean dslTabs;
         private final Map<TabElement, CraftingTab> tabByWidget =
                 new IdentityHashMap<>();
         private final Map<String, ModCraftingTab> modsByNamespace = new LinkedHashMap<>();
@@ -1306,19 +1248,20 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
         private boolean populatingTabs;
 
         private CraftingTabGroup() {
-            this.tabs = new TabBarElement(
-                    AbstractCraftingScreen.this.leftPos,
-                    AbstractCraftingScreen.this.topPos
-                            + AbstractCraftingScreen.this.screenData.integer("tab_y_offset"),
-                    AbstractCraftingScreen.this.screenData.integer("tab_width"),
-                    AbstractCraftingScreen.this.screenData.integer("tab_height")
-            );
-            this.tabs.setOrientation(TabBarElement.Orientation.HORIZONTAL);
-            this.tabs.setPositionRoleCapacity(Math.max(
-                    1,
-                    AbstractCraftingScreen.this.screenData.integer("tabs_per_page")
-            ));
-            this.tabs.setPadding(AbstractCraftingScreen.this.screenData.decimal("tab_padding"));
+            CraftingScreenData data = AbstractCraftingScreen.this.screenData;
+            var ui = AbstractCraftingScreen.this.dslContext();
+            this.dslTabs = ui.hasProperty("category_tabs");
+            this.tabLayout = this.dslTabs ? TabBarElement.Layout.fromDsl(ui.property("category_tabs"))
+                : new TabBarElement.Layout(
+                    data.integer("tab_x"), data.integer("tab_y"), data.integer("tab_width"),
+                    data.integer("tab_height"), data.decimal("tab_padding"), data.integer("tabs_per_page"),
+                    TabBarElement.Orientation.VERTICAL
+                );
+            this.tabs = this.tabLayout.createBar(AbstractCraftingScreen.this.leftPos, AbstractCraftingScreen.this.topPos);
+            this.tabs.setPositionRoleCapacity(0);
+            if (this.dslTabs) {
+                ui.bindWidgetProperty(this.tabs, "category_tabs");
+            }
             this.rebuildPages();
             this.populateTabs(false);
             this.tabs.onSelectionChange(this::onSelectionChange);
@@ -1389,7 +1332,7 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
             List<ModCraftingTab> mods = List.copyOf(this.modsByNamespace.values());
             int tabsPerPage = Math.max(
                     this.categories().size() + 1,
-                    AbstractCraftingScreen.this.screenData.integer("tabs_per_page")
+                    this.tabLayout.capacity()
             );
             int firstPageModTabs = Math.max(0, tabsPerPage - this.categories().size() - 1);
             List<CraftingTab> firstPage = new ArrayList<>();
@@ -1457,12 +1400,10 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
         }
 
         private TabElement createTab(CraftingTab craftingTab) {
-            TabElement tab = new TabElement(
-                    0,
-                    0,
-                    AbstractCraftingScreen.this.screenData.integer("tab_width"),
-                    AbstractCraftingScreen.this.screenData.integer("tab_height")
-            );
+            TabElement tab = this.tabLayout.createTab();
+            if (this.dslTabs) {
+                return tab;
+            }
             if (craftingTab.mod() != null) {
                 tab.setRenderer((graphics, widget, mouseX, mouseY, partialTick) ->
                         renderCraftingTab(graphics, (TabElement)widget, craftingTab.mod().icon));
@@ -1474,6 +1415,26 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
                         renderCraftingTab(graphics, (TabElement)widget, icon));
             }
             return tab;
+        }
+
+        private List<Map<String, ?>> collectionEntries() {
+            List<Map<String, ?>> entries = new ArrayList<>();
+            for (TabElement tab : this.tabs.tabs()) {
+                CraftingTab category = this.tabByWidget.get(tab);
+                entries.add(Map.of(
+                    "x", tab.x() - AbstractCraftingScreen.this.leftPos,
+                    "y", tab.y() - AbstractCraftingScreen.this.topPos,
+                    "width", tab.width(),
+                    "height", tab.height(),
+                    "selected", tab.isSelected(),
+                    "role", tab.positionRole().name(),
+                    "modded", category.mod() != null,
+                    "stack", category.mod() == null ? ItemStack.EMPTY : category.mod().icon,
+                    "category", category.isSearch() ? "search"
+                        : category.mod() != null ? category.mod().namespace : category.category().name()
+                ));
+            }
+            return List.copyOf(entries);
         }
 
         private void onSelectionChange(TabElement selectedTab) {

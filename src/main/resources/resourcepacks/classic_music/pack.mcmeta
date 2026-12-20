@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "description": {
+      "translate": "resourcePack.java_reforged.classic_music.description"
+    },
+    "pack_format": 88,
+    "min_format": [88, 0],
+    "max_format": [88, 0]
+  }
+}

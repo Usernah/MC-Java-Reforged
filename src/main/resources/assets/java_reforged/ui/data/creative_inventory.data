@@ -1,0 +1,36 @@
+item_grid_x: if (not ${is.small}) 15 else 15
+item_grid_y: if (not ${is.small}) 35 else 34
+item_columns: if (not ${is.small}) 11 else 11
+item_rows: if (not ${is.small}) 5 else 5
+item_cell_size: if (not ${is.small}) 34 else 34
+item_padding: if (not ${is.small}) 1 else 1
+item_slot_asset: ::ASSETS.item_slot
+
+scrollbar_x: if (not ${is.small}) 231 else 395
+scrollbar_y: if (not ${is.small}) 22 else 30
+scrollbar_width: if (not ${is.small}) 9 else 12
+scrollbar_height: if (not ${is.small}) 110 else 178
+scrollbar_handle_size: if (not ${is.small}) 15 else 22
+scrollbar_handle_width: if (not ${is.small}) 9 else 15
+scrollbar_handle_height: if (not ${is.small}) 15 else 22
+scrollbar_asset: ::ASSETS.scroller
+scrollbar_disabled_asset: ::ASSETS.scroller_disabled
+
+tab_width: if (not ${is.small}) 62 else 62
+tab_height: if (not ${is.small}) 48 else 48
+tab_y_offset: if (not ${is.small}) -40 else -40
+tab_selected_y_offset: if (not ${is.small}) -1 else -1
+tab_icon_size: if (not ${is.small}) 27 else 27
+tab_icon_x: if (not ${is.small}) 18 else 18
+tab_icon_y: if (not ${is.small}) 9 else 9
+tab_padding: if (not ${is.small}) -2 else -2
+tabs_per_page: if (not ${is.small}) 7 else 7
+tab_left_asset: ::ASSETS.tab_left
+tab_left_selected_asset: ::ASSETS.tab_left_selected
+tab_center_asset: ::ASSETS.tab_center
+tab_center_selected_asset: ::ASSETS.tab_center_selected
+tab_right_asset: ::ASSETS.tab_right
+tab_right_selected_asset: ::ASSETS.tab_right_selected
+
+page_button_size: if (${is.small}) 40 else 20
+page_button_y_offset: if (${is.small}) -98 else -49

@@ -46,9 +46,8 @@ public final class GamepadTextInputFocus {
         UiAction action,
         BooleanSupplier focusContent
     ) {
-        if (UiInputModeController.focusedElement(screen) != input || !action.isDirectional()) {
-            return false;
-        }
-        return action == UiAction.MOVE_DOWN ? focusContent.getAsBoolean() : true;
+        return action == UiAction.MOVE_DOWN
+            && UiInputModeController.focusedElement(screen) == input
+            && focusContent.getAsBoolean();
     }
 }

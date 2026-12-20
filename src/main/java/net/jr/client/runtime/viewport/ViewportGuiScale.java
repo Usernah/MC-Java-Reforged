@@ -42,6 +42,13 @@ public final class ViewportGuiScale {
 
 
     public static float screenScale(ViewportArea viewport) {
+        return switch (viewport.layout()) {
+            case TWO_HORIZONTAL, FOUR_GRID -> 1.25F;
+            default -> viewportOverlayScale(viewport);
+        };
+    }
+
+    public static float viewportOverlayScale(ViewportArea viewport) {
         int viewportScale = Math.max(1, viewport.guiScale());
         int screenScale = usesReducedVerticalScreenScale(viewport)
             ? Math.max(1, viewportScale - 1)

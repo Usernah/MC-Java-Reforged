@@ -3,6 +3,7 @@ package net.jr.client.ui.render.composition;
 import net.jr.api.client.ui.FramebufferScreen;
 import net.jr.client.runtime.viewport.ViewportArea;
 import net.jr.client.runtime.viewport.ViewportGuiScale;
+import net.jr.client.ui.container.DslContainerBridge;
 import net.minecraft.client.gui.screens.Screen;
 
 
@@ -38,8 +39,18 @@ public final class ScreenFramebufferSpace {
         double localGui = viewport.windowMouseToLocalGuiY(windowY)
             * ViewportGuiScale.logicalHeight(viewport) / viewport.guiHeight();
         return isActive(screen)
-            ? layout(viewport).toCanvasY(localGui)
+            ? layout(viewport).toCanvasY(localGui) - presentationOffsetY(screen)
             : localGui / ViewportGuiScale.screenScale(viewport);
+    }
+
+    public static int presentationOffsetY(Screen screen) {
+        if (screen instanceof DslContainerBridge bridge) {
+            var container = bridge.javaReforged$peekDslContainerContext();
+            if (container != null) {
+                return container.presentationOffsetY();
+            }
+        }
+        return 0;
     }
 
     public static double windowDeltaX(Screen screen, ViewportArea viewport, double delta) {

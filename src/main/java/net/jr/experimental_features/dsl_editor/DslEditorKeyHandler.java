@@ -22,13 +22,18 @@ public final class DslEditorKeyHandler {
     }
 
     private static boolean toggleOnCurrentScreen(Screen screen) {
-        if (ScreenEditorHooks.activeFor(screen)) {
-            closeEditor();
+        if (screen instanceof DslEditorPreviewScreen || screen instanceof DslEditorScreen) {
+            screen.onClose();
         } else {
-            ScreenEditorHooks.install(new DslEditorOverlay(screen));
-            applyLayoutTransition();
+            Minecraft.getInstance().gui.setScreen(new DslEditorScreen(screen));
         }
         return true;
+    }
+
+    static void openPreview(DslEditorPreviewScreen preview) {
+        Minecraft.getInstance().gui.setScreen(preview);
+        ScreenEditorHooks.install(new DslEditorOverlay(preview));
+        applyLayoutTransition();
     }
 
     static void closeEditor() {

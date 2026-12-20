@@ -8,6 +8,7 @@ import dev.isxander.sdl3java.api.events.SdlEventTypes;
 import dev.isxander.sdl3java.api.events.SdlEvents;
 import dev.isxander.sdl3java.api.gamepad.SDL_Gamepad;
 import dev.isxander.sdl3java.api.gamepad.SDL_GamepadButton;
+import dev.isxander.sdl3java.api.gamepad.SdlGamepadPropsConst;
 import dev.isxander.sdl3java.api.hints.SdlHintConsts;
 import dev.isxander.sdl3java.api.hints.SdlHints;
 import dev.isxander.sdl3java.api.joystick.SDL_Joystick;
@@ -23,6 +24,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
+
+import dev.isxander.sdl3java.api.properties.SdlProperties;
 import net.jr.Java_reforged;
 import net.jr.api.client.input.GamepadAxis;
 import net.jr.api.client.input.GamepadDigitalInput;
@@ -54,6 +57,7 @@ public final class SdlGamepad {
     private static final long NO_PENDING_DEVICE_ID = -1L;
     private static final boolean LOG_SDL_INVENTORY = Boolean.getBoolean("split.sdlInventoryLog");
 
+
     private static final ReentrantLock SDL_LOCK = new ReentrantLock();
     private static final Map<Long, OpenDevice> openDevices = new LinkedHashMap<>();
     private static final Map<Long, SdlTouchpadState> touchpadStates = new LinkedHashMap<>();
@@ -64,7 +68,6 @@ public final class SdlGamepad {
     private static volatile long nextInitializationRetryMs = 0L;
     private static volatile boolean workerRunning = false;
     private static volatile Thread workerThread;
-    private static volatile boolean splitTouchpad = true;
 
     private static boolean printedDebug = false;
     private static boolean startupScanPending = false;
@@ -109,10 +112,6 @@ public final class SdlGamepad {
     public static final int BUTTON_MISC6 = SDL_GamepadButton.SDL_GAMEPAD_BUTTON_MISC6;
 
     private SdlGamepad() {
-    }
-
-    public static void setSplitTouchpad(boolean enabled) {
-        splitTouchpad = enabled;
     }
 
     public static void initIfNeeded() {
@@ -221,6 +220,172 @@ public final class SdlGamepad {
         }
     }
 
+    public static long steamHandle(long deviceId) {
+        SDL_LOCK.lock();
+        try {
+            OpenDevice device = openDevices.get(deviceId);
+            return device == null ? 0L : device.steamHandle();
+        } finally {
+            SDL_LOCK.unlock();
+        }
+    }
+
+    public static boolean supportsRumble(long deviceId) {
+        SDL_LOCK.lock();
+        try {
+            OpenDevice device = openDevices.get(deviceId);
+            if (device == null) return false;
+
+            var properties =
+                    dev.isxander.sdl3java.api.gamepad.SdlGamepad
+                            .SDL_GetGamepadProperties(device.gamepad());
+
+            return SdlProperties.SDL_GetBooleanProperty(
+                    properties,
+                    SdlGamepadPropsConst.SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN,
+                    false
+            );
+        } finally {
+            SDL_LOCK.unlock();
+        }
+    }
+
+    public static boolean supportsTriggerRumble(long deviceId) {
+        SDL_LOCK.lock();
+        try {
+            OpenDevice device = openDevices.get(deviceId);
+            if (device == null) return false;
+
+            var properties =
+                    dev.isxander.sdl3java.api.gamepad.SdlGamepad
+                            .SDL_GetGamepadProperties(device.gamepad());
+
+            return SdlProperties.SDL_GetBooleanProperty(
+                    properties,
+                    SdlGamepadPropsConst.SDL_PROP_GAMEPAD_CAP_TRIGGER_RUMBLE_BOOLEAN,
+                    false
+            );
+        } finally {
+            SDL_LOCK.unlock();
+        }
+    }
+
+    public static boolean supportsRgbLed(long deviceId) {
+        SDL_LOCK.lock();
+        try {
+            OpenDevice device = openDevices.get(deviceId);
+            if (device == null || device.gamepad() == null) return false;
+
+            var properties =
+                    dev.isxander.sdl3java.api.gamepad.SdlGamepad
+                            .SDL_GetGamepadProperties(device.gamepad());
+
+            return SdlProperties.SDL_GetBooleanProperty(
+                    properties,
+                    SdlGamepadPropsConst.SDL_PROP_GAMEPAD_CAP_RGB_LED_BOOLEAN,
+                    false
+            );
+        } finally {
+            SDL_LOCK.unlock();
+        }
+    }
+
+    public static boolean supportsPlayerLeds(long deviceId) {
+        SDL_LOCK.lock();
+        try {
+            OpenDevice device = openDevices.get(deviceId);
+            if (device == null || device.gamepad() == null) return false;
+
+            var properties =
+                    dev.isxander.sdl3java.api.gamepad.SdlGamepad
+                            .SDL_GetGamepadProperties(device.gamepad());
+
+            return SdlProperties.SDL_GetBooleanProperty(
+                    properties,
+                    SdlGamepadPropsConst.SDL_PROP_GAMEPAD_CAP_PLAYER_LED_BOOLEAN,
+                    false
+            );
+        } finally {
+            SDL_LOCK.unlock();
+        }
+    }
+
+    public static boolean rumble(
+            long deviceId, float low, float high, int durationMs
+    ) {
+        SDL_LOCK.lock();
+        try {
+            OpenDevice device = openDevices.get(deviceId);
+            if (device == null || durationMs < 0) return false;
+
+            return dev.isxander.sdl3java.api.gamepad.SdlGamepad
+                    .SDL_RumbleGamepad(
+                            device.gamepad(),
+                            rumbleIntensity(low),
+                            rumbleIntensity(high),
+                            durationMs
+                    );
+        } finally {
+            SDL_LOCK.unlock();
+        }
+    }
+
+    public static boolean rumbleTriggers(
+            long deviceId, float left, float right, int durationMs
+    ) {
+        SDL_LOCK.lock();
+        try {
+            OpenDevice device = openDevices.get(deviceId);
+            if (device == null || durationMs < 0) return false;
+
+            return dev.isxander.sdl3java.api.gamepad.SdlGamepad
+                    .SDL_RumbleGamepadTriggers(
+                            device.gamepad(),
+                            rumbleIntensity(left),
+                            rumbleIntensity(right),
+                            durationMs
+                    );
+        } finally {
+            SDL_LOCK.unlock();
+        }
+    }
+
+    public static boolean setLedColor(long deviceId, int rgb) {
+        SDL_LOCK.lock();
+        try {
+            OpenDevice device = openDevices.get(deviceId);
+            if (device == null || device.gamepad() == null) return false;
+
+            byte red = (byte) ((rgb >> 16) & 0xFF);
+            byte green = (byte) ((rgb >> 8) & 0xFF);
+            byte blue = (byte) (rgb & 0xFF);
+
+            return dev.isxander.sdl3java.api.gamepad.SdlGamepad
+                    .SDL_SetGamepadLED(device.gamepad(), red, green, blue);
+        } finally {
+            SDL_LOCK.unlock();
+        }
+    }
+
+    public static boolean setPlayerIndex(long deviceId, int index) {
+        SDL_LOCK.lock();
+        try {
+            OpenDevice device = openDevices.get(deviceId);
+            if (device == null || device.gamepad() == null) return false;
+
+            return dev.isxander.sdl3java.api.gamepad.SdlGamepad
+                    .SDL_SetGamepadPlayerIndex(device.gamepad(), index);
+        } finally {
+            SDL_LOCK.unlock();
+        }
+    }
+
+    private static char rumbleIntensity(float intensity) {
+        return (char) Math.round(
+                Math.clamp(intensity, 0.0F, 1.0F) * 65535.0F
+        );
+    }
+
     public static String debugStatus() {
         if (!initialized) {
             if (!initializationFailureReason.isBlank()) {
@@ -309,15 +474,15 @@ public final class SdlGamepad {
     }
 
     public static boolean input(GamepadDigitalInput input, float triggerThreshold) {
-        return input(firstInputSnapshot(), input, triggerThreshold);
+        return SdlGamepadInputMapper.isPressed(firstInputSnapshot(), input, triggerThreshold, true);
     }
 
     public static boolean input(long deviceId, GamepadDigitalInput input, float triggerThreshold) {
-        return input(inputSnapshot(deviceId), input, triggerThreshold);
+        return input(deviceId, input, triggerThreshold, true);
     }
 
-    private static boolean input(SdlGamepadSnapshot currentSnapshot, GamepadDigitalInput input, float triggerThreshold) {
-        return SdlGamepadInputMapper.isPressed(currentSnapshot, input, triggerThreshold, splitTouchpad);
+    public static boolean input(long deviceId, GamepadDigitalInput input, float triggerThreshold, boolean splitTouchpad) {
+        return SdlGamepadInputMapper.isPressed(inputSnapshot(deviceId), input, triggerThreshold, splitTouchpad);
     }
 
     public static void clearRawInputPresses() {
@@ -732,14 +897,17 @@ public final class SdlGamepad {
             dev.isxander.sdl3java.api.gamepad.SdlGamepad.SDL_CloseGamepad(opened);
             return false;
         }
+        long steamHandle = dev.isxander.sdl3java.api.gamepad.SdlGamepad.SDL_GetGamepadSteamHandle(opened);
         openDevices.put(instanceId, new OpenDevice(
             instanceId,
             opened,
             openedJoystick,
             deviceIdentifier(SdlJoystick.SDL_GetJoystickSerial(openedJoystick)),
-            deviceIdentifier(SdlJoystick.SDL_GetJoystickPath(openedJoystick))
+            deviceIdentifier(SdlJoystick.SDL_GetJoystickPath(openedJoystick)),
+            steamHandle
         ));
-        long steamHandle = dev.isxander.sdl3java.api.gamepad.SdlGamepad.SDL_GetGamepadSteamHandle(opened);
+        setLedColor(instanceId, 0xFFFFFF);
+        setPlayerIndex(instanceId, -1);
         if (steamHandle != 0L) {
             Java_reforged.LOGGER.debug("[SplitSDL] Steam Input handle detectado para gamepad id {}: {}", deviceId.longValue(), steamHandle);
         }
@@ -776,7 +944,8 @@ public final class SdlGamepad {
             null,
             opened,
             deviceIdentifier(SdlJoystick.SDL_GetJoystickSerial(opened)),
-            deviceIdentifier(SdlJoystick.SDL_GetJoystickPath(opened))
+            deviceIdentifier(SdlJoystick.SDL_GetJoystickPath(opened)),
+            0L
         ));
         printedDebug = false;
         logOpenedDevice("raw joystick", instanceId, opened);
@@ -786,7 +955,7 @@ public final class SdlGamepad {
     private static void logOpenedDevice(String kind, long instanceId, SDL_Joystick joystick) {
         GamepadIdentity identity = SdlGamepadIdentity.fromJoystick(joystick);
         Java_reforged.LOGGER.info(
-            "[SplitSDL] Opened {} instance={} backend={} name='{}' vid={}:{} version={} path='{}' axes={} buttons={} hats={} guid={}",
+            "[SplitSDL] Opened {} instance={} backend={} name='{}' vid={}:{} version={} serial='{}' path='{}' axes={} buttons={} hats={} guid={} steamHandle={}",
             kind,
             instanceId,
             BACKEND_MODE,
@@ -794,11 +963,13 @@ public final class SdlGamepad {
             String.format(Locale.ROOT, "%04x", identity.vendor()),
             String.format(Locale.ROOT, "%04x", identity.product()),
             String.format(Locale.ROOT, "%04x", identity.productVersion()),
+            deviceIdentifier(SdlJoystick.SDL_GetJoystickSerial(joystick)),
             deviceIdentifier(SdlJoystick.SDL_GetJoystickPath(joystick)),
             Math.max(0, SdlJoystick.SDL_GetNumJoystickAxes(joystick)),
             Math.max(0, SdlJoystick.SDL_GetNumJoystickButtons(joystick)),
             Math.max(0, SdlJoystick.SDL_GetNumJoystickHats(joystick)),
-            identity.guid()
+            identity.guid(),
+            openDevices.containsKey(instanceId) ? openDevices.get(instanceId).steamHandle() : 0L
         );
     }
 
@@ -1103,7 +1274,8 @@ public final class SdlGamepad {
         SDL_Gamepad gamepad,
         SDL_Joystick joystick,
         String serial,
-        String path
+        String path,
+        long steamHandle
     ) {
     }
 

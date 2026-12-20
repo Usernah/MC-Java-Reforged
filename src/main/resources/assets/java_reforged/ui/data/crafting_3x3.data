@@ -1,0 +1,62 @@
+recipe_x: if (not ${is.small}) 15 else -224
+recipe_y: if (not ${is.small}) 35 else 34
+recipe_columns: if (not ${is.small}) 12 else 7
+recipe_rows: if (not ${is.small}) 7 else 7
+recipe_cell_size: if (not ${is.small}) 34 else 28
+recipe_slot_available_asset: ::ASSETS.recipe_slot_available
+recipe_slot_unavailable_asset: ::ASSETS.recipe_slot_unavailable
+recipe_variant_available_asset: ::ASSETS.recipe_variant_available
+recipe_variant_unavailable_asset: ::ASSETS.recipe_variant_unavailable
+recipe_variants_closed_asset: ::ASSETS.icon_recipe_variants_closed
+recipe_variants_open_asset: ::ASSETS.icon_recipe_variants_open
+recipe_variant_indicator_size: if (not ${is.small}) 10 else 10
+recipe_variant_indicator_inset: if (not ${is.small}) 12 else 12
+recipe_item_max_size: if (not ${is.small}) 28 else 28
+recipe_item_padding: if (not ${is.small}) 2 else 2
+recipe_unavailable_item_alpha: if (not ${is.small}) 0.70 else 0.70
+preview_missing_background: #66b82020
+preview_missing_tint: #1aff3030
+preview_missing_item_alpha: if (not ${is.small}) 0.70 else 0.70
+preview_background_inset: if (${is.small}) 2 else 1
+preview_cycle_ticks: if (not ${is.small}) 30 else 30
+preview_missing_overlay_asset: ::ASSETS.icon_missing_material
+preview_missing_overlay_x: if (${is.small}) 8 else 4
+preview_missing_overlay_y: if (${is.small}) 8 else 4
+preview_missing_overlay_width: if (${is.small}) 32 else 16
+preview_missing_overlay_height: if (${is.small}) 32 else 16
+
+scrollbar_x: if (not ${is.small}) 440 else 440
+scrollbar_y: if (not ${is.small}) 30 else 30
+scrollbar_width: if (not ${is.small}) 21 else 21
+scrollbar_height: if (not ${is.small}) 76 else 76
+scrollbar_handle_size: if (not ${is.small}) 22 else 22
+scrollbar_handle_width: if (not ${is.small}) 21 else 21
+scrollbar_handle_height: if (not ${is.small}) 22 else 22
+scrollbar_asset: ::ASSETS.scroller
+scrollbar_disabled_asset: ::ASSETS.scroller_disabled
+
+tab_width: if (not ${is.small}) 62 else 49
+tab_height: if (not ${is.small}) 48 else 40
+tab_x: -282
+tab_y: 12
+tab_selected_x_offset: -2
+tab_icon_size: if (not ${is.small}) 24 else 24
+tab_icon_x: if (not ${is.small}) 18 else 12
+tab_icon_y: if (not ${is.small}) 9 else 8
+tab_padding: if (not ${is.small}) -2 else -2
+tab_left_asset: ::ASSETS.tab_left
+tab_left_selected_asset: ::ASSETS.tab_left_selected
+tab_center_asset: ::ASSETS.tab_center
+tab_center_selected_asset: ::ASSETS.tab_center_selected
+tab_right_asset: ::ASSETS.tab_right
+tab_right_selected_asset: ::ASSETS.tab_right_selected
+tabs_per_page: if (not ${is.small}) 8 else 8
+icon_building_asset: ::ASSETS.icon_building_blocks
+icon_equipment_asset: ::ASSETS.icon_equipment
+icon_materials_asset: ::ASSETS.icon_materials
+icon_redstone_asset: ::ASSETS.icon_redstone_and_mechanisms
+icon_decoration_asset: ::ASSETS.icon_decoration
+icon_search_asset: ::ASSETS.icon_search
+
+page_button_size: if (${is.small}) 40 else 20
+page_button_y_offset: if (${is.small}) 6 else 16

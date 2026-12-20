@@ -19,14 +19,14 @@ public class RecipeGridElement extends CompactGridElement<RecipeEntryView, Recip
             return;
         }
         switch (slot.consumeActivationFeedback()) {
-            case CLICK -> handler.play(SimpleSoundInstance.forUI(ModSounds.UI_CLICK.get(), 1.0F, 1.0F));
+            case CLICK, MATERIALS -> handler.play(SimpleSoundInstance.forUI(ModSounds.UI_CLICK.get(), 1.0F, 1.0F));
             case CRAFT -> handler.play(SimpleSoundInstance.forUI(ModSounds.UI_CRAFT.get(), 1.0F, 1.0F));
             case BLOCK -> handler.play(SimpleSoundInstance.forUI(ModSounds.UI_BLOCK.get(), 1.0F, 1.0F));
         }
     };
 
-    private Consumer<RecipeVariantView> craft = ignored -> {};
     private final RecipeSlotStyle slotStyle;
+    private boolean showingMaterials;
 
     public RecipeGridElement(
             int x,
@@ -40,11 +40,14 @@ public class RecipeGridElement extends CompactGridElement<RecipeEntryView, Recip
         super(x, y, width, height, visibleRows, columns);
         this.slotStyle = slotStyle;
         this.setSoundHandler(SOUND_HANDLER);
+        this.onAlternateSelection(ignored -> this.showingMaterials = !this.showingMaterials);
     }
     public void onCraft(Consumer<RecipeVariantView> craft) {
-        this.craft = craft == null ? ignored -> {} : craft;
-        this.onPrimarySelection(this.craft);
-        this.onAlternateSelection(this.craft);
+        this.onPrimarySelection(craft);
+    }
+
+    public boolean isShowingMaterials() {
+        return this.showingMaterials;
     }
     public void setRecipeGroups(List<RecipeEntryView> values) {
         List<RecipeEntryView> ordered = new ArrayList<>();

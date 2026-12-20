@@ -1,0 +1,8 @@
+player_left: if (not ${is.small}) 24 else -44
+player_top: if (not ${is.small}) 24 else -44
+player_right: if (not ${is.small}) 192 else 204
+player_bottom: if (not ${is.small}) 304 else 220
+player_size: if (not ${is.small}) 100 else 52
+player_offset_y: if (not ${is.small}) 0.0625 else 0.0625
+player_model_yaw: if (not ${is.small}) -25 else -15
+player_model_pitch: if (not ${is.small}) 0 else 0

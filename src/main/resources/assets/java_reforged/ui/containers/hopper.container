@@ -1,0 +1,39 @@
+container {
+    background {
+        ::GRAPHICS.panel_bounds(0, 0, 520, 456)
+    }
+
+    content {
+        ::TEXT_BASE.rInventoryTitleScaled(${menu.title}, 26, 16, left, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${menu.inventory_title}, 26, 163, left, 3)
+
+        item_slots {
+            id: "menu"
+            map: "hopper"
+            background { ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height}) }
+
+            line {
+                group: "generic_x5"
+                x: 130
+                y: 77
+                size: 52
+                item_size: 48
+            }
+            grid {
+                group: "player_inventory"
+                x: 26
+                y: 197
+                columns: 9
+                size: 52
+                item_size: 48
+            }
+            line {
+                group: "player_hotbar"
+                x: 26
+                y: 376
+                size: 52
+                item_size: 48
+            }
+        }
+    }
+}

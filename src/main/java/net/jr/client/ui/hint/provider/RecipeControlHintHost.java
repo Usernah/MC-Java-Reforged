@@ -8,6 +8,7 @@ public interface RecipeControlHintHost {
     enum Activation {
         NONE,
         VIEW_VARIANTS,
-        CRAFT
+        CRAFT,
+        MATERIALS
     }
 }

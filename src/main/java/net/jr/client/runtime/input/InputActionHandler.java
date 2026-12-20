@@ -34,6 +34,7 @@ import net.jr.screens.controller.ControllerBindingsScreen;
 import net.jr.screens.StonecutterScreen;
 import net.jr.client.ui.navigation.ControllerBindingCaptureHost;
 import net.jr.experimental_features.gamepad_keyboard.GamepadKeyboardController;
+import net.jr.client.tutorial.Tutorials;
 import net.jr.experimental_features.gamepad_keyboard.GamepadKeyboardScreen;
 import net.jr.client.ui.overlay.ScreenOverlays;
 import net.jr.api.client.systemui.SystemUI;
@@ -202,6 +203,7 @@ public final class InputActionHandler {
         int slotId = SlotExecution.currentSlotId();
         ActionState state = state();
         Screen currentScreen = minecraft.gui.screen();
+        Tutorials.tick(minecraft);
         if (SystemUI.blocksSlot(slotId)) {
             InputApi.releaseBindings();
             InputApi.suppressHeldBindings();
@@ -411,13 +413,16 @@ public final class InputActionHandler {
             return false;
         }
 
+        if (action == ContainerAction.QUICK_MOVE && screen instanceof StonecutterScreen stonecutter
+                && stonecutter.craftTargetedRecipeStack()) {
+            markHandledByInput(state, action.mapping);
+            return true;
+        }
+
         boolean handled = switch (action) {
             case TAKE_ALL -> ContainerInventoryActionHandler.takeAllFromContainer(screen);
             case STORE_ALL -> ContainerInventoryActionHandler.storeAllInContainer(screen);
-            case QUICK_MOVE -> screen instanceof StonecutterScreen stonecutterScreen
-                    ? stonecutterScreen.craftTargetedRecipeStack()
-                    || ContainerInventoryActionHandler.quickMoveFocusedOrHoveredSlot(screen)
-                    : screen instanceof CreativeCatalogActionHost creativeHost
+            case QUICK_MOVE -> screen instanceof CreativeCatalogActionHost creativeHost
                     ? creativeHost.handleCreativeQuickMove()
                     : ContainerInventoryActionHandler.quickMoveFocusedOrHoveredSlot(screen);
             case PRIMARY -> ContainerInventoryActionHandler.pickupFocusedOrHoveredSlot(screen, 0);
@@ -590,6 +595,11 @@ public final class InputActionHandler {
         @Nullable TabNavigationController tabNavigation
     ) {
         boolean down = action.mapping.isDown();
+        if (action.containerQuickCraft && action.lastClickScreen != screen) {
+            action.sync();
+            action.skipNextRelease = down;
+            return;
+        }
         if (consumeTabNavigationMapping(tabNavigation, action.mapping)
                 || consumeScreenHandledMapping(state, action.mapping)
                 || !shouldHandleSyntheticUiButtonActions(controllerUiActive)) {
@@ -607,6 +617,11 @@ public final class InputActionHandler {
             action.skipNextRelease = false;
             action.hasPressPosition = false;
             action.containerQuickCraft = false;
+            if (isContainerQuickCrafting(screen)) {
+                action.skipNextRelease = true;
+                action.wasDown = true;
+                return;
+            }
             if (action.mouseButton == 0
                     && GamepadKeyboardController.activateFocusedFromPrimaryAction(screen)) {
                 handled = true;
@@ -638,14 +653,7 @@ public final class InputActionHandler {
                     }
                 }
 
-                if (shouldBeginContainerQuickCraft(screen, true)) {
-                    handled = clickScreen(screen, action, mouseX, mouseY);
-                    if (handled) {
-                        action.containerQuickCraft = true;
-                        action.dragX = mouseX;
-                        action.dragY = mouseY;
-                    }
-                } else if (hasFocusedContainerItemSlot(screen)) {
+                if (focusedContainerSlot) {
                     handled = clickScreen(screen, action, mouseX, mouseY);
                 } else {
                     boolean directFocusAction =
@@ -676,13 +684,7 @@ public final class InputActionHandler {
                 }
                 screen.afterKeyboardAction();
             } else {
-                boolean beginQuickCraft = shouldBeginContainerQuickCraft(screen, false);
                 handled = clickScreen(screen, action, mouseX, mouseY);
-                if (handled && beginQuickCraft) {
-                    action.containerQuickCraft = true;
-                    action.dragX = mouseX;
-                    action.dragY = mouseY;
-                }
             }
 
             if (handled) {
@@ -700,6 +702,7 @@ public final class InputActionHandler {
                 action.dragY = mouseY;
 
                 action.hasPressPosition = true;
+                action.containerQuickCraft = !handledByFocusedElement && isContainerQuickCrafting(screen);
 
                 action.draggingPointerWidget =
                         !handledByFocusedElement
@@ -716,28 +719,7 @@ public final class InputActionHandler {
                 && action.wasDown
                 && (action.containerQuickCraft
                 || action.draggingPointerWidget)) {
-            double dragX = GamepadInputHandler.cursorX();
-            double dragY = GamepadInputHandler.cursorY();
-            if (action.containerQuickCraft
-                    && UiInputModeController.isFocusNavigationActive()) {
-
-                GamepadInputHandler.FocusedElementCenter focusCenter =
-                        GamepadInputHandler.focusedElementCenter(screen);
-
-                if (focusCenter != null) {
-                    dragX = focusCenter.guiX();
-                    dragY = focusCenter.guiY();
-                }
-            }
-            if (dragX != action.dragX || dragY != action.dragY) {
-                screen.mouseDragged(
-                    mouseEvent(dragX, dragY, action.mouseButton),
-                    dragX - action.dragX,
-                    dragY - action.dragY
-                );
-                action.dragX = dragX;
-                action.dragY = dragY;
-            }
+            dragPointer(screen, action);
         } else if (!down && action.wasDown) {
             if (action.skipNextRelease) {
                 action.skipNextRelease = false;
@@ -757,6 +739,37 @@ public final class InputActionHandler {
         action.wasDown = down;
     }
 
+    static void dragCarriedStack(Screen screen) {
+        ActionState state = state();
+        dragCarriedStack(screen, state.primaryPointer);
+        dragCarriedStack(screen, state.alternatePointer);
+    }
+
+    private static void dragCarriedStack(Screen screen, UiPointerAction action) {
+        if (action.containerQuickCraft && action.lastClickScreen == screen && action.mapping.isDown()) {
+            dragPointer(screen, action);
+        }
+    }
+
+    private static void dragPointer(Screen screen, UiPointerAction action) {
+        double x = GamepadInputHandler.cursorX();
+        double y = GamepadInputHandler.cursorY();
+        if (action.containerQuickCraft && UiInputModeController.isFocusNavigationActive()
+                && screen instanceof AbstractContainerScreen<?> container) {
+            var center = ContainerItemSlotFocusController.getFocusedItemSlotCenter(container);
+            if (center == null) {
+                return;
+            }
+            x = center.guiX();
+            y = center.guiY();
+        }
+        if (x != action.dragX || y != action.dragY) {
+            screen.mouseDragged(mouseEvent(x, y, action.mouseButton), x - action.dragX, y - action.dragY);
+            action.dragX = x;
+            action.dragY = y;
+        }
+    }
+
     private static void refreshPointerItemSlotHover(Screen screen) {
         CustomItemSlotLayout layout = CustomItemSlotLayout.active(screen);
         if (layout == null || UiInputModeController.isFocusNavigationActive()) {
@@ -770,10 +783,8 @@ public final class InputActionHandler {
         );
     }
 
-    private static boolean shouldBeginContainerQuickCraft(Screen screen, boolean requireFocusedSlot) {
-        return screen instanceof AbstractContainerScreen<?> containerScreen
-            && (!requireFocusedSlot || ContainerItemSlotFocusController.isVanillaItemSlotFocusActive(containerScreen))
-            && !containerScreen.getMenu().getCarried().isEmpty();
+    private static boolean isContainerQuickCrafting(Screen screen) {
+        return screen instanceof AbstractContainerScreenAccessor accessor && accessor.javaReforged$isQuickCrafting();
     }
 
     private static boolean hasFocusedContainerItemSlot(Screen screen) {
@@ -819,7 +830,7 @@ public final class InputActionHandler {
         if (screen == null) {
             return false;
         }
-        Object focused = screen.getFocused();
+        Object focused = UiInputModeController.focusedElement(screen);
         if (focused instanceof EditBox editBox) {
             return editBox.canConsumeInput();
         }
@@ -851,6 +862,19 @@ public final class InputActionHandler {
     }
 
     private static void syncScreenSounds(@Nullable Screen currentScreen, ActionState state) {
+        if (ScreenTransitionSoundScope.isActive()) {
+            state.lastTrackedScreen = currentScreen;
+            state.screenTransitionSoundScopeObserved = true;
+            state.suppressNextScreenTransitionSoundFrom = null;
+            return;
+        }
+        if (state.screenTransitionSoundScopeObserved) {
+            state.lastTrackedScreen = currentScreen;
+            state.screenTransitionSoundScopeObserved = false;
+            state.suppressNextScreenTransitionSoundFrom = null;
+            return;
+        }
+
         Screen previousScreen = state.lastTrackedScreen;
         if (currentScreen == previousScreen) {
             if (state.suppressNextScreenTransitionSoundFrom == currentScreen) {
@@ -908,25 +932,9 @@ public final class InputActionHandler {
     }
 
     private static void releasePointerBeforeFocusMove(Screen screen, UiPointerAction action) {
-        if (!action.wasDown
-            || !action.hasPressPosition
-            || action.skipNextRelease) {
-            return;
+        if (action.wasDown && !action.containerQuickCraft) {
+            releaseActivePointerGesture(screen, action, true);
         }
-
-        double releaseX = action.containerQuickCraft || action.draggingPointerWidget
-            ? action.dragX
-            : action.pressX;
-        double releaseY = action.containerQuickCraft || action.draggingPointerWidget
-            ? action.dragY
-            : action.pressY;
-
-        screen.mouseReleased(mouseEvent(releaseX, releaseY, action.mouseButton));
-
-        action.hasPressPosition = false;
-        action.containerQuickCraft = false;
-        action.draggingPointerWidget = false;
-        action.skipNextRelease = true;
     }
 
     private static void releaseActivePointerGesture(
@@ -1232,6 +1240,7 @@ public final class InputActionHandler {
         private boolean wasPauseButtonDown;
         private boolean dispatchingSyntheticKey;
         private boolean lastHadScreen;
+        private boolean screenTransitionSoundScopeObserved;
         @Nullable
         private Screen suppressNextScreenTransitionSoundFrom;
         @Nullable

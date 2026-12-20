@@ -19,10 +19,23 @@ import org.joml.Matrix3x2f;
 
 public final class GuiCompositionTarget implements AutoCloseable {
     private final GuiRenderState compositionState = new GuiRenderState();
+    private final boolean screenFramebuffer;
     private GuiCompositionRenderer compositionRenderer;
     private TextureTarget renderTarget;
     private int textureWidth;
     private int textureHeight;
+
+    public GuiCompositionTarget() {
+        this(false);
+    }
+
+    private GuiCompositionTarget(boolean screenFramebuffer) {
+        this.screenFramebuffer = screenFramebuffer;
+    }
+
+    public static GuiCompositionTarget forScreen() {
+        return new GuiCompositionTarget(true);
+    }
 
     public void extractCompositionAndSubmit(
         GuiGraphicsExtractor parentGraphics,
@@ -193,10 +206,20 @@ public final class GuiCompositionTarget implements AutoCloseable {
         int safeWidth = Math.max(1, logicalWidth);
         int safeHeight = Math.max(1, logicalHeight);
         int safeScale = Math.max(1, rasterScale);
-        this.ensureTextures(safeWidth * safeScale, safeHeight * safeScale);
-
-        try (GuiCompositionScope.Scope ignored =
-                 GuiCompositionScope.enterExtraction(safeWidth, safeHeight, safeScale)) {
+        Matrix3x2f pose = new Matrix3x2f(parentGraphics.pose())
+            .translate(destinationX, destinationY)
+            .scale(destinationScaleX, destinationScaleY);
+        GuiCompositionScope.Extraction parentExtraction = GuiCompositionScope.activeExtractionOrNull();
+        Matrix3x2f outputPose = parentExtraction == null
+            ? new Matrix3x2f().scale(minecraft.getWindow().getGuiScale())
+            : new Matrix3x2f(parentExtraction.outputPose());
+        outputPose.mul(pose);
+        boolean filterOnOutput = pixelArtFilter || parentExtraction != null && parentExtraction.pixelArtFilter();
+        boolean inScreenFramebuffer = this.screenFramebuffer
+            || parentExtraction != null && parentExtraction.screenFramebuffer();
+        try (GuiCompositionScope.Scope ignored = GuiCompositionScope.enterExtraction(
+            safeWidth, safeHeight, safeScale, outputPose, filterOnOutput, inScreenFramebuffer
+        )) {
             GuiGraphicsExtractor compositionGraphics = new GuiGraphicsExtractor(
                 minecraft,
                 this.compositionState,
@@ -206,17 +229,22 @@ public final class GuiCompositionTarget implements AutoCloseable {
             extractor.accept(compositionGraphics);
         }
 
+        if (!pixelArtFilter && !this.hasVisibleContent()) {
+            this.compositionState.reset();
+            return;
+        }
+        this.ensureTextures(safeWidth * safeScale, safeHeight * safeScale);
         GuiCompositionQueue.enqueue(this, safeWidth, safeHeight, safeScale);
 
-        Matrix3x2f pose = new Matrix3x2f(parentGraphics.pose())
-            .translate(destinationX, destinationY)
-            .scale(destinationScaleX, destinationScaleY);
         GuiRenderState parentState = ((GuiGraphicsExtractorBridge) parentGraphics).javaReforged$getGuiRenderState();
         TextureSetup textureSetup = TextureSetup.singleTexture(
             this.colorView(),
             RenderSystem.getSamplerCache().getClampToEdge(finalFilter)
         );
         if (pixelArtFilter) {
+            float sampleControl = finalFilter == FilterMode.NEAREST
+                ? -1.0F
+                : Math.clamp(pixelBias, 0.0F, 1.0F);
             parentState.addGuiElement(new PixelArtCompositeRenderState(
                 textureSetup,
                 pose,
@@ -228,7 +256,7 @@ public final class GuiCompositionTarget implements AutoCloseable {
                 1.0F,
                 1.0F,
                 0.0F,
-                Math.clamp(pixelBias, 0.0F, 1.0F),
+                sampleControl,
                 sampleFootprintX,
                 sampleFootprintY,
                 compositeColor,
@@ -251,6 +279,19 @@ public final class GuiCompositionTarget implements AutoCloseable {
                 ((GuiGraphicsExtractorBridge) parentGraphics).javaReforged$currentScissor()
             ));
         }
+    }
+
+    private boolean hasVisibleContent() {
+        if (this.compositionState.panoramaRenderState != null
+                || this.compositionState.clearColorOverride.w() != 0.0F
+                || !this.compositionState.getItemModelIdentities().isEmpty()) {
+            return true;
+        }
+        boolean[] hasContent = {false};
+        this.compositionState.forEachElement(element -> hasContent[0] = true, GuiRenderState.TraverseRange.ALL);
+        this.compositionState.forEachText(text -> hasContent[0] = true);
+        this.compositionState.forEachPictureInPicture(picture -> hasContent[0] = true);
+        return hasContent[0];
     }
 
     GpuTextureView colorView() {

@@ -1,5 +1,7 @@
 package net.jr.client.runtime.slot;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 import net.jr.api.client.render.gui.GuiRenderContext;
 import net.jr.client.runtime.context.ExecutionPhase;
@@ -12,11 +14,13 @@ import net.jr.client.runtime.input.SlotInput;
 import net.jr.client.runtime.state.ChatState;
 import net.jr.client.runtime.state.ClientRenderState;
 import net.jr.client.runtime.state.GameplayState;
+import net.jr.client.runtime.state.HudOpacityState;
 import net.jr.client.runtime.state.InputState;
 import net.jr.client.runtime.state.OptionsState;
 import net.jr.client.runtime.state.PlayerModelHudState;
 import net.jr.client.runtime.state.ScreenState;
 import net.jr.client.runtime.state.ToastState;
+import net.jr.client.tutorial.TutorialSession;
 
 public final class Slots {
     private final int id;
@@ -27,7 +31,10 @@ public final class Slots {
     private final InputState inputState = new InputState();
     private final SlotInput input;
     private final ToastState toastState = new ToastState();
+    private final TutorialSession tutorial = new TutorialSession();
+    private final List<TutorialSession> stackedTutorials = new ArrayList<>();
     private final PlayerModelHudState playerModelHudState = new PlayerModelHudState();
+    private final HudOpacityState hudOpacityState = new HudOpacityState();
     private final OptionsState optionsState;
     private final SlotCursorView cursor;
 
@@ -70,8 +77,28 @@ public final class Slots {
         return this.toastState;
     }
 
+    public TutorialSession tutorial() {
+        return this.tutorial;
+    }
+
+    public List<TutorialSession> stackedTutorials() {
+        return List.copyOf(this.stackedTutorials);
+    }
+
+    public void addStackedTutorial(TutorialSession tutorial) {
+        this.stackedTutorials.add(tutorial);
+    }
+
+    public void removeStackedTutorial(TutorialSession tutorial) {
+        this.stackedTutorials.remove(tutorial);
+    }
+
     public PlayerModelHudState playerModelHudState() {
         return this.playerModelHudState;
+    }
+
+    public HudOpacityState hudOpacityState() {
+        return this.hudOpacityState;
     }
 
     public OptionsState optionsState() {
@@ -130,5 +157,9 @@ public final class Slots {
         this.inputState.clear();
         this.chatState.clear();
         this.toastState.clear();
+        this.tutorial.clear();
+        this.stackedTutorials.forEach(TutorialSession::clear);
+        this.stackedTutorials.clear();
+        this.hudOpacityState.clear();
     }
 }

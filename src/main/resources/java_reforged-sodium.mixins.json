@@ -5,7 +5,14 @@
   "client": [
     "SodiumChunkBuilderMixin",
     "SodiumChunkBuilderWorkerMixin",
+    "SodiumChunkJobMixin",
+    "SodiumDefaultChunkRendererMixin",
+    "SodiumDrawBatchMixin",
+    "SodiumRegionAllocatorHandleMixin",
+    "SodiumRegionResourcesMixin",
+    "SodiumRegionUploadMixin",
     "SodiumRenderSectionManagerMixin",
+    "SodiumSharedBufferArenaMixin",
     "SodiumUniformBufferManagerMixin",
     "SodiumWorldRendererMixin"
   ],

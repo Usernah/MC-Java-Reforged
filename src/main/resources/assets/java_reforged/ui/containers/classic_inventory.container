@@ -1,0 +1,97 @@
+container {
+    background {
+        ::GRAPHICS.panel_bounds(0, 0, 520, 526)
+        ::GRAPHICS.player_background(116, 24, 130, 208)
+    }
+
+    content {
+
+        ::TEXT_BASE.rInventoryTitleScaled(${inventory.title}, 260, 28, left, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${inventory.inventory_title}, 26, 246, left, 3)
+
+        item_slots {
+            id: "menu"
+            map: "survival_crafting"
+
+            grid {
+                group: "player_armor"
+                x: 50
+                y: 24
+                columns: 1
+                width: 52
+                height: 52
+                item_size: 48
+
+                background {
+                ::GRAPHICS.slot(0,0,${this.width},${this.height})
+                }
+            }
+
+            point {
+                group: "player_offhand"
+                index: 0
+                x: 260
+                y: 180
+                width: 52
+                height: 52
+                item_size: 48
+
+                background {
+                ::GRAPHICS.slot(0,0,${this.width},${this.height})
+                }
+            }
+
+            grid {
+                group: "player_inventory"
+                x: 26
+                y: 280
+                columns: 9
+                width: 52
+                height: 52
+                item_size: 48
+
+                background {
+                ::GRAPHICS.slot(0,0,${this.width},${this.height})
+                }
+            }
+
+            grid {
+                group: "player_hotbar"
+                x: 26
+                y: 450
+                columns: 9
+                width: 52
+                height: 52
+                item_size: 48
+
+                background {
+                ::GRAPHICS.slot(0,0,${this.width},${this.height})
+                }
+            }
+
+            grid {
+                group: "player_crafting_grid"
+                x: 260
+                y: 62
+                columns: 2
+                width: 52
+                height: 52
+                item_size: 48
+                background { ::GRAPHICS.slot(0,0,${this.width},${this.height}) }
+            }
+
+            point {
+                group: "player_crafting_result"
+                index: 0
+                x: 442
+                y: 86
+                width: 52
+                height: 52
+                item_size: 48
+                background { ::GRAPHICS.slot(0,0,${this.width},${this.height}) }
+            }
+        }
+
+        ::GRAPHICS.recipe_arrow(378, 94, 50, 42)
+    }
+}

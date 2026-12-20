@@ -1,0 +1,66 @@
+{
+  "HEALTH_FULL": {
+    "asset": "minecraft:textures/gui/sprites/hud/heart/full.png",
+    "h": 21
+  },
+  "HEALTH_HALF": {
+    "asset": "minecraft:textures/gui/sprites/hud/heart/half.png",
+    "h": 21
+  },
+  "ABSORPTION_HEART": {
+    "asset": "minecraft:textures/gui/sprites/hud/heart/absorbing_full.png",
+    "h": 21
+  },
+  "FOOD_FULL": {
+    "asset": "minecraft:textures/gui/sprites/hud/food_full.png",
+    "h": 21
+  },
+  "FOOD_HALF": {
+    "asset": "minecraft:textures/gui/sprites/hud/food_half.png",
+    "h": 21
+  },
+  "FOOD_EMPTY": {
+    "asset": "minecraft:textures/gui/sprites/hud/food_empty.png",
+    "h": 21
+  },
+  "AIR": {
+    "asset": "minecraft:textures/gui/sprites/hud/air.png",
+    "h": 21
+  },
+  "ARMOR_FULL": {
+    "asset": "minecraft:textures/gui/sprites/hud/armor_full.png",
+    "h": 21
+  },
+  "EXPERIENCE_BOTTLE": {
+    "asset": "minecraft:textures/item/experience_bottle.png",
+    "h": 32
+  },
+  "EFFECT_SPEED": {
+    "asset": "minecraft:textures/mob_effect/speed.png",
+    "h": 36
+  },
+  "EFFECT_POISON": {
+    "asset": "minecraft:textures/mob_effect/poison.png",
+    "h": 36
+  },
+  "TOTEM": {
+    "asset": "minecraft:textures/item/totem_of_undying.png",
+    "h": 32
+  },
+  "ELYTRA": {
+    "asset": "minecraft:textures/item/elytra.png",
+    "h": 32
+  },
+  "FIREWORK_ROCKET": {
+    "asset": "minecraft:textures/item/firework_rocket.png",
+    "h": 32
+  },
+  "RECOVERY_COMPASS": {
+    "asset": "minecraft:textures/item/recovery_compass_00.png",
+    "h": 32
+  },
+  "BRUSH": {
+    "asset": "minecraft:textures/item/brush.png",
+    "h": 32
+  }
+}

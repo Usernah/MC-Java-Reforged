@@ -6,6 +6,13 @@ import net.jr.client.render.GuiGraphicsExtractorBridge;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class LoadingBarElement implements VisualElementsInterface {
+    public enum Direction {
+        LEFT_TO_RIGHT,
+        RIGHT_TO_LEFT,
+        TOP_TO_BOTTOM,
+        BOTTOM_TO_TOP
+    }
+
     private final VisualState visualState;
     private final Consumer<GuiGraphicsExtractor> background;
     private final Consumer<GuiGraphicsExtractor> fill;
@@ -15,6 +22,7 @@ public final class LoadingBarElement implements VisualElementsInterface {
     private float fillWidth;
     private float fillHeight;
     private float progress;
+    private Direction direction = Direction.LEFT_TO_RIGHT;
 
     public LoadingBarElement(
         float x,
@@ -105,6 +113,10 @@ public final class LoadingBarElement implements VisualElementsInterface {
             : 0.0F;
     }
 
+    public void setDirection(Direction direction) {
+        this.direction = Objects.requireNonNull(direction, "direction");
+    }
+
     public void draw() {
         this.draw(this.guiGraphics);
     }
@@ -122,8 +134,14 @@ public final class LoadingBarElement implements VisualElementsInterface {
         guiGraphics.nextStratum();
         float left = this.resolvedFillX();
         float top = this.resolvedFillY();
-        float right = left + this.fillWidth * this.progress;
+        float right = left + this.fillWidth;
         float bottom = top + this.fillHeight;
+        switch (this.direction) {
+            case LEFT_TO_RIGHT -> right = left + this.fillWidth * this.progress;
+            case RIGHT_TO_LEFT -> left += this.fillWidth * (1.0F - this.progress);
+            case TOP_TO_BOTTOM -> bottom = top + this.fillHeight * this.progress;
+            case BOTTOM_TO_TOP -> top += this.fillHeight * (1.0F - this.progress);
+        }
         ((GuiGraphicsExtractorBridge)guiGraphics).javaReforged$enablePreciseScissor(
             left,
             top,

@@ -1,7 +1,6 @@
 package net.jr.client.ui.presentation;
 
 import net.jr.api.client.render.font.FontHolder;
-import net.minecraft.client.Minecraft;
 
 import java.util.List;
 
@@ -14,11 +13,7 @@ public final class UiPresentation {
     }
 
     public static UiResolution resolution() {
-        var window = Minecraft.getInstance().getWindow();
-        return window.getWidth() < UiResolution.FULL_HD.referenceWidth()
-            || window.getHeight() < UiResolution.FULL_HD.referenceHeight()
-            ? UiResolution.HD
-            : UiResolution.FULL_HD;
+        return UiResolution.FULL_HD;
     }
 
     public static boolean usesHdDensity() {
@@ -26,7 +21,7 @@ public final class UiPresentation {
     }
 
     public static FontHolder currentFont() {
-        return glyphResolution().font();
+        return resolution().font();
     }
 
     public static UiSizeMode sizeMode() {
@@ -37,22 +32,8 @@ public final class UiPresentation {
         return UiPresentationPolicy.isSmall();
     }
 
-    public static UiResolution glyphResolution() {
-        return isSmall()
-            ? UiResolution.HD
-            : UiResolution.FULL_HD;
-    }
-
-
-    public static UiResolution framebufferResolution() {
-        return UiResolution.HD;
-    }
-
-
     public static UiFramebufferScale framebufferScale() {
-        return isSmall()
-            ? UiFramebufferScale.SMALL
-            : UiFramebufferScale.forResolution(framebufferResolution());
+        return UiFramebufferScale.forResolution(resolution());
     }
 
 
@@ -65,8 +46,8 @@ public final class UiPresentation {
         if (isSmall()) {
             return List.of(
                 currentResolution + SMALL_SUFFIX,
-                alternateResolution + SMALL_SUFFIX,
                 currentResolution,
+                alternateResolution + SMALL_SUFFIX,
                 alternateResolution
             );
         }

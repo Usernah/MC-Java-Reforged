@@ -1,0 +1,20 @@
+screen {
+    background {
+        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+    }
+    content {
+        ::OPTIONS_CONTROLS.header("controls.java_reforged.calibration.title")
+        ::OPTIONS_CONTROLS.done_button()
+        button {
+            id: "skip"
+            anchor: bottom_center
+            x: 0
+            y: if (${is.small}) -60 else -34
+            w: if (${is.small}) 280 else 160
+            h: ::BUTTON.height
+            renderables {
+                ::BUTTON.main_button_white("controls.java_reforged.calibration.skip")
+            }
+        }
+    }
+}

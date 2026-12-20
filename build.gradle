@@ -220,6 +220,8 @@ dependencies {
     // The loader is already supplied by NeoForge at runtime; this is API-only.
     transformServiceCompileOnly "net.neoforged.fancymodloader:loader:11.0.13"
     jarJar files(transformServiceJar)
+    // Sodium 0.9.4 uses the array form of @Redirect.at, supported by MixinExtras 0.5.5.
+    implementation(jarJar("io.github.llamalad7:mixinextras-neoforge:0.5.5"))
 
     // Sodium's NeoForge distribution keeps its compile-time API in a nested
     // jar. Extract it only into build/ so Sodium stays an optional runtime mod.
@@ -228,17 +230,6 @@ dependencies {
         builtBy extractSodiumCompileJar
     }
     runtimeOnly "maven.modrinth:AANobbMI:${sodium_modrinth_version_id}"
-    compileOnly "maven.modrinth:nvQzSEkH:${jade_modrinth_version_id}"
-    compileOnly "maven.modrinth:5sy6g3kz:${bettercombat_modrinth_version_id}"
-    compileOnly "maven.modrinth:wGKYL7st:${combat_roll_modrinth_version_id}"
-    compileOnly "maven.modrinth:XvoWJaA2:${spell_engine_modrinth_version_id}"
-    compileOnly "maven.modrinth:1bokaNcj:${xaero_minimap_modrinth_version_id}"
-    compileOnly "maven.modrinth:NcUtCpym:${xaero_world_map_modrinth_version_id}"
-    compileOnly "maven.modrinth:vvuO3ImH:${curios_version}"
-
-    // Development-only FerriteCore compatibility test. Gradle supplies the mod
-    // to NeoForge runs, but it is not bundled or declared as a required mod.
-    runtimeOnly "maven.modrinth:uXXizFIs:${ferritecore_modrinth_version_id}"
 
     // Video decoder. Kept at the exact versions used by Reforged API.
     def javacpp_ver = "1.5.10"

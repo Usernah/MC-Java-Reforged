@@ -1,10 +1,22 @@
-@@import asset.local("styles/container_base/generic_54") as base
-
 container {
+    ::GENERIC_54.container_base()
+
     background {
+        ::GENERIC_54.container_bounds(0, -36, 455, 601)
     }
 
     content {
+        ::TEXT_BASE.rInventoryTitleScaled(${container.title}, 25, 26, left, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${container.inventory_title}, 25, 355, left, 3)
+
+        item_slots {
+            id: "menu"
+            map: "chest_54"
+
+            ::GENERIC_54.slot_container(25, 67, 45, 41)
+            ::GENERIC_54.slot_inventory(25, 389, 45, 41)
+            ::GENERIC_54.slot_hotbar(25, 537, 45, 41)
+        }
     }
 
     foreground {

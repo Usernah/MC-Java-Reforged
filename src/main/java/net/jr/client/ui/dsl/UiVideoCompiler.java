@@ -28,13 +28,11 @@ final class UiVideoCompiler implements UiElementCompiler {
         UiNodeBody body = this.context.body(
             document,
             node,
-            List.of("source", "anchor", "x", "y", "w", "h", "fullscreen", "loop", "loop_fade"),
+            List.of("source", "anchor", "safe_zone", "x", "y", "w", "h", "fullscreen", "loop", "loop_fade"),
             List.of()
         );
         Expression<Asset> source = this.context.expressions().asset(document, body.require("source"), allowThis, 0);
-        Expression<VisualAnchor> anchor = body.property("anchor") == null
-            ? this.context.expressions().constant(VisualAnchor.NONE)
-            : this.context.expressions().visualAnchor(document, body.property("anchor"), allowThis, 0);
+        Expression<VisualAnchor> anchor = this.context.expressions().visualAnchor(document, body.property("anchor"), body.property("safe_zone"), allowThis);
         Expression<Float> x = body.property("x") == null
             ? this.context.expressions().constant(0.0F)
             : this.context.expressions().number(document, body.property("x"), allowThis, 0);

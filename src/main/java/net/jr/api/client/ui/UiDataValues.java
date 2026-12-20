@@ -83,8 +83,16 @@ public final class UiDataValues {
         return this.value(id, Boolean.class);
     }
 
+    public boolean boolOr(String id, boolean fallback) {
+        return this.contains(id) ? this.bool(id) : fallback;
+    }
+
     public String string(String id) {
         return this.value(id, String.class);
+    }
+
+    public String stringOr(String id, String fallback) {
+        return this.contains(id) ? this.string(id) : fallback;
     }
 
     public Number number(String id) {
@@ -95,8 +103,16 @@ public final class UiDataValues {
         return this.number(id).intValue();
     }
 
+    public int integerOr(String id, int fallback) {
+        return this.contains(id) ? this.integer(id) : fallback;
+    }
+
     public float decimal(String id) {
         return this.number(id).floatValue();
+    }
+
+    public float decimalOr(String id, float fallback) {
+        return this.contains(id) ? this.decimal(id) : fallback;
     }
 
     public int color(String id) {
@@ -107,8 +123,16 @@ public final class UiDataValues {
         throw this.typeError(id, "Color", value);
     }
 
+    public int colorOr(String id, int fallback) {
+        return this.contains(id) ? this.color(id) : fallback;
+    }
+
     public Asset asset(String id) {
         return this.value(id, Asset.class);
+    }
+
+    public Asset assetOr(String id, Asset fallback) {
+        return this.contains(id) ? this.asset(id) : fallback;
     }
 
     public List<?> list(String id) {

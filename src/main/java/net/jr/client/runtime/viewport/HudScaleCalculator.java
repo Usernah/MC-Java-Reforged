@@ -14,17 +14,17 @@ public final class HudScaleCalculator {
 
     public static float splitMultiplier(int requestedLevel) {
         return switch (resolveLevel(requestedLevel)) {
-            case 2 -> 1.5F;
-            case 3 -> 2.0F;
-            default -> 1.0F;
+            case 2 -> 3.0F;
+            case 3 -> 4.0F;
+            default -> 2.0F;
         };
     }
 
     public static float singlePlayerMultiplier(int requestedLevel) {
         return switch (resolveLevel(requestedLevel)) {
-            case 2 -> 2.5F;
-            case 3 -> 3.0F;
-            default -> 2.0F;
+            case 2 -> 5.0F;
+            case 3 -> 6.0F;
+            default -> 4.0F;
         };
     }
 

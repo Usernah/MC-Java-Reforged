@@ -56,20 +56,11 @@ final class CraftingRecipePreviewRenderer {
             return;
         }
 
-        AvailableItems availableItems = AvailableItems.capture(inventory, menu, this.columns * this.rows);
-        int cycle = Minecraft.getInstance().level == null
-                ? 0
-                : (int)(Minecraft.getInstance().level.getGameTime() / this.style.cycleTicks());
-
+        ItemChoice[] choices = this.resolveIngredients(ingredients, displayContext, menu, inventory);
         graphics.nextStratum();
-        for (int index = 0; index < ingredients.length; index++) {
-            SlotDisplay ingredient = ingredients[index];
-            if (ingredient == null) {
-                continue;
-            }
-            List<ItemStack> choices = ingredient.resolveForStacks(displayContext);
-            ItemChoice choice = availableItems.chooseAndConsume(choices, cycle);
-            if (choice.stack().isEmpty()) {
+        for (int index = 0; index < choices.length; index++) {
+            ItemChoice choice = choices[index];
+            if (choice == null || choice.stack().isEmpty()) {
                 continue;
             }
             this.renderIngredient(graphics, slots.get(this.craftingGridGroup, index), choice);
@@ -86,15 +77,61 @@ final class CraftingRecipePreviewRenderer {
         }
     }
 
+    List<RecipeMaterialsTooltip.Row> materials(
+            RecipeDisplay display, ContextMap context, AbstractContainerMenu menu, Inventory inventory
+    ) {
+        List<RecipeMaterialsTooltip.Row> rows = new ArrayList<>();
+        SlotDisplay[] ingredients = this.placeIngredients(display);
+        if (ingredients != null) {
+            for (ItemChoice choice : this.resolveIngredients(ingredients, context, menu, inventory)) {
+                if (choice == null || choice.stack().isEmpty()) {
+                    continue;
+                }
+                int index = 0;
+                while (index < rows.size() && !ItemStack.isSameItemSameComponents(rows.get(index).icon(), choice.stack())) {
+                    index++;
+                }
+                int available = choice.available() ? 1 : 0;
+                if (index == rows.size()) {
+                    rows.add(new RecipeMaterialsTooltip.Row(choice.stack(), available, 1));
+                } else {
+                    RecipeMaterialsTooltip.Row row = rows.get(index);
+                    rows.set(index, new RecipeMaterialsTooltip.Row(
+                            row.icon(), row.available() + available, row.required() + 1
+                    ));
+                }
+            }
+        }
+        return rows;
+    }
+
+    private ItemChoice[] resolveIngredients(
+            SlotDisplay[] ingredients, ContextMap context, AbstractContainerMenu menu, Inventory inventory
+    ) {
+        AvailableItems availableItems = AvailableItems.capture(inventory, menu, this.columns * this.rows);
+        int cycle = this.displayCycle();
+        ItemChoice[] resolved = new ItemChoice[ingredients.length];
+        for (int index = 0; index < ingredients.length; index++) {
+            SlotDisplay ingredient = ingredients[index];
+            if (ingredient != null) {
+                resolved[index] = availableItems.chooseAndConsume(ingredient.resolveForStacks(context), cycle);
+            }
+        }
+        return resolved;
+    }
+
     ItemStack resultStack(RecipeDisplay display, ContextMap displayContext) {
         SlotDisplay result = resultOf(display);
         if (result == null) {
             return ItemStack.EMPTY;
         }
-        int cycle = Minecraft.getInstance().level == null
+        return selectDisplayStack(result.resolveForStacks(displayContext), this.displayCycle());
+    }
+
+    private int displayCycle() {
+        return Minecraft.getInstance().level == null
                 ? 0
                 : (int)(Minecraft.getInstance().level.getGameTime() / this.style.cycleTicks());
-        return selectDisplayStack(result.resolveForStacks(displayContext), cycle);
     }
 
     private SlotDisplay[] placeIngredients(RecipeDisplay display) {

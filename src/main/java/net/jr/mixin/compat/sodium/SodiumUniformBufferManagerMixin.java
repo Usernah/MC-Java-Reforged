@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -24,11 +23,7 @@ abstract class SodiumUniformBufferManagerMixin {
     private int javaReforged$uniformSlot = -1;
 
     @Inject(method = "update", at = @At("HEAD"), remap = false)
-    private void javaReforged$prepareUniformsForActiveView(
-        @Coerce Object matrices,
-        @Coerce Object fogParameters,
-        CallbackInfo ci
-    ) {
+    private void javaReforged$prepareUniformsForActiveView(CallbackInfo ci) {
         WorldRenderContext context = WorldRenderContexts.currentOrNull();
         if (context == null) {
             return;

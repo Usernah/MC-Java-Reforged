@@ -1,0 +1,120 @@
+@@def width = ::OPTIONS_CONTROLS.grid_width
+@@def widget_width = ::OPTIONS_CONTROLS.row_width
+@@def row_height = ::OPTIONS_CONTROLS.row_height
+@@def button_height = ::BUTTON.height
+@@def gap = ::OPTIONS_CONTROLS.grid_gap
+@@def grid_x = ::OPTIONS_CONTROLS.grid_x
+@@def search_padding = if (${is.small}) 14 else 8
+@@def label_scale = ::OPTIONS_CONTROLS.label_scale
+@@def options_y = ::OPTIONS_CONTROLS.grid_y
+@@def clip_padding = ::OPTIONS_CONTROLS.clip_padding
+@@def grid_bottom = ::OPTIONS_CONTROLS.grid_bottom
+@@def list_y = mat(@options_y + @row_height + @button_height + 2 * @gap)
+@@def available_list_height = mat(@grid_bottom - @list_y - @clip_padding)
+@@def list_height = if (@available_list_height > 0) @available_list_height else 1
+
+screen {
+    background {
+        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+    }
+    content {
+        ::OPTIONS_CONTROLS.header("options.language.title")
+        ::OPTIONS_CONTROLS.done_button()
+
+        text {
+            translatable: "options.languageAccuracyWarning"
+            anchor: top_center
+            x: @grid_x
+            y: if (${is.small}) 84 else 48
+            align: center
+            color: ::TEXT_BASE.text_color
+            shadow_color: ::TEXT_BASE.shadow_color
+            font: ${fonts.java_reforged.minecraft_sevenv4}
+            scale: @label_scale
+        }
+
+        grid {
+            id: "language_actions"
+            x: mat((${viewport.width} - @width) / 2 + @grid_x)
+            y: @options_y
+            columns: 1
+            vertical_gap: @gap
+            direction: vertical(center)
+
+            edit_box {
+                id: "search"
+                w: @widget_width
+                h: @row_height
+                max_length: 64
+                text_x: @search_padding
+                text_y: if (${is.small}) 14 else 10
+                text_scale: @label_scale
+                font: ${fonts.java_reforged.minecraft_sevenv4}
+                visible_text_width: mat((@widget_width - 2 * @search_padding) / @label_scale)
+                cursor_max_x: mat(@widget_width - 2 * @search_padding)
+                renderables {
+                    ::GRAPHICS.edit_box(0, 0, ${this.width}, ${this.height}, true)
+                    text {
+                        literal: if (${this.empty}) ${this.hint} else ${this.visible_text}
+                        x: ${this.text_x}
+                        y: ${this.text_y}
+                        scale: ${this.text_scale}
+                        color: if (${this.empty}) ::TEXT_BASE.hint_color else ::TEXT_BASE.text_color
+                        font: ${this.font}
+                    }
+                    if (${this.cursor_visible}) {
+                        text {
+                            literal: "|"
+                            x: ${this.cursor_x}
+                            y: ${this.text_y}
+                            scale: ${this.text_scale}
+                            color: ::TEXT_BASE.text_color
+                            font: ${this.font}
+                        }
+                    }
+                }
+            }
+
+            button {
+                id: "apply_language"
+                w: @widget_width
+                h: @button_height
+                renderables {
+                    ::BUTTON.main_button_white("gui.done")
+                }
+            }
+        }
+
+        grid_list {
+            id: "languages"
+            anchor: top_center
+            x: @grid_x
+            y: @list_y
+            w: @width
+            h: @list_height
+            clip_padding: @clip_padding
+            columns: 1
+            cell_width: @widget_width
+            cell_height: @button_height
+            horizontal_gap: @gap
+            vertical_gap: @gap
+            direction: vertical(center)
+            ::OPTIONS_CONTROLS.toggle_option("unicode_font", "options.forceUnicodeFont")
+            ::OPTIONS_CONTROLS.toggle_option("japanese_glyphs", "options.japaneseGlyphVariants")
+
+            @@collection {
+                source: ${languages.entries}
+                action: entry.action
+                label: entry.label
+                ::BUTTON.literal_button_white(entry.label, entry.width, entry.height, ::ASSETS.font_default,
+                    ::BUTTON.vanilla_label_center_offset, entry.active, if (entry.hovered or entry.focused) true else false)
+                if (entry.selected) {
+                    ::GRAPHICS.check_icon(
+                        if (${is.small}) 7 else 4, mat((entry.height - ::OPTIONS_CONTROLS.row_height) / 2),
+                        ::OPTIONS_CONTROLS.row_height, ::OPTIONS_CONTROLS.row_height, 1
+                    )
+                }
+            }
+        }
+    }
+}

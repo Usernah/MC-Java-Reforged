@@ -31,12 +31,10 @@ final class UiRectangleCompiler implements UiElementCompiler {
         UiNodeBody body = this.context.body(
             document,
             node,
-            List.of("anchor", "x", "y", "w", "h", "color"),
+            List.of("anchor", "safe_zone", "x", "y", "w", "h", "color"),
             List.of()
         );
-        Expression<VisualAnchor> anchor = body.property("anchor") == null
-            ? this.context.expressions().constant(VisualAnchor.NONE)
-            : this.context.expressions().visualAnchor(document, body.property("anchor"), allowThis, 0);
+        Expression<VisualAnchor> anchor = this.context.expressions().visualAnchor(document, body.property("anchor"), body.property("safe_zone"), allowThis);
         Expression<Float> x = this.context.expressions().number(document, body.require("x"), allowThis, 0);
         Expression<Float> y = this.context.expressions().number(document, body.require("y"), allowThis, 0);
         Expression<Float> width = this.context.expressions().number(document, body.require("w"), allowThis, 0);

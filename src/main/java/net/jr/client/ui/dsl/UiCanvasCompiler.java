@@ -28,16 +28,14 @@ final class UiCanvasCompiler implements UiLayoutCompiler {
         UiNodeBody body = context.elements().body(
             document,
             node,
-            List.of("id", "anchor", "x", "y", "w", "h"),
+            List.of("id", "anchor", "safe_zone", "x", "y", "w", "h"),
             List.of("content")
         );
         Node content = body.node("content");
         if (content == null) {
             throw context.elements().error(document, node.position(), "Canvas requires a 'content' block");
         }
-        Expression<VisualAnchor> anchor = body.property("anchor") == null
-            ? context.elements().expressions().constant(VisualAnchor.NONE)
-            : context.elements().expressions().visualAnchor(document, body.property("anchor"), allowThis, 0);
+        Expression<VisualAnchor> anchor = context.elements().expressions().visualAnchor(document, body.property("anchor"), body.property("safe_zone"), allowThis);
         return new CanvasDefinition(
             context.elements().id(document, node),
             anchor,

@@ -1,0 +1,18 @@
+container {
+    background {
+        ::GENERIC_27.container_bounds(0, 0, 520, 504)
+    }
+
+    content {
+        ::TEXT_BASE.rInventoryTitleScaled(${menu.title}, 26, 24, left, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${menu.inventory_title}, 26, 222, left, 3)
+
+        item_slots {
+            id: "menu"
+            map: "chest_27"
+            ::GENERIC_27.slot_container(26, 52, 52, 48)
+            ::GENERIC_27.slot_inventory(26, 256, 52, 48)
+            ::GENERIC_27.slot_hotbar(26, 426, 52, 48)
+        }
+    }
+}

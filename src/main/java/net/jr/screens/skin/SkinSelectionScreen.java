@@ -3,6 +3,7 @@ package net.jr.screens.skin;
 import net.jr.api.client.local.Client;
 import net.jr.api.client.ui.DslScreen;
 import net.jr.api.client.ui.UiScreenFile;
+import net.jr.client.components.widgets.Button;
 import net.jr.client.components.widgets.SkinCarouselElement;
 import net.jr.client.skin.UserSkinSelection;
 import net.jr.client.user.UserManager;
@@ -43,6 +44,11 @@ public final class SkinSelectionScreen extends Screen implements DslScreen {
                 this.minecraft.gui.setScreen(this.lastScreen);
             }
         );
+        var done = this.dsl("done");
+        if (done.isPresent()) {
+            var back = new Button(done).onPress(button -> this.onClose());
+            back.setMessage(Component.translatable("gui.back"));
+        }
         this.setFocused(this.carousel);
     }
 

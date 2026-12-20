@@ -6,7 +6,6 @@ import java.util.Objects;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.jr.api.client.render.gui.GuiRenderContext;
-import net.jr.client.compat.create.CreateRuntimeState;
 import net.jr.client.runtime.ClientRuntime;
 import net.jr.client.runtime.client.ClientInstance;
 import net.jr.client.runtime.render.state.HudStateScope;
@@ -184,7 +183,6 @@ public final class SlotExecution {
         Binding binding = new Binding(frame, previous);
         try {
             binding.add(MinecraftClientStateScope.bind(minecraft, frame.slot()));
-            binding.add(CreateRuntimeState.activate(frame.client()));
             switch (frame.phase()) {
                 case HAND -> installHand(binding, minecraft, frame);
                 case WORLD_EXTRACTION -> installWorldExtraction(binding, minecraft, frame);

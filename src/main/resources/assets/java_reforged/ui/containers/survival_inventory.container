@@ -1,0 +1,76 @@
+
+container {
+    background {
+        ::GRAPHICS.panel_bounds(0, 0, 520, 560)
+        ::GRAPHICS.player_background(210, 24, 130, 208)
+    }
+
+    content {
+
+        ::TEXT_BASE.rInventoryTitleScaled(${inventory.inventory_title}, 26, 261, left, 3)
+
+        item_slots {
+            id: "menu"
+            map: "survival_inventory"
+
+            grid {
+                group: "player_armor"
+                x: 148
+                y: 24
+                columns: 1
+                width: 52
+                height: 52
+                item_size: 48
+
+                background {
+                ::GRAPHICS.slot(0,0,${this.width},${this.height})
+                }
+            }
+
+            point {
+                group: "player_offhand"
+                index: 0
+                x: 350
+                y: 180
+                width: 52
+                height: 52
+                item_size: 48
+
+                background {
+                ::GRAPHICS.slot(0,0,${this.width},${this.height})
+                }
+            }
+
+            grid {
+                group: "player_inventory"
+                x: 26
+                y: 301
+                columns: 9
+                width: 52
+                height: 52
+                item_size: 48
+
+                background {
+                ::GRAPHICS.slot(0,0,${this.width},${this.height})
+                }
+            }
+
+            grid {
+                group: "player_hotbar"
+                x: 26
+                y: 480
+                columns: 9
+                width: 52
+                height: 52
+                item_size: 48
+
+                background {
+                ::GRAPHICS.slot(0,0,${this.width},${this.height})
+                }
+            }
+        }
+    }
+
+    foreground {
+    }
+}

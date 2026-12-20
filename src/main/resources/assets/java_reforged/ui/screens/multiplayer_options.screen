@@ -1,0 +1,73 @@
+@@def row_height = ::OPTIONS_CONTROLS.row_height
+@@def option_width = ::OPTIONS_CONTROLS.option_width
+@@def label_scale = ::OPTIONS_CONTROLS.label_scale
+@@def padding = if (${is.small}) 14 else 8
+@@def port_x = mat(@option_width / 2)
+
+screen {
+    background {
+        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+    }
+    content {
+        ::OPTIONS_CONTROLS.page("options.multiplayer.title") {
+            ::OPTIONS_CONTROLS.toggle_option("lan", "menu.multiplayerOptions.lan")
+            edit_box {
+                id: "port"
+                w: @option_width
+                h: @row_height
+                max_length: 5
+                text_x: @port_x
+                text_y: if (${is.small}) 14 else 10
+                text_scale: @label_scale
+                font: ${fonts.java_reforged.minecraft_sevenv4}
+                visible_text_width: mat((@option_width - @port_x - @padding) / @label_scale)
+                cursor_max_x: mat(@option_width - @port_x - @padding)
+                renderables {
+                    ::GRAPHICS.edit_box(0, 0, ${this.width}, ${this.height}, ${this.active})
+                    text {
+                        translatable: "lanServer.port"
+                        x: @padding
+                        y: ${this.text_y}
+                        scale: ${this.text_scale}
+                        color: if (${this.active}) ::TEXT_BASE.text_color else ::TEXT_BASE.disabled_color
+                        font: ${this.font}
+                    }
+                    text {
+                        literal: if (${this.empty}) ${this.hint} else ${this.visible_text}
+                        x: ${this.text_x}
+                        y: ${this.text_y}
+                        scale: ${this.text_scale}
+                        color: if (not ${this.active}) ::TEXT_BASE.disabled_color else if (not ${multiplayer.port_valid}) ::TEXT_BASE.invalid_input_color else if (${this.empty}) ::TEXT_BASE.hint_color else ::TEXT_BASE.text_color
+                        font: ${this.font}
+                    }
+                    if (${this.cursor_visible}) {
+                        text {
+                            literal: "|"
+                            x: ${this.cursor_x}
+                            y: ${this.text_y}
+                            scale: ${this.text_scale}
+                            color: ::TEXT_BASE.text_color
+                            font: ${this.font}
+                        }
+                    }
+                }
+            }
+            ::OPTIONS_CONTROLS.section("other_players", "menu.multiplayerOptions.otherPlayers.header")
+            ::OPTIONS_CONTROLS.slider_option("game_mode", "selectWorld.gameMode")
+            ::OPTIONS_CONTROLS.toggle_option("allow_commands", "selectWorld.allowCommands")
+        }
+        if (not ${multiplayer.port_valid}) {
+            text {
+                literal: ${multiplayer.port_error}
+                anchor: top_center
+                x: ::OPTIONS_CONTROLS.grid_x
+                y: if (${is.small}) 82 else 47
+                align: center
+                color: ::TEXT_BASE.invalid_input_color
+                shadow_color: ::TEXT_BASE.invalid_input_shadow_color
+                font: ${fonts.java_reforged.minecraft_sevenv4}
+                scale: @label_scale
+            }
+        }
+    }
+}

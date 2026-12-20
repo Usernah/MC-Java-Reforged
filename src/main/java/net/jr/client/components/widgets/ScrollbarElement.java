@@ -26,6 +26,7 @@ public class ScrollbarElement extends JavaBaseWidget {
     private boolean customTrack;
 
     private float handleSize = 10.0F;
+    private Float handleThickness;
     private double position;
 
     private boolean draggingHandle;
@@ -148,9 +149,13 @@ public class ScrollbarElement extends JavaBaseWidget {
         return Math.min(this.handleSize, this.trackLength);
     }
 
+    public void setHandleThickness(float thickness) {
+        this.handleThickness = Math.max(1.0F, thickness);
+    }
+
     public float handleX() {
         if (this.orientation == Orientation.VERTICAL) {
-            return this.x();
+            return this.x() + (this.width() - this.handleWidth()) / 2.0F;
         }
 
         return this.trackX()
@@ -159,7 +164,7 @@ public class ScrollbarElement extends JavaBaseWidget {
 
     public float handleY() {
         if (this.orientation == Orientation.HORIZONTAL) {
-            return this.y();
+            return this.y() + (this.height() - this.handleHeight()) / 2.0F;
         }
 
         return this.trackY()
@@ -168,14 +173,18 @@ public class ScrollbarElement extends JavaBaseWidget {
 
     public float handleWidth() {
         return this.orientation == Orientation.VERTICAL
-                ? this.width()
+                ? this.handleThickness(this.width())
                 : this.handleSize();
     }
 
     public float handleHeight() {
         return this.orientation == Orientation.VERTICAL
                 ? this.handleSize()
-                : this.height();
+                : this.handleThickness(this.height());
+    }
+
+    private float handleThickness(float available) {
+        return this.handleThickness == null ? available : Math.min(available, this.handleThickness);
     }
 
     public double position() {
@@ -349,7 +358,7 @@ public class ScrollbarElement extends JavaBaseWidget {
                 : this.handleX();
     }
 
-    private boolean isPointerInsideHandle(double x, double y) {
+    public boolean isPointerInsideHandle(double x, double y) {
         return x >= this.handleX()
                 && y >= this.handleY()
                 && x < this.handleX() + this.handleWidth()

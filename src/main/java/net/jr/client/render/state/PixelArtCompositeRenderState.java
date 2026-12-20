@@ -21,7 +21,7 @@ public record PixelArtCompositeRenderState(
     float u1,
     float v0,
     float v1,
-    float pixelBias,
+    float sampleControl,
     float sampleFootprintX,
     float sampleFootprintY,
     int color,
@@ -39,7 +39,7 @@ public record PixelArtCompositeRenderState(
         float u1,
         float v0,
         float v1,
-        float pixelBias,
+        float sampleControl,
         float sampleFootprintX,
         float sampleFootprintY,
         int color,
@@ -57,7 +57,7 @@ public record PixelArtCompositeRenderState(
             u1,
             v0,
             v1,
-            pixelBias,
+            sampleControl,
             sampleFootprintX,
             sampleFootprintY,
             color,
@@ -79,7 +79,7 @@ public record PixelArtCompositeRenderState(
             .setUv(u, v)
             .setColor(this.color)
             .setUv1(encodeFootprint(this.sampleFootprintX), encodeFootprint(this.sampleFootprintY))
-            .setLineWidth(this.pixelBias);
+            .setLineWidth(this.sampleControl);
     }
 
     private static int encodeFootprint(float footprint) {

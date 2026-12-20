@@ -1,0 +1,87 @@
+@@def button_width = ::BUTTON.width
+@@def button_height = ::BUTTON.height
+@@def row_gap = if (${is.small}) 11 else 6
+@@def title_scale = if (${is.small}) 7 else 4
+@@def message_scale = if (${is.small}) 4 else 3
+
+screen {
+    background {
+        rectangle {
+            x: 0 y: 0 w: ${viewport.width} h: ${viewport.height}
+            color: [#60500000, #A0803030]
+        }
+    }
+
+    content {
+        text {
+            literal: ${death.title}
+            anchor: center
+            x: 0 y: if (${is.small}) -190 else -109
+            align: center
+            scale: @title_scale
+            outline: #FF0F0F0F
+            shadow: true
+        }
+
+        text {
+            id: "death_cause"
+            component: ${death.cause_component}
+            anchor: center
+            x: 0 y: if (${is.small}) -105 else -60
+            align: center
+            scale: @message_scale
+            shadow: true
+        }
+
+        if (not ${death.automatic_respawn}) {
+            text {
+                component: ${death.score_component}
+                anchor: center
+                x: 0 y: if (${is.small}) -55 else -32
+                align: center
+                scale: @message_scale
+                shadow: true
+            }
+        }
+
+        grid {
+            anchor: center
+            x: 0 y: if (${is.small}) 60 else 34
+            columns: 1
+            horizontal_gap: 0
+            vertical_gap: @row_gap
+            direction: vertical(center)
+
+            button {
+                id: "respawn"
+                w: @button_width
+                h: @button_height
+                renderables {
+                    ::BUTTON.main_button_white(${death.respawn_key})
+                }
+            },
+            button {
+                id: "exit_world"
+                w: @button_width
+                h: @button_height
+                renderables {
+                    ::BUTTON.main_button_white(${death.exit_key})
+                    if (${death.has_draft_report}) {
+                        ::GRAPHICS.draft_report(${this.width}, ${this.height})
+                    }
+                }
+            }
+        }
+
+        if (${death.automatic_respawn}) {
+            text {
+                literal: ${death.remaining_seconds}
+                anchor: center
+                x: 0 y: 0
+                align: center
+                scale: @title_scale
+                shadow: true
+            }
+        }
+    }
+}

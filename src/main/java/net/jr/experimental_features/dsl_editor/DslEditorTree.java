@@ -11,8 +11,10 @@ import net.jr.api.client.resource.Asset;
 
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** Hierarchy of *compiled instances*, including Java-owned blocks and imported blueprints. */
@@ -27,6 +29,11 @@ final class DslEditorTree {
         );
         this.addNode(new Node("@compiled","compilado",0,"@document",Map.of(),
             document.location("$document"),true));
+        var documentProperties = document.propertyLocations("$document");
+        if (!documentProperties.isEmpty()) {
+            this.addNode(new Node("$document", "propiedades del documento", 1, "@compiled",
+                sourceProperties(Map.of(), documentProperties), document.location("$document"), false));
+        }
         if (document.hasBounds()) {
             Map<String,Object> properties=new LinkedHashMap<>();
             try {
@@ -120,8 +127,9 @@ final class DslEditorTree {
 
     void clear() { this.nodes.clear(); this.byId.clear(); }
 
-    void addRuntimeWidget(String id, String type, Map<String, Object> properties) {
-        this.addNode(new Node(id, type, 0, "runtime", properties,
+    void addRuntimeWidget(String id, String type, Map<String, Object> properties,
+                          Map<String, SourceLocation> locations) {
+        this.addNode(new Node(id, type, 0, "runtime", sourceProperties(properties, locations),
             new SourceLocation(net.jr.api.client.resource.Asset.MOD("editor/runtime"), 0, 0, false), true));
     }
 
@@ -159,6 +167,7 @@ final class DslEditorTree {
             // A single "borders" scalar controls all four regions, not just one side.
             properties.put("nine.borders", evaluate(image.nine().top(), context));
         }
+        properties = sourceProperties(properties, doc.propertyLocations(entry.id()));
         this.addNode(new Node(entry.id(), type, depth, parent, properties,
             doc.location(entry.id()), visibleIds.contains(entry.id())));
         int childDepth = depth + 1;
@@ -183,8 +192,16 @@ final class DslEditorTree {
             }
         } else if (entry instanceof CanvasDefinition canvas) {
             for (EntryDefinition nested : canvas.entries()) this.add(nested, childDepth, entry.id(), doc, context, visibleIds);
+        } else if (entry instanceof UiCompiledDocument.CollectionDefinition collection) {
+            for (EntryDefinition nested : collection.entries()) this.add(nested, childDepth, entry.id(), doc, context, visibleIds);
         } else if (entry instanceof GridDefinition grid) {
             for (EntryDefinition nested : grid.entries()) this.add(nested, childDepth, entry.id(), doc, context, visibleIds);
+            if (grid.scrollbar() != null) this.add(grid.scrollbar(), childDepth, entry.id(), doc, context, visibleIds);
+        } else if (entry instanceof ScrollbarDefinition scrollbar) {
+            for (EntryDefinition nested : scrollbar.track()) this.add(nested, childDepth, entry.id(), doc, context, visibleIds);
+            for (EntryDefinition nested : scrollbar.handle().renderables()) {
+                this.add(nested, childDepth, entry.id(), doc, context, visibleIds);
+            }
         } else if (entry instanceof LoadingBarDefinition bar) {
             for (EntryDefinition nested : bar.background()) this.add(nested, childDepth, entry.id(), doc, context, visibleIds);
             for (EntryDefinition nested : bar.fill()) this.add(nested, childDepth, entry.id(), doc, context, visibleIds);
@@ -217,6 +234,63 @@ final class DslEditorTree {
         this.byId.put(node.id(), node);
     }
 
+    private static Map<String, Object> sourceProperties(
+            Map<String, Object> compiled, Map<String, SourceLocation> locations
+    ) {
+        if (locations.isEmpty()) return compiled;
+        Map<String, Object> properties = new LinkedHashMap<>();
+        Set<SourceLocation> displayed = new HashSet<>();
+        compiled.forEach((key, value) -> {
+            String sourceKey = sourceKey(locations, key);
+            if (sourceKey == null) {
+                properties.put(key, value);
+            } else {
+                SourceLocation location = locations.get(sourceKey);
+                displayed.add(location);
+                UiDocument.Value literal = location.editable()
+                    ? DslConditionalValueTree.sourceValue(location) : null;
+                properties.put(sourceKey, literal == null ? value : DslConditionalValueTree.editableText(literal));
+            }
+        });
+        locations.keySet().stream().sorted().forEach(key -> {
+            SourceLocation location = locations.get(key);
+            if (displayed.add(location)) {
+                UiDocument.Value value = DslConditionalValueTree.sourceValue(location);
+                if (value != null) properties.put(key, DslConditionalValueTree.editableText(value));
+            }
+        });
+        return properties;
+    }
+
+    static String sourceKey(Map<String, SourceLocation> locations, String key) {
+        if (locations.containsKey(key)) return key;
+        String normalized = normalizePath(key);
+        List<String> matches = locations.keySet().stream()
+            .filter(candidate -> normalizePath(candidate).equals(normalized))
+            .toList();
+        if (matches.isEmpty() && normalized.contains(".")) {
+            // Compiled records can wrap a DSL property in an internal group.
+            String leaf = normalized.substring(normalized.lastIndexOf('.') + 1);
+            matches = locations.keySet().stream()
+                .filter(candidate -> normalizePath(candidate).equals(leaf))
+                .toList();
+        }
+        return matches.size() == 1 ? matches.getFirst() : null;
+    }
+
+    private static String normalizePath(String key) {
+        String[] parts = key.split("\\.");
+        for (int index = 0; index < parts.length; index++) {
+            String part = parts[index].replace("_", "").replace("-", "").toLowerCase(Locale.ROOT);
+            parts[index] = switch (part) {
+                case "width" -> "w";
+                case "height" -> "h";
+                default -> part;
+            };
+        }
+        return String.join(".", parts);
+    }
+
     private static Object evaluate(Expression<?> expression, DslUiContext<?> context) {
         if (context == null) return "(sin contexto)";
         try { return String.valueOf(expression.resolve(context.data())); }
@@ -232,6 +306,7 @@ final class DslEditorTree {
             if (component.getName().equals("id")) continue;
             try {
                 Object value = component.getAccessor().invoke(object);
+                if (value instanceof ScrollbarDefinition) continue;
                 String key = prefix + component.getName();
                 if (value instanceof Expression<?> expression) output.put(key, evaluate(expression, context));
                 else if (value instanceof List<?> list) {

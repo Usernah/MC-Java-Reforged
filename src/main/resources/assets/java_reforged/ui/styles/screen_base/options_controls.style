@@ -1,0 +1,275 @@
+@@def row_height = if (${is.small}) 49 else 28
+@@def grid_x = if (${is.small}) 9 else 5
+@@def grid_y = if (${is.small}) 109 else 62
+@@def viewport_inner_width = mat(${viewport.width} - 70)
+@@def available_grid_width = if (@viewport_inner_width > 571) @viewport_inner_width else 571
+@@def grid_width = if (${is.small}) if (@available_grid_width < 999) @available_grid_width else 999 else 571
+@@def grid_gap = if (${is.small}) 12 else 7
+@@def clip_padding = if (${is.small}) 14 else 8
+@@def bottom_bar_height = if (${is.small}) 102 else 58
+@@def bottom_bar_offset = if (${is.small}) 25 else 14
+@@def grid_bottom = mat(${viewport.height} - (@bottom_bar_height - @bottom_bar_offset))
+@@def available_grid_height = mat(@grid_bottom - @grid_y - @clip_padding)
+@@def grid_height = if (@available_grid_height > 0) @available_grid_height else 1
+@@def option_columns = 1
+@@def widget_width_reduction = if (${is.small}) 35 else 20
+@@def scrollbar_width = if (${is.small}) 14 else 8
+@@def scrollbar_handle_height = if (${is.small}) 39 else 22
+@@def title_scale = if (${is.small}) 3 else 2
+@@def label_scale = if (${is.small}) 3 else 1
+@@def label_center_offset = if (${is.small}) 12 else 4
+@@def focus_offset = if (${is.small}) 2 else 1
+@@def toggle_label_x = if (${is.small}) 60 else 34
+@@def toggle_label_padding = if (${is.small}) 14 else 8
+@@def slider_handle_w = if (${is.small}) 28 else 16
+@@def slider_text_padding = ::TEXT_BASE.label_scroll_padding
+@@def slider_label_offset = if (${is.small}) 12 else 6
+@@def text_scroll_speed = ::TEXT_BASE.label_scroll_speed
+@@def text_scroll_pause = ::TEXT_BASE.label_scroll_pause
+@@def row_width = mat(@grid_width - @widget_width_reduction)
+@@def option_width = mat((@grid_width - (@option_columns - 1) * @grid_gap) / @option_columns - @widget_width_reduction)
+
+@@blueprint page(title) {
+    @header(&title)
+    grid_list {
+        id: "options"
+        anchor: top_center
+        x: @grid_x
+        y: @grid_y
+        w: @grid_width
+        h: @grid_height
+        clip_padding: @clip_padding
+        columns: @option_columns
+        horizontal_gap: @grid_gap
+        vertical_gap: @grid_gap
+        direction: vertical(center)
+        @content
+    }
+    @done_button()
+}
+
+@@blueprint header(title) {
+    @header_with_shadow(&title, false)
+}
+
+@@blueprint header_with_shadow(title, legacy_shadow) {
+    ::GRAPHICS.anchored_panel(
+        0, if (${is.small}) -11 else -6, if (${is.small}) 2415 else 1380,
+        if (${is.small}) 91 else 52, top_center
+    )
+    ::GRAPHICS.background_panel(
+        0, ::OPTIONS_CONTROLS.bottom_bar_offset, if (${is.small}) 2415 else 1380,
+        ::OPTIONS_CONTROLS.bottom_bar_height, bottom_center
+    )
+    text {
+        translatable: &title
+        anchor: top_center
+        x: 0
+        y: if (${is.small}) 19 else 11
+        align: center
+        color: ::TEXT_BASE.title_color
+        font: ${fonts.java_reforged.minecraft_sevenv4}
+        scale: @title_scale
+        shadow: false
+        legacy_shadow: &legacy_shadow
+    }
+}
+
+@@blueprint toggle_option(id, label) {
+    toggle {
+        id: &id
+        w: @option_width
+        h: @row_height
+        renderables {
+            ::GRAPHICS.slider(
+                0, 0, ::OPTIONS_CONTROLS.row_height, ::OPTIONS_CONTROLS.row_height,
+                ${this.active},
+                if (${this.focused} or ${this.hovered}) mat(0.6 + interpolate(0.4, 600, "ms")) else 1.0
+            )
+         if (${this.hovered} or ${this.focused}) {
+            ::GRAPHICS.slider_highlight(
+                0, 0, ::OPTIONS_CONTROLS.row_height, ::OPTIONS_CONTROLS.row_height,
+                if (${this.focused} or ${this.hovered}) mat(0.6 + interpolate(0.4, 600, "ms")) else 1.0
+            )
+            ::GRAPHICS.button_hover(
+                if ( ${is.small}) -4 else -2, if ( ${is.small}) -4 else -2,
+                if (${is.small}) mat(::OPTIONS_CONTROLS.row_height + 8) else mat(::OPTIONS_CONTROLS.row_height + 4),
+                if (${is.small}) mat(::OPTIONS_CONTROLS.row_height + 8) else mat(::OPTIONS_CONTROLS.row_height + 4),
+                if (${this.focused} or ${this.hovered}) mat(0.6 + interpolate(0.4, 600, "ms")) else 1.0
+            )
+               }
+
+            text {
+                translatable: &label
+                x: if (${this.hovered} or ${this.focused}) mat(@toggle_label_x - @focus_offset) else @toggle_label_x
+                y: if (${this.hovered} or ${this.focused}) mat(${this.height} / 2 - @label_center_offset - @focus_offset) else mat(${this.height} / 2 - @label_center_offset)
+                align: left
+                color: if (${this.focused} or ${this.hovered}) ::TEXT_BASE.focus_color else ::TEXT_BASE.text_color
+                shadow_color: if (${this.focused} or ${this.hovered}) ::TEXT_BASE.focus_shadow_color else ::TEXT_BASE.shadow_color
+                font: ${fonts.java_reforged.minecraft_sevenv4}
+                scale: @label_scale
+                shadow: true
+                scroll {
+                    w: mat(${this.width} - @toggle_label_x - @toggle_label_padding)
+                    mode: ping_pong
+                    speed: @text_scroll_speed
+                    pause: @text_scroll_pause
+                }
+            }
+            ::GRAPHICS.check_icon(
+                0, 0, ::OPTIONS_CONTROLS.row_height, ::OPTIONS_CONTROLS.row_height,
+                if (${this.checked}) 1.0 else 0.0
+            )
+        }
+    }
+}
+
+@@blueprint slider_option(id, label) {
+    @slider_span(&id, &label, 1)
+}
+
+@@blueprint slider_span(id, label, columns) {
+    slider {
+        id: &id
+        w: if (&columns > 1) @row_width else @option_width
+        h: @row_height
+        column_span: if (@option_columns == 1) 1 else &columns
+        handle_width: @slider_handle_w
+        renderables {
+            ::GRAPHICS.slider(
+                0, 0, ${this.width}, ${this.height}, ${this.active},
+                if (${this.focused} or ${this.hovered}) mat(0.6 + interpolate(0.4, 600, "ms")) else 1.0
+            )
+         if (${this.hovered} or ${this.focused}) {
+            ::GRAPHICS.slider_highlight(
+                0, 0, ${this.width}, ${this.height}, 
+                if (${this.focused} or ${this.hovered}) mat(0.6 + interpolate(0.4, 600, "ms")) else 1.0
+            )
+            ::GRAPHICS.button_hover(
+                if ( ${is.small}) -4 else -2, if ( ${is.small}) -4 else -2,
+                if ( ${is.small}) mat(${this.width} + 8) else mat(${this.width} + 4),
+                if ( ${is.small}) mat(${this.height} + 8) else mat(${this.height} + 4),
+                if (${this.focused} or ${this.hovered}) mat(0.6 + interpolate(0.4, 600, "ms")) else 1.0
+            )
+               }
+            ::GRAPHICS.button(
+                mat((${this.width} - ${this.handle_width}) * ${this.progress}), if (${is.small}) -7 else -4,
+                ::OPTIONS_CONTROLS.slider_handle_w, if (${is.small}) 63 else 36
+            )
+            if (${this.value_text} == "") {
+                text {
+                    translatable: &label
+                    x: if (${this.hovered} or ${this.focused}) mat(${this.width} / 2 - @focus_offset) else mat(${this.width} / 2)
+                    y: if (${this.hovered} or ${this.focused}) mat(${this.height} / 2 - @slider_label_offset - @focus_offset) else mat(${this.height} / 2 - @slider_label_offset)
+                    align: center
+                    color: if (not ${this.active}) ::TEXT_BASE.disabled_color else if (${this.focused} or ${this.hovered}) ::TEXT_BASE.focus_color else ::TEXT_BASE.text_color
+                    shadow_color: if (${this.active} and (${this.focused} or ${this.hovered})) ::TEXT_BASE.focus_shadow_color else ::TEXT_BASE.shadow_color
+                    font: ${fonts.java_reforged.minecraft_sevenv4}
+                    scale: @label_scale
+                    shadow: true
+                    scroll {
+                        w: mat(${this.width} - @slider_text_padding)
+                        mode: ping_pong
+                        speed: @text_scroll_speed
+                        pause: @text_scroll_pause
+                    }
+                }
+            }
+            if (${this.value_text} != "") {
+                text {
+                    literal: ${this.value_text}
+                    x: if (${this.hovered} or ${this.focused}) mat(${this.width} / 2 - @focus_offset) else mat(${this.width} / 2)
+                    y: if (${this.hovered} or ${this.focused}) mat(${this.height} / 2 - @label_center_offset - @focus_offset) else mat(${this.height} / 2 - @label_center_offset)
+                    align: center
+                    color: if (not ${this.active}) ::TEXT_BASE.disabled_color else if (${this.focused} or ${this.hovered}) ::TEXT_BASE.focus_color else ::TEXT_BASE.text_color
+                    shadow_color: if (${this.active} and (${this.focused} or ${this.hovered})) ::TEXT_BASE.focus_shadow_color else ::TEXT_BASE.shadow_color
+                    font: ${fonts.java_reforged.minecraft_sevenv4}
+                    scale: @label_scale
+                    shadow: true
+                    scroll {
+                        w: mat(${this.width} - @slider_text_padding)
+                        mode: ping_pong
+                        speed: @text_scroll_speed
+                        pause: @text_scroll_pause
+                    }
+                }
+            }
+        }
+    }
+}
+
+@@blueprint action(id, label) {
+    button {
+        id: &id
+        w: @option_width
+        h: ::BUTTON.height
+        renderables {
+            ::BUTTON.main_button_white(&label)
+        }
+    }
+}
+
+@@blueprint section(id, label) {
+    button {
+        id: &id
+        w: @row_width
+        h: if (${is.small}) 35 else 20
+        column_span: @option_columns
+        renderables {
+            text {
+                translatable: &label
+                x: 0
+                y: if (${is.small}) 6 else 5
+                color: ::TEXT_BASE.text_color
+                shadow_color: ::TEXT_BASE.shadow_color
+                font: ${fonts.java_reforged.minecraft_sevenv4}
+                scale: @label_scale
+            }
+        }
+    }
+}
+
+@@blueprint graphics_switch(label) {
+    button {
+        id: "switch_view"
+        w: @row_width
+        h: ::BUTTON.height
+        column_span: @option_columns
+        renderables {
+            ::BUTTON.main_button_white(&label)
+        }
+    }
+}
+
+@@blueprint graphics_restart_notice() {
+    if (${graphics.restart_required}) {
+        text {
+            translatable: "options.restartRequired"
+            anchor: top_center
+            x: 0
+            y: if (${is.small}) 82 else 47
+            align: center
+            color: ::TEXT_BASE.focus_color
+            shadow_color: ::TEXT_BASE.shadow_color
+            font: ${fonts.java_reforged.minecraft_sevenv4}
+            scale: @label_scale
+        }
+    }
+}
+
+@@blueprint done_button() {
+    button {
+        id: "done"
+        focusable: false
+        x: if (${is.small}) 18 else 10
+        y: if (${is.small}) 14 else 8
+        w: if (${is.small}) 40 else 23
+        h: if (${is.small}) 40 else 23
+        renderables {
+            ::GRAPHICS.back_icon(
+                if (${is.small}) 2 else 1, if (${is.small}) 2 else 1, if (${is.small}) 36 else 21,
+                if (${is.small}) 36 else 21, ${this.active}
+            )
+        }
+    }
+}

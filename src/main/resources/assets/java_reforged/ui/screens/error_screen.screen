@@ -1,0 +1,55 @@
+@@def panel_width = 578
+@@def panel_height = 194
+@@def reason_y = 100
+
+screen {
+    content {
+        canvas {
+            anchor: center
+            x: 0 y: 0 w: @panel_width h: @panel_height
+
+            content {
+                if (${ui.fhd}) {
+                    ::GRAPHICS.anchored_dark_panel_fhd(
+                        0, 0, 578, 194, center
+                    )
+                }
+                if (not ${ui.fhd}) {
+                    ::GRAPHICS.anchored_dark_panel_hd(
+                        0, 0, 578, 194, center
+                    )
+                }
+
+                text {
+                    literal: ${error.title}
+                    anchor: top_center
+                    x: 0 y: 38
+                    align: center
+                    scale: 4
+                    font: ${fonts.java_reforged.minecraft_sevenv4}
+                    color: ::TEXT_BASE.error_title_color
+                    legacy_shadow: true
+                    shadow_color: ::TEXT_BASE.error_title_shadow_color
+                }
+
+                textbox {
+                    anchor: top_center
+                    x: 0 y: @reason_y
+                    w: mat(@panel_width - 36 * 2)
+                    h: mat(@panel_height - @reason_y)
+                    line_spacing: 16
+
+                    text {
+                        literal: ${error.reason}
+                        align: center
+                        scale: 3
+                        font: ${fonts.java_reforged.minecraft_sevenv4}
+                        color: ::TEXT_BASE.text_color
+                        shadow: true
+                        shadow_color: ::TEXT_BASE.shadow_color
+                    }
+                }
+            }
+        }
+    }
+}

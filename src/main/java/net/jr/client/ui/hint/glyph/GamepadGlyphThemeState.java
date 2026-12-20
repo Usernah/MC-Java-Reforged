@@ -59,10 +59,10 @@ public final class GamepadGlyphThemeState {
 
     private static ControllerGlyphTheme themeForGlyphs(ControllerGlyphSet glyphs) {
         return switch (glyphs) {
-            case GENERIC -> ControllerGlyphTheme.GENERIC_A;
+            case GENERIC -> ControllerGlyphTheme.PS_OLD;
             case XBOX -> ControllerGlyphTheme.XBOX;
-            case XBOX_LEGACY -> ControllerGlyphTheme.XBOX_OLD;
-            case STEAM -> ControllerGlyphTheme.STEAM;
+            case XBOX_LEGACY -> ControllerGlyphTheme.XBOX;
+            case STEAM -> ControllerGlyphTheme.XBOX;
             case PLAYSTATION -> ControllerGlyphTheme.PS;
             case PLAYSTATION_LEGACY -> ControllerGlyphTheme.PS_OLD;
             case SWITCH -> ControllerGlyphTheme.SWITCH;

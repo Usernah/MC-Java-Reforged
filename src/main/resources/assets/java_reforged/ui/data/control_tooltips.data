@@ -1,0 +1,12 @@
+"t_color": ::TEXT_BASE.control_hint_color
+"t_shadow_color": ::TEXT_BASE.control_hint_shadow_color
+"t_font": ::TEXT_BASE.default_font
+"t_shadow": true
+
+bar_height: if (${is.small}) 86 else 80
+bottom_padding: if (${is.small}) 0 else 0
+left_padding: if (${is.small}) 10 else 7
+inter_input_spacing: if (${is.small}) 9 else 9
+inter_hint_padding: 10
+text_scale: if (${is.small}) 3 else 3
+glyph_scale: if (${is.small}) 3 else 1

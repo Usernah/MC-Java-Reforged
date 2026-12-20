@@ -10,7 +10,7 @@ import net.jr.experimental_features.minigame.client.BattleClientState;
 
 
 public final class BattleChestRefillOverlay implements IGlobalRenderObject {
-    private static final int SIZE = 32 * 2;
+    private static final int SIZE = 32;
     private static final int MARGIN = 10;
     private static final Asset ICON = Asset.MOD("textures/experimental/minigame/chest_fill.png");
     private final ImageElement image = new ImageElement(ICON, 0, 0, SIZE, SIZE, null);

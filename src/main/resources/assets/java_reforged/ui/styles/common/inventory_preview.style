@@ -1,0 +1,16 @@
+@@def player_preview_left = if (${is.crafting.classic})
+    if (${is.small}) 116 else 58
+    else if (${is.small}) 210 else 105
+
+@@def player_preview_top = if (${is.small}) 24
+    else if (not ${is.small}) 20 else 10
+
+@@def player_preview_right = if (${is.crafting.classic})
+    if (${is.small}) 246 else 123
+    else if (${is.small}) 340 else 170
+
+@@def player_preview_bottom = if (${is.small}) 232
+    else if (not ${is.small}) 160 else 116
+@@def player_preview_size = if (${is.small}) 96
+    else if (not ${is.small}) 62 else 48
+@@def player_preview_scale = 0.0625

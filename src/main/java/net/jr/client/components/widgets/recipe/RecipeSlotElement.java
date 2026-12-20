@@ -9,6 +9,8 @@ import net.jr.client.render.item.ItemRenderOpacity;
 import net.jr.client.ui.container.slots.ItemSlotHighlightRenderer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.world.item.ItemStack;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -17,11 +19,13 @@ public class RecipeSlotElement extends CompactSlotElement<RecipeEntryView, Recip
     public enum ActivationFeedback {
         CLICK,
         CRAFT,
-        BLOCK
+        BLOCK,
+        MATERIALS
     }
 
     private ActivationFeedback pendingActivationFeedback = ActivationFeedback.CLICK;
     private final RecipeSlotStyle style;
+    private ItemStack renderedIcon = ItemStack.EMPTY;
 
     public boolean isCraftable() {
         RecipeVariantView recipe = this.displayedValue();
@@ -36,7 +40,7 @@ public class RecipeSlotElement extends CompactSlotElement<RecipeEntryView, Recip
             return this.primaryCrafts() ? this.craftFeedback() : ActivationFeedback.CLICK;
         }
         if (button == 1) {
-            return this.craftFeedback();
+            return ActivationFeedback.MATERIALS;
         }
         return ActivationFeedback.CLICK;
     }
@@ -46,7 +50,7 @@ public class RecipeSlotElement extends CompactSlotElement<RecipeEntryView, Recip
             return this.primaryCrafts() ? this.craftFeedback() : ActivationFeedback.CLICK;
         }
         if (action == UiAction.ALTERNATE) {
-            return this.craftFeedback();
+            return ActivationFeedback.MATERIALS;
         }
         return ActivationFeedback.CLICK;
     }
@@ -102,9 +106,28 @@ public class RecipeSlotElement extends CompactSlotElement<RecipeEntryView, Recip
     public RecipeVariantView displayedRecipe() {
         return this.displayedValue();
     }
+
+    public ItemStack renderedIcon() {
+        return this.renderedIcon;
+    }
+
+    public Map<String, ?> collectionEntry() {
+        return Map.of(
+            "stack", this.displayedRecipe().icon(),
+            "craftable", this.isCraftable(),
+            "variant", this.entry().expandedValue(),
+            "has_variants", !this.entry().expandedValue() && this.entry().group().hasVariants(),
+            "expanded", this.isGroupExpanded()
+        );
+    }
+
     @Override protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTick);
-        RecipeVariantView recipe = this.displayedValue();
+        RecipeVariantView recipe = this.displayedRecipe();
+        this.renderedIcon = recipe.icon();
+        if (this.style == null) {
+            return;
+        }
 
         boolean craftable = this.entry().expandedValue()
                 ? recipe.craftable()
@@ -114,7 +137,7 @@ public class RecipeSlotElement extends CompactSlotElement<RecipeEntryView, Recip
                 ? (craftable ? this.style.variantAvailable() : this.style.variantUnavailable())
                 : (craftable ? this.style.available() : this.style.unavailable());
         Draw.imageFromMeta(background, this.x(), this.y(), this.width(), this.height()).draw(graphics);
-        this.drawItem(graphics, recipe, craftable);
+        this.drawItem(graphics, this.renderedIcon, craftable);
         if (!this.entry().expandedValue() && this.entry().group().hasVariants()) {
             net.jr.api.client.resource.Asset indicator = this.isGroupExpanded()
                     ? this.style.variantsOpen()
@@ -136,10 +159,10 @@ public class RecipeSlotElement extends CompactSlotElement<RecipeEntryView, Recip
 
     private void drawItem(
             GuiGraphicsExtractor graphics,
-            RecipeVariantView recipe,
+            ItemStack icon,
             boolean craftable
     ) {
-        if (recipe.icon().isEmpty()) return;
+        if (icon.isEmpty()) return;
 
         int size = Math.max(1, Math.min(
                 this.style.maximumItemSize(),
@@ -157,7 +180,7 @@ public class RecipeSlotElement extends CompactSlotElement<RecipeEntryView, Recip
         ItemRenderOpacity.draw(
                 craftable ? 1.0F : this.style.unavailableItemAlpha(),
                 () -> ((GuiGraphicsExtractorBridge)graphics).javaReforged$renderItemAtSize(
-                        recipe.icon(),
+                        icon,
                         0,
                         0,
                         0,

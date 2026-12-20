@@ -6,9 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import net.jr.Java_reforged;
-import net.jr.experimental_features.minigame.MapPoints;
 import net.jr.experimental_features.minigame.PointGroup;
-import net.jr.experimental_features.minigame.PointPos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -89,8 +87,8 @@ public final class BattleChestLoot {
     private static List<ChestCandidate> refillCandidates(ServerLevel level) {
         List<ChestCandidate> candidates = new ArrayList<>();
         for (PointGroup group : List.of(PointGroup.CHEST_CENTRAL, PointGroup.CHEST_SECONDARY, PointGroup.CHEST_SPECIAL)) {
-            for (PointPos point : MapPoints.INSTANCE.getPoints(group)) {
-                BlockPos pos = blockPos(point);
+            for (Vec3 point : BattleRuntime.mapPoints().points(group)) {
+                BlockPos pos = BlockPos.containing(point);
                 if (chestAt(level, pos) != null) {
                     candidates.add(new ChestCandidate(pos.immutable(), group));
                 }
@@ -131,15 +129,15 @@ public final class BattleChestLoot {
     }
 
     private static void fillGroup(MinecraftServer server, ServerLevel level, PointGroup pointGroup, String directory, boolean clear) {
-        List<PointPos> points = MapPoints.INSTANCE.getPoints(pointGroup);
+        List<Vec3> points = BattleRuntime.mapPoints().points(pointGroup);
         if (points.isEmpty()) {
             return;
         }
         try {
             GroupLoot loot = loadGroup(server, directory);
 
-            for (PointPos point : points) {
-                BlockPos pos = blockPos(point);
+            for (Vec3 point : points) {
+                BlockPos pos = BlockPos.containing(point);
                 Container container = chestAt(level, pos);
                 if (container == null) {
                     Java_reforged.LOGGER.warn("No Battle chest at {} for {}", pos, directory);
@@ -278,10 +276,6 @@ public final class BattleChestLoot {
         }
         BlockEntity blockEntity = level.getBlockEntity(pos);
         return blockEntity instanceof ChestBlockEntity chest ? chest : null;
-    }
-
-    private static BlockPos blockPos(PointPos point) {
-        return new BlockPos(point.X(), point.Y(), point.Z());
     }
 
     private record BattleEntry(LootTable table, int weight, int kpScore) {

@@ -1,0 +1,15 @@
+@@blueprint render() {
+    if (${is.small}) {
+        @render_in(0, 25, 358, 90, 0, 74, 179, 23)
+    }
+
+    if (not ${is.small}) {
+        @render_in(0, 37, 537, 135, 0, 111, 268, 34)
+    }
+}
+
+
+@@blueprint render_in(x1, y1, w1, h1, x2, y2, w2, h2) {
+    ::GRAPHICS.anchored_sprite(::ASSETS.minecraft_logo, &x1, &y1, &w1, &h1, top_center)
+    ::GRAPHICS.anchored_sprite(::ASSETS.edition_logo, &x2, &y2, &w2, &h2, top_center)
+}

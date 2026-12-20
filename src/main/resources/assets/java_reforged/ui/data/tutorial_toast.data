@@ -1,0 +1,18 @@
+width: 540
+padding_x: 24
+padding_y: 28
+line_spacing: 16
+actions_gap: 32
+top_margin: 64
+toast_gap: 16
+
+background: ::ASSETS.toast_background
+background_config: if (${ui.fhd}) "fhd" else "hd"
+
+font: ${fonts.java_reforged.minecraft_sevenv4}
+text_scale: 3
+glyph_scale: 3
+text_color: #ffffffff
+shadow: false
+legacy_shadow: true
+shadow_color: #ff3f3f3f

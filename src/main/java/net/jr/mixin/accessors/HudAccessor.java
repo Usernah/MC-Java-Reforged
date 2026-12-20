@@ -18,6 +18,9 @@ public interface HudAccessor {
     @Invoker("extractCrosshair")
     void javaReforged$extractCrosshair(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker);
 
+    @Invoker("extractChat")
+    void javaReforged$extractChat(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker);
+
     @Invoker("extractCameraOverlays")
     void javaReforged$extractCameraEffects(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker);
 

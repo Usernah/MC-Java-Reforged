@@ -1,0 +1,18 @@
+recipe_x: if (${is.small}) 110 else 55
+recipe_y: if (${is.small}) 66 else 33
+recipe_columns: 6
+recipe_rows: 3
+recipe_cell_size: if (${is.small}) 56 else 28
+recipe_slot_available_asset: ::ASSETS.recipe_slot_available
+recipe_item_max_size: if (${is.small}) 48 else 24
+recipe_item_padding: if (${is.small}) 4 else 2
+
+scrollbar_x: if (${is.small}) 466 else 233
+scrollbar_y: if (${is.small}) 60 else 30
+scrollbar_width: if (${is.small}) 28 else 14
+scrollbar_height: if (${is.small}) 180 else 90
+scrollbar_handle_size: if (${is.small}) 32 else 16
+scrollbar_handle_width: if (${is.small}) 28 else 14
+scrollbar_handle_height: if (${is.small}) 32 else 16
+scrollbar_asset: ::ASSETS.scroller
+scrollbar_disabled_asset: ::ASSETS.scroller_disabled

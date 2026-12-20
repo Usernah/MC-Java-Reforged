@@ -1,0 +1,67 @@
+@@def button_width = ::BUTTON.width
+@@def button_height = ::BUTTON.height
+@@def row_gap = if (${is.small}) 11 else 6
+
+screen {
+    background {
+        rectangle {
+            x: 0
+            y: 0
+            w: ${viewport.width}
+            h: ${viewport.height}
+            color: #D9131313
+        }
+    }
+
+    content {
+        if (${is.small}) {
+            ::LOGO_RENDER.render_in(0, 44, 627, 158, 0, 130, 313, 40)
+        }
+        if (not ${is.small}) {
+            ::LOGO_RENDER.render()
+        }
+
+        grid {
+            x: 0
+            y: if (${is.client.primary}) mat((@button_height + @row_gap) / 2) else 0
+            anchor: "center"
+            columns: 1
+            horizontal_gap: if (${is.small}) 18 else 10
+            vertical_gap: @row_gap
+            direction: vertical(center)
+
+          button {
+              id: "return_game"
+              w: @button_width
+              h: @button_height
+              renderables {
+                  ::BUTTON.main_button_white("menu.returnToGame")
+              }
+          },
+          button {
+              id: "game_menu"
+              w: @button_width
+              h: @button_height
+              renderables {
+                  ::BUTTON.main_button_white("menu.java_reforged.game_session")
+              }
+          },
+          button {
+              id: "options"
+              w: @button_width
+              h: @button_height
+              renderables {
+                  ::BUTTON.main_button_white("menu.options")
+              }
+          },
+          button {
+              id: "exit_world"
+              w: @button_width
+              h: @button_height
+              renderables {
+                  ::BUTTON.main_button_white("gui.toTitle")
+              }
+          }
+       }
+    }
+}

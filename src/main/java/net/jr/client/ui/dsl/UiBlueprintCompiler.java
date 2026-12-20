@@ -27,6 +27,7 @@ import net.jr.client.ui.dsl.UiDocument.TupleValue;
 import net.jr.client.ui.dsl.UiDocument.Value;
 import net.jr.client.ui.dsl.UiDocument.VariableDirective;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.IdentityHashMap;
@@ -39,6 +40,8 @@ final class UiBlueprintCompiler {
     private final UiCompilationContext context;
     private final UiReferenceResolver references;
     private final Map<Value, ValueOrigin> valueSources = new IdentityHashMap<>();
+    private final Deque<Map<String, Value>> activeArguments = new ArrayDeque<>();
+    private int directCallDepth;
 
     void resetSources() {
         this.valueSources.clear();
@@ -47,6 +50,17 @@ final class UiBlueprintCompiler {
     boolean isInstanceArgument(Value value) {
         ValueOrigin origin = this.valueSources.get(value);
         return origin != null && origin.instanceSpecific();
+    }
+
+    Map<String, Value> activeArguments() {
+        if (this.activeArguments.isEmpty()) return Map.of();
+        Map<String, Value> arguments = new LinkedHashMap<>();
+        this.activeArguments.stream().skip(this.directCallDepth).forEach(scope -> {
+            scope.forEach((name, value) -> {
+                if (this.isInstanceArgument(value)) arguments.put(name, value);
+            });
+        });
+        return arguments;
     }
 
     private void trackArgument(UiDocument caller, Value original, Value argument, boolean directCall) {
@@ -101,7 +115,7 @@ final class UiBlueprintCompiler {
                 caller, use.arguments().get(index), callerParameters
             );
             this.trackArgument(
-                caller, use.arguments().get(index), argument, expansionStack.isEmpty()
+                caller, use.arguments().get(index), argument, expansionStack.size() == this.directCallDepth
             );
             bindings.put(blueprint.parameters().get(index), argument);
         }
@@ -116,7 +130,7 @@ final class UiBlueprintCompiler {
                 for (int index = 0; index < resolved.size(); index++) {
                     this.trackArgument(
                         caller, member.arguments().get(index), resolved.get(index),
-                        expansionStack.size() == 1
+                        expansionStack.size() == this.directCallDepth + 1
                     );
                 }
                 resolvedMembers.add(new BlueprintMemberUse(
@@ -147,9 +161,12 @@ final class UiBlueprintCompiler {
                 throw this.context.error(caller, use.position(),
                     "Blueprint '" + blueprint.name() + "' does not declare @content");
             }
-            return consumer.consume(
-                target.document(), expanded, Map.of(), expansionStack
-            );
+            this.activeArguments.addLast(bindings);
+            try {
+                return consumer.consume(target.document(), expanded, Map.of(), expansionStack);
+            } finally {
+                this.activeArguments.removeLast();
+            }
         } finally {
             expansionStack.removeLast();
         }
@@ -323,6 +340,20 @@ final class UiBlueprintCompiler {
                 "Blueprint content source is not loaded: " + insertion.source());
         }
         return sourceDocument;
+    }
+
+    <T> T compileInsertedContent(UiDocument current, ContentInsertion insertion, Deque<Key> stack,
+                                 Consumer<T> consumer) throws UiCompileException {
+        UiDocument source = this.insertionDocument(current, insertion);
+        int previous = this.directCallDepth;
+        if (source.source().equals(this.context.document().source())) {
+            this.directCallDepth = stack.size();
+        }
+        try {
+            return consumer.consume(source, insertion.body(), Map.of(), stack);
+        } finally {
+            this.directCallDepth = previous;
+        }
     }
 
     void validateBlueprintContent(

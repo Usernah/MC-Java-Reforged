@@ -1,0 +1,28 @@
+screen {
+    background {
+        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+    }
+    content {
+        ::OPTIONS_CONTROLS.page("options.accessibility.title") {
+            ::OPTIONS_CONTROLS.slider_option("narrator", "options.narrator")
+            ::OPTIONS_CONTROLS.toggle_option("narrator_hotkey", "options.accessibility.narrator_hotkey")
+            ::OPTIONS_CONTROLS.toggle_option("subtitles", "options.showSubtitles")
+            ::OPTIONS_CONTROLS.toggle_option("high_contrast", "options.accessibility.high_contrast")
+            ::OPTIONS_CONTROLS.toggle_option("high_contrast_outline", "options.accessibility.high_contrast_block_outline")
+            ::OPTIONS_CONTROLS.slider_option("notifications", "options.notifications.display_time")
+            ::OPTIONS_CONTROLS.toggle_option("view_bobbing", "options.viewBobbing")
+            ::OPTIONS_CONTROLS.slider_option("screen_effects", "options.screenEffectScale")
+            ::OPTIONS_CONTROLS.slider_option("fov_effects", "options.fovEffectScale")
+            ::OPTIONS_CONTROLS.slider_option("darkness_effects", "options.darknessEffectScale")
+            ::OPTIONS_CONTROLS.slider_option("damage_tilt", "options.damageTiltStrength")
+            ::OPTIONS_CONTROLS.slider_option("glint_speed", "options.glintSpeed")
+            ::OPTIONS_CONTROLS.slider_option("glint_strength", "options.glintStrength")
+            ::OPTIONS_CONTROLS.toggle_option("hide_lightning", "options.hideLightningFlashes")
+            ::OPTIONS_CONTROLS.toggle_option("dark_loading_background", "options.darkMojangStudiosBackgroundColor")
+            ::OPTIONS_CONTROLS.slider_option("panorama_speed", "options.accessibility.panorama_speed")
+            ::OPTIONS_CONTROLS.toggle_option("hide_splash_texts", "options.hideSplashTexts")
+            ::OPTIONS_CONTROLS.toggle_option("rotate_with_minecart", "options.rotateWithMinecart")
+            ::OPTIONS_CONTROLS.action("accessibility_help", "options.accessibility.link")
+        }
+    }
+}

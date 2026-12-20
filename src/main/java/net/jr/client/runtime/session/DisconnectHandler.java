@@ -63,6 +63,7 @@ public final class DisconnectHandler {
         for (int slotId = 1; slotId < ClientSlots.MAX_SLOTS; slotId++) {
             InputApi.resetSlotInputState(slotId);
             if (runtime.clients().hasClient(slotId) || runtime.clients().sessionOrNull(slotId) != null) {
+                runtime.input().join().retainProfileForPreJoin(slotId);
                 runtime.clients().disconnectSecondary(slotId);
             }
         }

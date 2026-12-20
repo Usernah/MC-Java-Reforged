@@ -20,6 +20,9 @@ public interface AbstractContainerScreenAccessor {
     void javaReforged$setHoveredSlot(@Nullable Slot slot);
 
     @Accessor("isQuickCrafting")
+    boolean javaReforged$isQuickCrafting();
+
+    @Accessor("isQuickCrafting")
     void javaReforged$setQuickCrafting(boolean quickCrafting);
 
     @Accessor("quickCraftSlots")

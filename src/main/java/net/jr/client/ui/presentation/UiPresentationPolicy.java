@@ -1,7 +1,6 @@
 package net.jr.client.ui.presentation;
 
 import java.util.Objects;
-import net.jr.api.client.split.SplitScreen;
 import net.jr.client.runtime.ClientRuntime;
 
 public final class UiPresentationPolicy {
@@ -14,9 +13,6 @@ public final class UiPresentationPolicy {
         UiSizeMode override = OVERRIDE.get();
         if (override != null) {
             return override;
-        }
-        if (SplitScreen.isActive()) {
-            return UiSizeMode.SMALL;
         }
         return ClientRuntime.INSTANCE
                 .slots()

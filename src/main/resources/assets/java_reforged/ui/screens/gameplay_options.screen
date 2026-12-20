@@ -1,0 +1,17 @@
+screen {
+    background {
+        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+    }
+    content {
+        ::OPTIONS_CONTROLS.page("options.java_reforged.gameplay") {
+            ::OPTIONS_CONTROLS.slider_option("fov", "options.fov")
+            ::OPTIONS_CONTROLS.slider_option("crafting_mode", "options.java_reforged.crafting_mode")
+            ::OPTIONS_CONTROLS.slider_option("flight_mode", "options.java_reforged.flight_mode")
+            ::OPTIONS_CONTROLS.toggle_option("elytra_camera_roll", "options.java_reforged.elytra_camera_roll")
+            ::OPTIONS_CONTROLS.slider_option("construction_mode", "options.java_reforged.construction_mode")
+            ::OPTIONS_CONTROLS.toggle_option("auto_jump", "options.autoJump")
+            ::OPTIONS_CONTROLS.slider_option("main_hand", "options.mainHand")
+            ::OPTIONS_CONTROLS.toggle_option("operator_items_tab", "options.operatorItemsTab")
+        }
+    }
+}

@@ -1,0 +1,117 @@
+@@blueprint offer_item(stack, count, x) {
+    item { stack: &stack x: &x y: 6 size: 56 }
+    text {
+        literal: &count
+        x: mat(&x + 56)
+        y: 46
+        align: right
+        color: ::TEXT_BASE.text_color
+        shadow_color: ::TEXT_BASE.shadow_color
+        font: ${global.font}
+        scale: 3
+    }
+}
+
+@@blueprint trade_slot(group, index, x, y, slot_size, icon_size) {
+    point {
+        group: &group
+        index: &index
+        x: &x y: &y size: &slot_size item_size: &icon_size
+        background {
+            ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height})
+        }
+    }
+}
+
+container {
+    background {
+        ::GRAPHICS.panel_bounds(0, 0, 984, 594)
+        ::GRAPHICS.inset_background(26, 64, 330, 504)
+    }
+
+    content {
+        ::TEXT_BASE.rInventoryTitleScaled(${merchant.trades}, 190, 26, center, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${merchant.title}, 670, 26, center, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${menu.inventory_title}, 382, 268, left, 3)
+
+        grid_list {
+            id: "offers"
+            x: 32 y: 70 w: 318 h: 490
+            columns: 1 cell_width: 300 cell_height: 70
+            direction: vertical(left)
+            ::CATALOG_CELLS.catalog_scrollbar(300, 0, 18, 490, 18, 44)
+
+            @@collection {
+                source: ${merchant.offers}
+                action: entry.action
+                label: entry.label
+                tooltip: entry.tooltip
+
+                ::GRAPHICS.button(0, 0, entry.width, entry.height)
+                if (entry.index == ${merchant.selected}) {
+                    rectangle { x: 0 y: 0 w: entry.width h: entry.height color: #335e8dff }
+                }
+
+                @offer_item(entry.first, entry.first_count, 12)
+                @offer_item(entry.second, entry.second_count, 80)
+                ::GRAPHICS.sprite(
+                    if (entry.out_of_stock) ::ASSETS.merchant_trade_arrow_out_of_stock else ::ASSETS.merchant_trade_arrow,
+                    162, 16, 40, 36
+                )
+                @offer_item(entry.result, entry.result_count, 226)
+
+                if (entry.focused or entry.hovered) {
+                    ::CATALOG_CELLS.highlight_with_border(entry.width, entry.height, 2)
+                }
+            }
+        }
+
+        if (${merchant.show_progress}) {
+            loading_bar {
+                id: "merchant_xp_preview"
+                x: 466 y: 64 w: 408 h: 20
+                progress: ${merchant.future_progress}
+                direction: left_to_right
+                background {
+                    ::GRAPHICS.sprite(::ASSETS.merchant_experience_bar_background, 0, 0, ${this.w}, ${this.h})
+                }
+                fill {
+                    ::GRAPHICS.sprite(::ASSETS.merchant_experience_bar_result, 0, 0, ${this.w}, ${this.h})
+                }
+            }
+
+            loading_bar {
+                id: "merchant_xp_current"
+                x: 466 y: 64 w: 408 h: 20
+                progress: ${merchant.progress}
+                direction: left_to_right
+                background {
+                    rectangle { x: 0 y: 0 w: ${this.w} h: ${this.h} color: #00000000 }
+                }
+                fill {
+                    ::GRAPHICS.sprite(::ASSETS.merchant_experience_bar_current, 0, 0, ${this.w}, ${this.h})
+                }
+            }
+        }
+
+        ::GRAPHICS.sprite(
+            if (${merchant.out_of_stock}) ::ASSETS.merchant_out_of_stock else ::ASSETS.recipe_result,
+            652, 160, 84, 64
+        )
+
+        item_slots {
+            id: "menu"
+            map: "merchant"
+
+            @trade_slot("merchant_payment", 0, 474, 158, 68, 60)
+            @trade_slot("merchant_payment", 1, 556, 158, 68, 60)
+            @trade_slot("merchant_result", 0, 764, 148, 88, 76)
+            ::GENERIC_27.slot_inventory(382, 298, 64, 56)
+            ::GENERIC_27.slot_hotbar(382, 504, 64, 56)
+        }
+
+        item { stack: ${merchant.first_payment} x: 478 y: 162 size: 60 alpha: 0.45 }
+        item { stack: ${merchant.second_payment} x: 560 y: 162 size: 60 alpha: 0.45 }
+        item { stack: ${merchant.result} x: 770 y: 154 size: 76 alpha: 0.45 }
+    }
+}

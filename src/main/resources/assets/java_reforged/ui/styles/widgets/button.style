@@ -1,0 +1,80 @@
+@@def width = if (${is.small}) 519 else 305
+@@def height = if (${is.small}) 63 else 36
+@@def label_scale = if (${is.small}) 4 else 3
+@@def label_center_offset = if (${is.small}) 14 else 8
+@@def vanilla_label_center_offset = if (${is.small}) 18 else 13
+
+@@blueprint surface(w, h, highlighted) {
+    ::GRAPHICS.button(0, 0, &w, &h)
+    if (&highlighted) {
+        ::GRAPHICS.button_hover(
+            if (${is.small}) -4 else -2, if (${is.small}) -4 else -2,
+            if (${is.small}) mat(&w + 8) else mat(&w + 4),
+            if (${is.small}) mat(&h + 8) else mat(&h + 4),
+            mat(0.6 + interpolate(0.4, 600, "ms"))
+        )
+        ::GRAPHICS.button_highlight(
+            0, 0, &w, &h, mat(0.7 + interpolate(0.3, 650, "ms"))
+        )
+    }
+}
+
+@@blueprint main_button_white(text) {
+    @main_button_white_font(&text, ${fonts.java_reforged.minecraft_sevenv4}, @label_center_offset)
+}
+
+@@blueprint state_surface(w, h, active, highlighted) {
+    if (&active) {
+        @surface(&w, &h, &highlighted)
+    }
+    if (not &active) {
+        ::GRAPHICS.control_button(0, 0, &w, &h, false, false)
+    }
+}
+
+@@blueprint main_button_white_font(text, font, center_offset) {
+    @@var highlighted = if (${this.hovered} or ${this.focused}) true else false
+    @state_surface(${this.width}, ${this.height}, ${this.active}, &highlighted)
+    @translated_label(&text, ${this.width}, ${this.height}, &font, &center_offset, ${this.active}, &highlighted)
+}
+
+@@blueprint translated_label(text, w, h, font, center_offset, active, highlighted) {
+    text {
+        translatable: &text
+        x: mat(&w / 2)
+        y: mat(&h / 2 - &center_offset)
+        scale: @label_scale
+        align: center
+        color: if (not &active) ::TEXT_BASE.disabled_color else if (&highlighted) ::TEXT_BASE.focus_color else ::TEXT_BASE.text_color
+        shadow_color: if (&active and &highlighted) ::TEXT_BASE.focus_shadow_color else ::TEXT_BASE.shadow_color
+        legacy_shadow: true
+        font: &font
+        scroll {
+            w: mat(&w - ::TEXT_BASE.label_scroll_padding)
+            mode: ping_pong
+            speed: ::TEXT_BASE.label_scroll_speed
+            pause: ::TEXT_BASE.label_scroll_pause
+        }
+    }
+}
+
+@@blueprint literal_button_white(text, w, h, font, center_offset, active, highlighted) {
+    @state_surface(&w, &h, &active, &highlighted)
+    text {
+        literal: &text
+        x: mat(&w / 2)
+        y: mat(&h / 2 - &center_offset)
+        scale: @label_scale
+        align: center
+        color: if (not &active) ::TEXT_BASE.disabled_color else if (&highlighted) ::TEXT_BASE.focus_color else ::TEXT_BASE.text_color
+        shadow_color: if (&active and &highlighted) ::TEXT_BASE.focus_shadow_color else ::TEXT_BASE.shadow_color
+        legacy_shadow: true
+        font: &font
+        scroll {
+            w: mat(&w - ::TEXT_BASE.label_scroll_padding)
+            mode: ping_pong
+            speed: ::TEXT_BASE.label_scroll_speed
+            pause: ::TEXT_BASE.label_scroll_pause
+        }
+    }
+}

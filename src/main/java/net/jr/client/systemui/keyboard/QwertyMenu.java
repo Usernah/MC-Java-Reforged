@@ -38,7 +38,8 @@ public final class QwertyMenu extends AbstractSystemPanel {
     public static final int HEIGHT = 751;
 
     private static final int DESCRIPTION_X = 31;
-    private static final int DESCRIPTION_Y = 135;
+    private static final int DESCRIPTION_Y = 40;
+    private static final int DESCRIPTION_COLOR = 0xFFD0D0D0;
     private static final int FIELD_X = 35;
     private static final int FIELD_Y = 176;
     private static final int FIELD_WIDTH = 1371;
@@ -226,7 +227,8 @@ public final class QwertyMenu extends AbstractSystemPanel {
             Draw.text(this.description, bounds.x() + DESCRIPTION_X, bounds.y() + DESCRIPTION_Y)
                 .font(ModFonts.Montserrat_bold)
                 .scale(1.0F)
-                .color(NORMAL_TEXT_COLOR)
+                .color(DESCRIPTION_COLOR)
+                .wrap(bounds.width() - 2 * DESCRIPTION_X)
                 .shadow(false)
                 .draw(context.graphics());
         }

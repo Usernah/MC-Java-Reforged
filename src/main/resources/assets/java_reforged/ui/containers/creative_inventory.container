@@ -1,0 +1,132 @@
+@@def catalog_columns = 11
+@@def catalog_cell = 68
+
+container {
+    category_tabs: {
+        x: 0
+        y: -77
+        width: 124
+        height: 96
+        gap: -4
+        capacity: ::CATALOG_CELLS.creative_tab_capacity
+        direction: "horizontal"
+    }
+
+    background {
+        ::GRAPHICS.panel_bounds(0, -24, 844, 524)
+        ::GRAPHICS.inset_background(26, 64, 756, 348)
+    }
+
+    content {
+        if (${creative.show_tab_title}) {
+            ::TEXT_BASE.rInventoryTitleScaled(${creative.tab_title}, 424, 26, center, 3)
+        }
+
+        if (${creative.show_page_label}) {
+            text {
+                literal: ${creative.page_label}
+                font: ${global.font}
+                align: center
+                x: 249
+                y: -86
+                scale: 3
+                color: ::TEXT_BASE.text_color
+            }
+        }
+
+        item_slots {
+            id: "menu"
+            map: "survival_inventory"
+
+            grid {
+                group: "player_hotbar"
+                x: 116
+                y: 426
+                columns: 9
+                width: 68
+                height: 68
+                item_size: 60
+
+                background {
+                ::GRAPHICS.slot_alt(0,0,${this.width},${this.height})
+                }
+            }
+        }
+
+        edit_box {
+            id: "search"
+            x: 136
+            y: 10
+            w: 228
+            h: 26
+            font: ${global.font}
+            max_length: 64
+            text_x: 8
+            text_y: 6
+            text_scale: 3
+            visible_text_width: 69
+            cursor_max_x: 207
+            renderables {
+                ::GRAPHICS.sprite(::ASSETS.edit_box, 0, 0, ${this.width}, ${this.height})
+                text {
+                    literal: if (${this.empty}) ${this.hint} else ${this.visible_text}
+                    x: ${this.text_x}
+                    y: ${this.text_y}
+                    scale: ${this.text_scale}
+                    color: if (${this.empty}) ::TEXT_BASE.hint_color else ::TEXT_BASE.text_color
+                    font: ${this.font}
+                }
+                if (${this.cursor_visible}) {
+                    text {
+                        literal: "|"
+                        x: ${this.cursor_x}
+                        y: ${this.text_y}
+                        scale: ${this.text_scale}
+                        color: ::TEXT_BASE.text_color
+                        font: ${this.font}
+                    }
+                }
+            }
+        }
+
+        grid_list {
+            id: "catalog"
+            x: 30
+            y: 70
+            w: mat(@catalog_columns * @catalog_cell)
+            h: mat(5 * @catalog_cell)
+            columns: @catalog_columns
+            cell_width: @catalog_cell
+            cell_height: @catalog_cell
+            direction: vertical(left)
+            scrollbar {
+                x: 760
+                y: -8
+                w: 30
+                h: 356
+                track {
+                    ::GRAPHICS.player_background(4, 4, 24, 348)
+                }
+                handle {
+                    w: 30
+                    h: 44
+                    renderables {
+                        ::CATALOG_CELLS.catalog_scroll_handle()
+                    }
+                }
+            }
+            @@collection {
+                source: ${creative.items}
+                ::CATALOG_CELLS.creative_cell()
+            }
+        }
+
+        @@collection {
+            source: ${creative.categories}
+            ::CATALOG_CELLS.creative_tab(-2, 36, 18, 54)
+        }
+    }
+
+    foreground {
+    }
+}

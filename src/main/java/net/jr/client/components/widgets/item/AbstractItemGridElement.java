@@ -92,17 +92,18 @@ public abstract class AbstractItemGridElement<T> extends ScrollPanelElement {
             double mouseY,
             boolean includeFocused
     ) {
-        JavaBaseWidget hovered = this.hoveredCellAt(mouseX, mouseY);
-        if (hovered != null) {
-            return hovered;
+        if (includeFocused && UiInputModeController.isFocusNavigationActive()) {
+            this.prepareInputLayout();
+            if (this.visible() && this.active
+                    && this.getFocused() instanceof JavaBaseWidget focused
+                    && this.childWidgets().contains(focused)
+                    && focused.visible()
+                    && focused.isActive()) {
+                return focused;
+            }
+            return null;
         }
-        if (includeFocused && this.getFocused() instanceof JavaBaseWidget focused
-                && this.childWidgets().contains(focused)
-                && focused.visible()
-                && focused.isActive()) {
-            return focused;
-        }
-        return null;
+        return this.hoveredCellAt(mouseX, mouseY);
     }
 
     protected abstract JavaBaseWidget createCell(T entry, int index, int width, int height);
@@ -270,8 +271,9 @@ public abstract class AbstractItemGridElement<T> extends ScrollPanelElement {
         int restoredFocusIndex = requestedFocusIndex >= 0
                 ? requestedFocusIndex
                 : previousFocusIndex;
-        if (restoredFocusIndex >= 0 && restoredFocusIndex < this.childWidgets().size()) {
-            this.focusEntry(restoredFocusIndex);
+        if (restoredFocusIndex >= 0 && !this.childWidgets().isEmpty()
+                && !this.focusEntry(Math.min(restoredFocusIndex, this.childWidgets().size() - 1))) {
+            this.focusFirstEntry();
         }
     }
 }

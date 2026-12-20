@@ -1,8 +1,12 @@
 package net.jr.client.ui.dsl;
 
 import net.jr.api.client.ui.UiFile;
+import net.jr.client.components.widgets.Button;
 import net.jr.client.components.widgets.JavaBaseWidget;
 import net.jr.client.components.widgets.GridLayout;
+import net.jr.client.components.widgets.GridDirection;
+import net.jr.client.components.widgets.ScrollPanelElement;
+import net.jr.client.components.widgets.ScrollbarElement;
 import net.jr.client.ui.container.slots.ItemSlotGrid;
 import net.jr.client.ui.container.slots.ItemSlotPos;
 import net.jr.client.components.elements.VisualAnchor;
@@ -13,14 +17,24 @@ import net.jr.client.ui.UiElement;
 import net.jr.client.ui.dsl.UiCompiledDocument.DslNodeDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.CanvasDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.ConditionalEntryDefinition;
+import net.jr.client.ui.dsl.UiCompiledDocument.ConditionalRenderableDefinition;
+import net.jr.client.ui.dsl.UiCompiledDocument.CollectionDefinition;
+import net.jr.client.ui.dsl.UiCompiledDocument.DataContext;
 import net.jr.client.ui.dsl.UiCompiledDocument.EntryDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.GridDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.LoadingBarDefinition;
+import net.jr.client.ui.dsl.UiCompiledDocument.ScrollbarDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.RenderableDefinition;
+import net.jr.client.ui.dsl.UiCompiledDocument.TextDefinition;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.ActiveTextCollector;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.network.chat.Component;
 
 import java.util.IdentityHashMap;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,15 +45,21 @@ import java.util.function.Supplier;
 
 
 public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
+    private static final List<String> COLLECTION_INDEX = List.of("$entry", "index");
     private final Screen host;
     private final F file;
     private final UiCompiledDocument document;
     private final UiDataContext data;
     private final Map<String, DslElement> elements = new LinkedHashMap<>();
+    private final Map<JavaBaseWidget, String> widgetPropertyBindings = new IdentityHashMap<>();
     private final Map<RenderableDefinition, UiElement.ElementRenderable> renderables =
+        new IdentityHashMap<>();
+    private final Map<RenderableDefinition, Map<Integer, UiElement.ElementRenderable>> scrollingCollectionTexts =
         new IdentityHashMap<>();
     private final Map<String, ReferencePhase> renderablePhases = new LinkedHashMap<>();
     private final Map<String, GridLayout> grids = new LinkedHashMap<>();
+    private final Map<String, ScrollGrid> scrollGrids = new LinkedHashMap<>();
+    private final Set<String> scrollGridChildren = new HashSet<>();
     private final Map<String, CanvasElement> canvases = new LinkedHashMap<>();
     private final Map<String, LoadingBarRuntime> loadingBars = new LinkedHashMap<>();
     private final Map<String, CanvasDefinition> canvasParents = new LinkedHashMap<>();
@@ -52,11 +72,21 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
     private boolean layoutsPrepared;
 
     protected DslUiContext(Screen host, F file) {
+        this(host, file, UiDocumentManager.getInstance().requireCompiled(file));
+    }
+
+    protected DslUiContext(Screen host, F file, UiCompiledDocument document) {
         this.host = Objects.requireNonNull(host, "host");
         this.file = Objects.requireNonNull(file, "file");
-        this.document = UiDocumentManager.getInstance().requireCompiled(file);
+        this.document = Objects.requireNonNull(document, "document");
         this.data = UiDataContext.withGlobals();
         this.data.bindElementResolver(this::resolveElementValue);
+        for (GridDefinition grid : this.document.grids().values()) {
+            if (grid.viewport() != null) {
+                grid.entries().stream().filter(DslNodeDefinition.class::isInstance)
+                    .map(EntryDefinition::id).forEach(this.scrollGridChildren::add);
+            }
+        }
         for (UiRenderLayer layer : UiRenderLayer.values()) {
             this.indexCanvasParents(this.document.entries(layer), null);
         }
@@ -74,9 +104,24 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
         return this.document;
     }
 
+    public final void visitText(String id, ActiveTextCollector output) {
+        RenderableDefinition definition = this.document.renderables().get(id);
+        if (this.renderables.get(definition) instanceof UiElement.ElementText text) {
+            text.visitText(output);
+        }
+    }
+
     /** Host-managed Java widgets and DSL elements, exposed without editor dependencies. */
     public final List<DslElement> boundElements() {
         return List.copyOf(this.elements.values());
+    }
+
+    public final void bindWidgetProperty(JavaBaseWidget widget, String property) {
+        this.widgetPropertyBindings.put(widget, property);
+    }
+
+    public final String widgetPropertyBinding(Object widget) {
+        return this.widgetPropertyBindings.get(widget);
     }
 
     /** Geometry from the actual layout, not a second interpretation of the DSL. */
@@ -98,6 +143,13 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
         for (var entry : this.grids.entrySet()) {
             addVisual(result, entry.getKey(), entry.getValue());
         }
+        for (var entry : this.scrollGrids.entrySet()) {
+            ScrollGrid grid = entry.getValue();
+            addVisual(result, entry.getKey(), grid.bounds);
+            if (grid.scrollbar != null) {
+                addVisual(result, grid.scrollbar.id(), grid.panel.scrollbar());
+            }
+        }
         for (var entry : this.elements.entrySet()) {
             if (entry.getValue() instanceof VisualElementsInterface visual) {
                 addVisual(result, entry.getKey(), visual);
@@ -114,7 +166,7 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
                     right = Math.max(right, pos.x() + pos.width());
                     bottom = Math.max(bottom, pos.y() + pos.height());
                     result.add(new ResolvedVisual(entry.getKey() + "/slot/" + id,
-                        pos.x(), pos.y(), pos.width(), pos.height()));
+                        pos.x(), pos.y(), pos.width(), pos.height(), slots.layoutId(id)));
                 }
                 if (left < right && top < bottom) {
                     result.add(new ResolvedVisual(entry.getKey(), left, top, right - left, bottom - top));
@@ -135,10 +187,49 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
         return value instanceof Number number ? number.floatValue() : 0.0F;
     }
 
-    public record ResolvedVisual(String id, float x, float y, float width, float height) { }
+    public record ResolvedVisual(String id, float x, float y, float width, float height, String selectionParent) {
+        public ResolvedVisual(String id, float x, float y, float width, float height) {
+            this(id, x, y, width, height, null);
+        }
+    }
 
     public final UiDataContext data() {
         return this.data;
+    }
+
+    public record GridListMetrics(int x, int y, int width, int height, int columns, int cellWidth, int cellHeight) {}
+
+    public final GridListMetrics gridListMetrics(String id) {
+        GridDefinition grid = this.document.grids().get(id);
+        if (grid == null || grid.viewport() == null) {
+            return null;
+        }
+        CanvasElement bounds = new CanvasElement();
+        configureGridBounds(grid, bounds, this.data, this.originX(), this.originY(), null);
+        return new GridListMetrics(Math.round(bounds.resolvedX()), Math.round(bounds.resolvedY()),
+            Math.round(bounds.width()), Math.round(bounds.height()), grid.columns().resolve(this.data),
+            grid.viewport().cellWidth().resolve(this.data), grid.viewport().cellHeight().resolve(this.data));
+    }
+
+    public final void bindGridList(String id, ScrollPanelElement panel) {
+        GridDefinition grid = this.document.grids().get(id);
+        if (grid == null || grid.viewport() == null || grid.entries().size() != 1
+                || !(grid.entries().getFirst() instanceof CollectionDefinition collection)) {
+            throw this.failure(id, "A bound grid_list requires exactly one @@collection", null);
+        }
+        ScrollGrid runtime = new ScrollGrid(panel, collection);
+        this.scrollGrids.put(id, runtime);
+        ((DslHostBridge)this.host).javaReforged$addDslWidget(panel);
+    }
+
+    public final boolean isGridListBound(String id) {
+        ScrollGrid grid = this.scrollGrids.get(id);
+        return grid != null && grid.boundCollection != null;
+    }
+
+    public final boolean hasGridListScrollbar(String id) {
+        GridDefinition grid = this.document.grids().get(id);
+        return grid != null && grid.scrollbar() != null;
     }
 
     public final boolean hasProperty(String name) {
@@ -153,6 +244,10 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
 
     public final boolean hasBounds() {
         return this.document.hasBounds();
+    }
+
+    protected final boolean boundsUseSafeZone() {
+        return this.recover("$bounds", false, () -> this.document.boundsUseSafeZone(this.data));
     }
 
     public final int boundsX() {
@@ -181,7 +276,8 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
 
     public final DslNode element(String id) {
         DslElement previous = this.elements.get(id);
-        if (previous instanceof JavaBaseWidget widget && !this.host.children().contains(widget)) {
+        if (previous instanceof JavaBaseWidget widget && !this.scrollGridChildren.contains(id)
+                && !this.host.children().contains(widget)) {
             this.elements.remove(id);
             previous.closeDsl();
         }
@@ -227,7 +323,7 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
                 node.id(), "DSL element '" + node.id() + "' is already bound", null
             );
         }
-        if (element instanceof JavaBaseWidget widget) {
+        if (element instanceof JavaBaseWidget widget && !this.scrollGridChildren.contains(node.id())) {
             ((DslHostBridge)this.host).javaReforged$addDslWidget(widget);
         }
     }
@@ -332,6 +428,14 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
         float originY,
         VisualElementsInterface layoutParent
     ) {
+            if (entry instanceof CollectionDefinition collection) {
+                List<?> rows = collectionRows(collection, context);
+                for (int index = 0; index < rows.size(); index++) {
+                    this.extractEntries(collection.entries(), graphics, rowContext(context, rows.get(index), index),
+                        mouseX, mouseY, partialTick, originX, originY, layoutParent);
+                }
+                return;
+            }
             if (entry instanceof ConditionalEntryDefinition conditional) {
                 if (conditional.condition().resolve(context)) {
                     this.extractEntry(
@@ -365,6 +469,15 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
                 return;
             }
             if (entry instanceof GridDefinition definition) {
+                if (definition.viewport() != null) {
+                    ScrollGrid grid = this.scrollGrids.get(definition.id());
+                    if (grid == null || grid.layout == null
+                            || !grid.layout.matches(context, originX, originY, layoutParent)) {
+                        grid = this.prepareScrollGrid(definition, context, originX, originY, layoutParent);
+                    }
+                    grid.extract(graphics, context, mouseX, mouseY, partialTick);
+                    return;
+                }
                 GridLayout grid = this.prepareGrid(
                     definition, context, originX, originY, layoutParent
                 );
@@ -381,9 +494,7 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
                 if (this.invalidRenderables.contains(definition.id())) {
                     return;
                 }
-                UiElement.ElementRenderable renderable = this.renderables.computeIfAbsent(
-                    definition, UiElement::renderable
-                );
+                UiElement.ElementRenderable renderable = this.renderableForExtraction(definition, context);
                 renderable.setLayoutParent(layoutParent);
                 renderable.render(graphics, context, originX, originY);
                 return;
@@ -399,6 +510,399 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
                 this.assignLayoutParent(visual, layoutParent);
             }
             element.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    }
+
+    private UiElement.ElementRenderable renderableForExtraction(RenderableDefinition definition, DataContext context) {
+        RenderableDefinition content = definition;
+        while (content instanceof ConditionalRenderableDefinition conditional) {
+            content = conditional.renderable();
+        }
+        if (content instanceof TextDefinition text && text.scroll() != null && context.contains(COLLECTION_INDEX)
+                && context.resolve(COLLECTION_INDEX) instanceof Integer index) {
+            return this.scrollingCollectionTexts.computeIfAbsent(definition, ignored -> new LinkedHashMap<>())
+                .computeIfAbsent(index, ignored -> UiElement.renderable(definition));
+        }
+        return this.renderables.computeIfAbsent(definition, UiElement::renderable);
+    }
+
+    private ScrollGrid prepareScrollGrid(
+        GridDefinition definition, DataContext context, float originX, float originY,
+        VisualElementsInterface parent
+    ) {
+        ScrollGrid runtime = this.scrollGrids.computeIfAbsent(definition.id(), ignored -> {
+            ScrollGrid grid = new ScrollGrid(new ScrollPanelElement(0, 0, 1, 1), null);
+            ((DslHostBridge)this.host).javaReforged$addDslWidget(grid.panel);
+            return grid;
+        });
+        runtime.layout = null;
+        configureGridBounds(definition, runtime.bounds, context, originX, originY, parent);
+        runtime.panel.setBounds(runtime.bounds.resolvedX(), runtime.bounds.resolvedY(),
+            runtime.bounds.width(), runtime.bounds.height());
+        int columns = definition.columns().resolve(context);
+        if (runtime.panel.columns() != columns) {
+            runtime.panel.setColumns(columns);
+        }
+        ScrollPanelElement.Orientation orientation = definition.direction().resolve(context).axis()
+            == GridDirection.Axis.VERTICAL ? ScrollPanelElement.Orientation.VERTICAL
+            : ScrollPanelElement.Orientation.HORIZONTAL;
+        if (runtime.panel.orientation() != orientation) {
+            runtime.panel.setOrientation(orientation);
+        }
+        runtime.panel.setGaps(definition.horizontalGap().resolve(context),
+            definition.verticalGap().resolve(context));
+        runtime.panel.setScissorPadding(definition.viewport().clipPadding().resolve(context));
+        if (definition.scrollbar() != null) {
+            runtime.configureScrollbar(definition.scrollbar(), context);
+        }
+        if (runtime.boundCollection != null) {
+            return runtime;
+        }
+
+        List<JavaBaseWidget> children = new ArrayList<>();
+        Map<JavaBaseWidget, Integer> spans = new LinkedHashMap<>();
+        boolean fitWidths = false;
+        for (EntryDefinition child : definition.entries()) {
+            if (child instanceof CollectionDefinition collection) {
+                int width = definition.viewport().cellWidth().resolve(context);
+                int height = definition.viewport().cellHeight().resolve(context);
+                if (width <= 0 || height <= 0) {
+                    throw this.failure(collection.id(), "A collection in a grid_list requires positive cell_width and cell_height", null);
+                }
+                CollectionCells cells = runtime.collections.computeIfAbsent(collection, CollectionCells::new);
+                if (cells.update(context, width, height)) {
+                    runtime.panel.markLayoutDirty();
+                }
+                children.addAll(cells.widgets);
+                if (orientation == ScrollPanelElement.Orientation.VERTICAL) {
+                    for (CollectionCell widget : cells.widgets) {
+                        if (widget.columnSpan > 1) spans.put(widget, widget.columnSpan);
+                    }
+                }
+            } else if (this.elements.get(child.id()) instanceof JavaBaseWidget widget && widget.visible()) {
+                children.add(widget);
+                if (orientation == ScrollPanelElement.Orientation.VERTICAL) {
+                    int span = this.gridColumnSpan(child);
+                    if (span > 1) {
+                        spans.put(widget, span);
+                        fitWidths = true;
+                    }
+                }
+            }
+        }
+        runtime.panel.replaceChildren(children);
+        runtime.panel.setColumnSpans(spans, fitWidths);
+        return runtime;
+    }
+
+    private int gridColumnSpan(EntryDefinition entry) {
+        if (entry instanceof DslNodeDefinition definition && definition.properties().containsKey("column_span")) {
+            return Math.max(1, this.element(entry.id()).integerOr("column_span", 1));
+        }
+        return 1;
+    }
+
+    private static void configureGridBounds(GridDefinition definition, CanvasElement bounds,
+        DataContext context, float originX, float originY, VisualElementsInterface parent
+    ) {
+        VisualAnchor anchor = definition.anchor().resolve(context);
+        bounds.setLayoutParent(parent);
+        bounds.setAnchor(anchor);
+        bounds.setBounds(
+            definition.x().resolve(context) + (anchor.isExplicit() ? 0.0F : originX),
+            definition.y().resolve(context) + (anchor.isExplicit() ? 0.0F : originY),
+            definition.viewport().width().resolve(context),
+            definition.viewport().height().resolve(context)
+        );
+    }
+
+    private static List<?> collectionRows(CollectionDefinition collection, DataContext context) {
+        if (collection.source().resolve(context) instanceof List<?> rows) {
+            return rows;
+        }
+        throw new IllegalArgumentException("@@collection source must be an exposed list");
+    }
+
+    private static DataContext rowContext(DataContext parent, Object entry, int index) {
+        return rowContext(parent, entry, index, null);
+    }
+
+    private static DataContext rowContext(DataContext parent, Object entry, int index, JavaBaseWidget widget) {
+        if (!(entry instanceof Map<?, ?> fields)) {
+            throw new IllegalArgumentException("@@collection entries must expose named fields");
+        }
+        return new DataContext() {
+            @Override
+            public Object resolve(List<String> path) {
+                return this.resolve(path, UiCompiledDocument.DataType.VALUE);
+            }
+
+            @Override
+            public Object resolve(List<String> path, UiCompiledDocument.DataType type) {
+                if (path.isEmpty() || !path.getFirst().equals("$entry")) {
+                    return parent.resolve(path, type);
+                }
+                if (path.size() == 2 && path.get(1).equals("index")) {
+                    return index;
+                }
+                if (widget != null && path.size() == 2 && !fields.containsKey(path.get(1))) {
+                    try {
+                        return widget.dslValue(path.get(1));
+                    } catch (IllegalArgumentException exception) {
+                        if (!parent.suppliesMissingValues()) throw exception;
+                        return parent.resolve(path, type);
+                    }
+                }
+                Object value = fields;
+                for (String field : path.subList(1, path.size())) {
+                    if (!(value instanceof Map<?, ?> map) || !map.containsKey(field)) {
+                        if (parent.suppliesMissingValues()) return parent.resolve(path, type);
+                        throw new IllegalArgumentException("Unknown collection field: "
+                            + String.join(".", path.subList(1, path.size())));
+                    }
+                    value = map.get(field);
+                }
+                return value;
+            }
+
+            @Override
+            public boolean contains(List<String> path) {
+                return !path.isEmpty() && path.getFirst().equals("$entry") || parent.contains(path);
+            }
+
+            @Override
+            public boolean suppliesMissingValues() {
+                return parent.suppliesMissingValues();
+            }
+
+            @Override
+            public float previewProgress(Supplier<Float> value) {
+                return parent.previewProgress(value);
+            }
+
+            @Override
+            public Object resolveElement(String id, String property) {
+                return parent.resolveElement(id, property);
+            }
+        };
+    }
+
+    private final class CollectionCells {
+        private final CollectionDefinition definition;
+        private final List<CollectionCell> widgets = new ArrayList<>();
+        private DataContext context;
+        private List<?> rows;
+
+        private CollectionCells(CollectionDefinition definition) {
+            this.definition = definition;
+        }
+
+        private boolean update(DataContext context, int width, int height) {
+            this.context = context;
+            this.rows = collectionRows(this.definition, context);
+            int count = this.rows.size();
+            boolean layoutChanged = this.widgets.size() != count;
+            while (this.widgets.size() > count) {
+                this.widgets.removeLast().closeDsl();
+            }
+            while (this.widgets.size() < count) {
+                this.widgets.add(new CollectionCell(this, this.widgets.size(), width, height));
+            }
+            for (CollectionCell widget : this.widgets) {
+                layoutChanged |= widget.update(width, height);
+            }
+            return layoutChanged;
+        }
+    }
+
+    private final class CollectionCell extends Button {
+        private final CollectionCells collection;
+        private final int index;
+        private Runnable action;
+        private int columnSpan = 1;
+        private String tooltip = "";
+
+        private CollectionCell(CollectionCells collection, int index, int width, int height) {
+            super(0, 0, width, height, null, null);
+            this.collection = collection;
+            this.index = index;
+            this.onPress(button -> {
+                if (this.action != null) this.action.run();
+            });
+        }
+
+        private boolean update(int width, int height) {
+            var interaction = this.collection.definition.interaction();
+            if (interaction != null) {
+                DataContext row = rowContext(this.collection.context, this.collection.rows.get(this.index), this.index);
+                Object resolvedAction = interaction.action() == null ? null : interaction.action().resolve(row);
+                this.action = resolvedAction instanceof Runnable runnable ? runnable : null;
+                boolean enabled = this.action != null && (interaction.enabled() == null || interaction.enabled().resolve(row));
+                if (this.isActive() != enabled) this.setActive(enabled);
+                if (interaction.width() != null) width = Math.max(1, interaction.width().resolve(row));
+                if (interaction.columnSpan() != null) this.columnSpan = Math.max(1, interaction.columnSpan().resolve(row));
+                if (interaction.label() != null) {
+                    Component label = Component.literal(interaction.label().resolve(row));
+                    if (!label.equals(this.getMessage())) this.setMessage(label);
+                }
+                if (interaction.tooltip() != null) {
+                    String nextTooltip = interaction.tooltip().resolve(row);
+                    if (!this.tooltip.equals(nextTooltip)) {
+                        this.tooltip = nextTooltip;
+                        this.setTooltip(nextTooltip.isEmpty() ? null : Tooltip.create(Component.literal(nextTooltip)));
+                    }
+                }
+            } else if (this.isActive()) {
+                this.setActive(false);
+            }
+            if (this.baseWidth() == width && this.height() == height) return false;
+            this.setBaseSize(width, height);
+            this.setSize(width, height);
+            return true;
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+            DataContext row = rowContext(this.collection.context, this.collection.rows.get(this.index), this.index, this);
+            DslUiContext.this.extractEntries(this.collection.definition.entries(), graphics, row,
+                mouseX, mouseY, partialTick, 0.0F, 0.0F, this);
+        }
+
+        @Override
+        public boolean participatesInFocusNavigation() {
+            return this.action != null && this.isActive();
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            if (this.action != null) super.updateWidgetNarration(output);
+        }
+    }
+
+    private record ScrollGridLayout(DataContext context, float x, float y, VisualElementsInterface parent) {
+        private boolean matches(DataContext context, float x, float y, VisualElementsInterface parent) {
+            return this.context == context && this.x == x && this.y == y && this.parent == parent;
+        }
+    }
+
+    private final class ScrollGrid {
+        private final CanvasElement bounds = new CanvasElement();
+        private final ScrollPanelElement panel;
+        private final CollectionDefinition boundCollection;
+        private final Map<CollectionDefinition, CollectionCells> collections = new IdentityHashMap<>();
+        private ScrollGridLayout layout;
+        private ScrollbarDefinition scrollbar;
+        private final CanvasElement trackBounds = new CanvasElement();
+        private final CanvasElement handleBounds = new CanvasElement();
+
+        private ScrollGrid(ScrollPanelElement panel, CollectionDefinition boundCollection) {
+            this.panel = panel;
+            this.boundCollection = boundCollection;
+            if (boundCollection == null) {
+                this.panel.scrollbar().setVisible(false);
+            }
+        }
+
+        private void configureScrollbar(ScrollbarDefinition definition, DataContext context) {
+            float x = definition.x().resolve(context);
+            float y = definition.y().resolve(context);
+            float width = definition.w().resolve(context);
+            float height = definition.h().resolve(context);
+            float handleWidth = definition.handle().w().resolve(context);
+            float handleHeight = definition.handle().h().resolve(context);
+            if (!(width > 0 && height > 0 && handleWidth > 0 && handleHeight > 0)) {
+                throw DslUiContext.this.failure(definition.id(), "Scrollbar dimensions must be positive", null);
+            }
+            this.scrollbar = definition;
+            this.panel.setAutoPlaceScrollbar(false);
+            ScrollbarElement bar = this.panel.scrollbar();
+            bar.setVisible(true);
+            bar.setBounds(this.bounds.resolvedX() + x, this.bounds.resolvedY() + y, width, height);
+            boolean vertical = bar.orientation() == ScrollbarElement.Orientation.VERTICAL;
+            bar.setTrack(0, 0, vertical ? height : width, vertical ? width : height);
+            bar.setHandleThickness(vertical ? handleWidth : handleHeight);
+            this.panel.setFixedScrollbarHandleSize(vertical ? handleHeight : handleWidth);
+            bar.setRenderer((graphics, widget, mouseX, mouseY, tick) ->
+                this.extractScrollbar(graphics, context, mouseX, mouseY, tick));
+        }
+
+        private void extractScrollbar(GuiGraphicsExtractor graphics, DataContext context,
+                                      int mouseX, int mouseY, float partialTick) {
+            ScrollbarElement bar = this.panel.scrollbar();
+            boolean scrollable = this.panel.hasScrollableOverflow();
+            bar.setActive(scrollable);
+            this.trackBounds.setBounds(bar.trackX(), bar.trackY(), bar.trackWidth(), bar.trackHeight());
+            this.handleBounds.setBounds(bar.handleX(), bar.handleY(), bar.handleWidth(), bar.handleHeight());
+            this.extractScrollbarPart(this.scrollbar.track(), this.trackBounds, graphics, context,
+                scrollable, bar.isMouseOver(mouseX, mouseY), bar.isDraggingHandle(), mouseX, mouseY, partialTick);
+            this.extractScrollbarPart(this.scrollbar.handle().renderables(), this.handleBounds, graphics, context,
+                scrollable, bar.isPointerInsideHandle(mouseX, mouseY), bar.isDraggingHandle(), mouseX, mouseY, partialTick);
+        }
+
+        private void extractScrollbarPart(List<EntryDefinition> entries, CanvasElement part,
+                                          GuiGraphicsExtractor graphics, DataContext context,
+                                          boolean scrollable, boolean hovered, boolean dragging,
+                                          int mouseX, int mouseY, float partialTick) {
+            if (entries.isEmpty()) return;
+            DataContext scope = new DataContext() {
+                @Override
+                public Object resolve(List<String> path) {
+                    return this.resolve(path, UiCompiledDocument.DataType.VALUE);
+                }
+
+                @Override
+                public Object resolve(List<String> path, UiCompiledDocument.DataType type) {
+                    if (path.size() != 2 || !path.getFirst().equals("this")) {
+                        return context.resolve(path, type);
+                    }
+                    return switch (path.get(1)) {
+                        case "scrollable" -> scrollable;
+                        case "hovered" -> hovered;
+                        case "dragging" -> dragging;
+                        default -> part.dslValue(path.get(1));
+                    };
+                }
+
+                @Override
+                public boolean contains(List<String> path) {
+                    return !path.isEmpty() && path.getFirst().equals("this") || context.contains(path);
+                }
+
+                @Override
+                public boolean suppliesMissingValues() {
+                    return context.suppliesMissingValues();
+                }
+
+                @Override
+                public float previewProgress(Supplier<Float> value) {
+                    return context.previewProgress(value);
+                }
+
+                @Override
+                public Object resolveElement(String id, String property) {
+                    return context.resolveElement(id, property);
+                }
+            };
+            DslUiContext.this.extractEntries(entries, graphics, scope, mouseX, mouseY, partialTick, 0, 0, part);
+        }
+
+        private void extract(GuiGraphicsExtractor graphics, DataContext context, int mouseX, int mouseY, float partialTick) {
+            if (this.boundCollection == null) {
+                this.panel.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                return;
+            }
+            List<?> rows = collectionRows(this.boundCollection, context);
+            this.panel.setCellRenderer((gui, cell, index, x, y, tick) -> {
+                if (index < rows.size()) {
+                    DslUiContext.this.extractEntries(this.boundCollection.entries(), gui,
+                        rowContext(context, rows.get(index), index, cell), x, y, tick, 0, 0, cell);
+                }
+            });
+            try {
+                this.panel.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            } finally {
+                this.panel.setCellRenderer(null);
+            }
+        }
     }
 
     private GridLayout prepareGrid(
@@ -488,7 +992,7 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
                     );
                     continue;
                 }
-                grid.addChild(visual);
+                grid.addChild(visual, this.gridColumnSpan(child));
             }
             grid.layoutChildren();
             this.gridPhases.put(definition.id(), GridPhase.MEASURED);
@@ -517,6 +1021,7 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
         float originY
     ) {
         this.gridPhases.clear();
+        this.scrollGrids.values().forEach(grid -> grid.layout = null);
         this.renderablePhases.clear();
         this.canvasPhases.clear();
         this.loadingBarPhases.clear();
@@ -546,11 +1051,12 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
                 LoadingBarRuntime loadingBar = this.prepareLoadingBar(
                     definition, context, originX, originY, layoutParent
                 );
+                UiCompiledDocument.DataContext childScope = loadingBar.childScope(context);
                 this.prepareEntries(
-                    definition.background(), context, 0.0F, 0.0F, loadingBar.element
+                    definition.background(), childScope, 0.0F, 0.0F, loadingBar.element
                 );
                 this.prepareEntries(
-                    definition.fill(), context, 0.0F, 0.0F, loadingBar.fillParent
+                    definition.fill(), childScope, 0.0F, 0.0F, loadingBar.fillParent
                 );
             } else if (entry instanceof CanvasDefinition definition) {
                 CanvasElement canvas = this.prepareCanvas(
@@ -564,7 +1070,12 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
                     establishesParent ? canvas : layoutParent
                 );
             } else if (entry instanceof GridDefinition definition) {
-                this.prepareGrid(definition, context, originX, originY, layoutParent);
+                if (definition.viewport() != null) {
+                    ScrollGrid grid = this.prepareScrollGrid(definition, context, originX, originY, layoutParent);
+                    grid.layout = new ScrollGridLayout(context, originX, originY, layoutParent);
+                } else {
+                    this.prepareGrid(definition, context, originX, originY, layoutParent);
+                }
             } else if (entry instanceof RenderableDefinition definition) {
                 this.prepareRenderable(definition, context, originX, originY, layoutParent);
             } else if (entry instanceof DslNodeDefinition) {
@@ -668,6 +1179,7 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
                 definition.fillHeight().resolve(context)
             );
             loadingBar.element.setProgress(definition.progress().resolve(context));
+            loadingBar.element.setDirection(definition.direction().resolve(context));
             loadingBar.fillParent.setLayoutParent(loadingBar.element);
             loadingBar.fillParent.setAnchor(VisualAnchor.NONE);
             loadingBar.fillParent.setBounds(
@@ -813,6 +1325,24 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
 
         GridDefinition gridDefinition = this.document.grids().get(id);
         if (gridDefinition != null) {
+            if (gridDefinition.viewport() != null) {
+                ScrollGrid grid = this.scrollGrids.get(id);
+                if (grid == null) {
+                    grid = this.prepareScrollGrid(gridDefinition, this.data, this.originX(), this.originY(), null);
+                }
+                return switch (property) {
+                    case "size", "count", "visible_size", "visible_count" -> grid.panel.childWidgets().size();
+                    case "columns" -> grid.panel.columns();
+                    case "scroll_x" -> grid.panel.scrollX();
+                    case "scroll_y" -> grid.panel.scrollY();
+                    case "content_width" -> grid.panel.totalContentWidth();
+                    case "content_height" -> grid.panel.totalContentHeight();
+                    case "has_overflow" -> grid.panel.hasScrollableOverflow();
+                    case "horizontal_gap" -> gridDefinition.horizontalGap().resolve(this.data);
+                    case "vertical_gap" -> gridDefinition.verticalGap().resolve(this.data);
+                    default -> grid.bounds.dslValue(property);
+                };
+            }
             GridPhase phase = this.gridPhases.get(id);
             if (phase == GridPhase.CONFIGURING
                 || phase == GridPhase.MEASURED && !isMeasuredGridProperty(property)) {
@@ -878,7 +1408,11 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
             })
         );
         this.renderables.clear();
+        this.scrollingCollectionTexts.clear();
+        this.widgetPropertyBindings.clear();
         this.grids.clear();
+        this.scrollGrids.values().forEach(grid -> grid.panel.clearChildren());
+        this.scrollGrids.clear();
         this.canvases.clear();
         this.loadingBars.clear();
         this.canvasParents.clear();
@@ -914,7 +1448,7 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
         private final LoadingBarDefinition definition;
         private final CanvasElement fillParent = new CanvasElement();
         private final LoadingBarElement element;
-        private UiCompiledDocument.DataContext context;
+        private UiCompiledDocument.DataContext childContext;
         private int mouseX;
         private int mouseY;
         private float partialTick;
@@ -932,6 +1466,48 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
             );
         }
 
+        private UiCompiledDocument.DataContext childScope(UiCompiledDocument.DataContext parent) {
+            return new UiCompiledDocument.DataContext() {
+                @Override
+                public Object resolve(List<String> path) {
+                    return this.resolve(path, UiCompiledDocument.DataType.VALUE);
+                }
+
+                @Override
+                public Object resolve(List<String> path, UiCompiledDocument.DataType type) {
+                    if (path.isEmpty() || !path.getFirst().equals("this")) {
+                        return parent.resolve(path, type);
+                    }
+                    if (path.size() != 2) {
+                        throw new IllegalArgumentException(
+                            "Unknown loading bar DSL value: ${" + String.join(".", path) + "}"
+                        );
+                    }
+                    return LoadingBarRuntime.this.element.dslValue(path.get(1));
+                }
+
+                @Override
+                public boolean contains(List<String> path) {
+                    return !path.isEmpty() && path.getFirst().equals("this") || parent.contains(path);
+                }
+
+                @Override
+                public boolean suppliesMissingValues() {
+                    return parent.suppliesMissingValues();
+                }
+
+                @Override
+                public float previewProgress(Supplier<Float> value) {
+                    return parent.previewProgress(value);
+                }
+
+                @Override
+                public Object resolveElement(String id, String property) {
+                    return parent.resolveElement(id, property);
+                }
+            };
+        }
+
         private void extract(
             GuiGraphicsExtractor graphics,
             UiCompiledDocument.DataContext context,
@@ -939,7 +1515,7 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
             int mouseY,
             float partialTick
         ) {
-            this.context = context;
+            this.childContext = this.childScope(context);
             this.mouseX = mouseX;
             this.mouseY = mouseY;
             this.partialTick = partialTick;
@@ -948,7 +1524,7 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
 
         private void extractBackground(GuiGraphicsExtractor graphics) {
             DslUiContext.this.extractEntries(
-                this.definition.background(), graphics, this.context,
+                this.definition.background(), graphics, this.childContext,
                 this.mouseX, this.mouseY, this.partialTick,
                 0.0F, 0.0F, this.element
             );
@@ -956,7 +1532,7 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
 
         private void extractFill(GuiGraphicsExtractor graphics) {
             DslUiContext.this.extractEntries(
-                this.definition.fill(), graphics, this.context,
+                this.definition.fill(), graphics, this.childContext,
                 this.mouseX, this.mouseY, this.partialTick,
                 0.0F, 0.0F, this.fillParent
             );

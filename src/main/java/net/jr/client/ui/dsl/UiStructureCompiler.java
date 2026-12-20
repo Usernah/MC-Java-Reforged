@@ -166,15 +166,17 @@ final class UiStructureCompiler {
                         throw this.error(document, property.position(),
                             "Duplicate document property '" + property.name() + "'");
                     }
+                    Value value = this.blueprints.substituteValue(document, property.value(), parameters);
                     properties.put(
                         property.name(),
                         this.expressions.any(
                             document,
-                            this.blueprints.substituteValue(document, property.value(), parameters),
+                            value,
                             false,
                             0
                         )
                     );
+                    this.trackEditableValue(document, "$document", property.name(), value, !expansionStack.isEmpty());
                 } else if (statement instanceof Node node) {
                     UiRenderLayer layer = switch (node.name()) {
                         case "background" -> UiRenderLayer.BACKGROUND;
@@ -280,6 +282,12 @@ final class UiStructureCompiler {
             int entryCount = entries.size();
             try {
             if (statement instanceof Node node) {
+                if (node.name().equals("@@collection")) {
+                    var collection = this.compileCollection(document, node, parameters, expansionStack);
+                    this.trackBlueprintArguments(document, collection.id());
+                    entries.add(collection);
+                    continue;
+                }
                 if (node.name().equals("bounds")) {
                     if (bounds == null) {
                         throw this.error(document, node.position(),
@@ -300,6 +308,7 @@ final class UiStructureCompiler {
                         this.layouts, document, expanded, expansionStack, allowThis
                     );
                     this.trackLayoutProperties(document, expanded, layout.id(), !expansionStack.isEmpty());
+                    this.trackBlueprintArguments(document, layout.id());
                     entries.add(layout);
                     continue;
                 }
@@ -309,14 +318,18 @@ final class UiStructureCompiler {
                             "A visual-only block cannot contain Java-owned DSL elements");
                     }
                     Node expanded = this.blueprints.substituteNode(document, node, parameters);
-                    entries.add(this.javaElements.compile(
+                    var element = this.javaElements.compile(
                         document, expanded, Map.of(), expansionStack, !expansionStack.isEmpty()
-                    ));
+                    );
+                    this.trackBlueprintArguments(document, element.id());
+                    entries.add(element);
                 } else {
                     Node expanded = parameters.isEmpty()
                         ? node
                         : this.blueprints.substituteNode(document, node, parameters);
-                    entries.add(this.compileRenderable(document, expanded, allowThis, !expansionStack.isEmpty()));
+                    var renderable = this.compileRenderable(document, expanded, allowThis, !expansionStack.isEmpty());
+                    this.trackBlueprintArguments(document, renderable.id());
+                    entries.add(renderable);
                 }
             } else if (statement instanceof BlueprintUse use) {
                 entries.addAll(this.blueprints.expand(
@@ -329,13 +342,10 @@ final class UiStructureCompiler {
                     )
                 ));
             } else if (statement instanceof ContentInsertion insertion) {
-                entries.addAll(this.compileEntries(
-                    this.blueprints.insertionDocument(document, insertion),
-                    insertion.body(),
-                    allowThis,
-                    Map.of(),
-                    expansionStack,
-                    bounds
+                entries.addAll(this.blueprints.compileInsertedContent(
+                    document, insertion, expansionStack,
+                    (source, body, bindings, stack) ->
+                        this.compileEntries(source, body, allowThis, bindings, stack, bounds)
                 ));
             } else if (statement instanceof ConditionalStatement conditional) {
                 Value conditionValue = this.blueprints.substituteValue(document, conditional.condition(), parameters);
@@ -355,6 +365,7 @@ final class UiStructureCompiler {
                         ));
                     } else if (entry instanceof CanvasDefinition
                         || entry instanceof LoadingBarDefinition
+                        || entry instanceof UiCompiledDocument.CollectionDefinition
                         || entry instanceof ConditionalEntryDefinition) {
                         entries.add(new ConditionalEntryDefinition(
                             entry.id(), condition, entry
@@ -385,6 +396,53 @@ final class UiStructureCompiler {
         return List.copyOf(entries);
     }
 
+    private UiCompiledDocument.CollectionDefinition compileCollection(
+        UiDocument document, Node node, Map<String, Value> parameters, Deque<Key> expansionStack
+    ) throws UiCompileException {
+        Map<String, Value> properties = new LinkedHashMap<>();
+        List<Statement> children = new ArrayList<>();
+        for (Statement statement : node.body()) {
+            if (!(statement instanceof Property property)) {
+                children.add(statement);
+                continue;
+            }
+            Value value = this.blueprints.substituteValue(document, property.value(), parameters);
+            if (!List.of("source", "width", "column_span", "action", "enabled", "label", "tooltip").contains(property.name())
+                    || properties.putIfAbsent(property.name(), value) != null) {
+                throw this.error(document, property.position(), "Invalid or duplicate @@collection property '" + property.name() + "'");
+            }
+        }
+        if (!(properties.remove("source") instanceof UiDocument.ExposedDataValue source)) {
+            throw this.error(document, node.position(), "@@collection requires one source: ${...}");
+        }
+        String id = this.context.state().nextId("collection");
+        this.context.state().locate(document, node.position(), id);
+        Expression<Object> collection = this.expressions.any(document, source, false, 0);
+        this.context.collectionDepth++;
+        try {
+            Value width = properties.get("width");
+            Value columnSpan = properties.get("column_span");
+            Value action = properties.get("action");
+            Value enabled = properties.get("enabled");
+            Value label = properties.get("label");
+            Value tooltip = properties.get("tooltip");
+            var interaction = properties.isEmpty() ? null : new UiCompiledDocument.CollectionInteraction(
+                width == null ? null : this.expressions.integer(document, width, false, 0),
+                columnSpan == null ? null : this.expressions.integer(document, columnSpan, false, 0),
+                action == null ? null : this.expressions.any(document, action, false, 0),
+                enabled == null ? null : this.expressions.bool(document, enabled, false, 0),
+                label == null ? null : this.expressions.textString(document, label, false, 0),
+                tooltip == null ? null : this.expressions.textString(document, tooltip, false, 0)
+            );
+            return new UiCompiledDocument.CollectionDefinition(id,
+                data -> collection.resolve(data.expecting(UiCompiledDocument.DataType.COLLECTION)),
+                interaction,
+                this.compileEntries(document, children, true, parameters, expansionStack, null));
+        } finally {
+            this.context.collectionDepth--;
+        }
+    }
+
     private BoundsDefinition compileBounds(
         UiDocument document,
         Node node,
@@ -397,15 +455,17 @@ final class UiStructureCompiler {
         Node expanded = parameters.isEmpty()
             ? node
             : this.blueprints.substituteNode(document, node, parameters);
-        UiNodeBody body = this.body(document, expanded, List.of("x", "y", "w", "h"), List.of());
+        UiNodeBody body = this.body(document, expanded, List.of("x", "y", "w", "h", "safe_zone"), List.of());
         this.trackLayoutProperties(document, expanded, "$bounds", !parameters.isEmpty());
         Value x = body.property("x");
         Value y = body.property("y");
+        Value safeZone = body.property("safe_zone");
         return new BoundsDefinition(
             x == null ? this.expressions.constant(0) : this.expressions.integer(document, x, false, 0),
             y == null ? this.expressions.constant(0) : this.expressions.integer(document, y, false, 0),
             this.expressions.integer(document, body.require("w"), false, 0),
-            this.expressions.integer(document, body.require("h"), false, 0)
+            this.expressions.integer(document, body.require("h"), false, 0),
+            safeZone == null ? this.expressions.constant(false) : this.expressions.bool(document, safeZone, false, 0)
         );
     }
 
@@ -425,26 +485,27 @@ final class UiStructureCompiler {
     private void trackLayoutProperties(UiDocument document, Node node, String id,
                                        boolean fromExpansion) {
         for (Statement statement : node.body()) {
+            if (node.name().equals("scrollbar") && statement instanceof Node handle && handle.name().equals("handle")) {
+                for (Statement field : handle.body()) {
+                    if (field instanceof Property property) {
+                        this.trackEditableValue(document, id, "handle." + property.name(), property.value(), fromExpansion);
+                    }
+                }
+                continue;
+            }
             if (!(statement instanceof Property property)) continue;
             String name = switch (property.name()) {
                 case "width" -> "w";
                 case "height" -> "h";
                 default -> property.name();
             };
-            Value value = property.value();
-            var source = this.blueprints.sourceOf(document, value);
-            boolean editable = source.equals(this.context.document().source())
-                && (value instanceof UiDocument.NumberValue
-                    || value instanceof UiDocument.StringValue
-                    || value instanceof UiDocument.BooleanValue)
-                && (!fromExpansion || this.blueprints.isInstanceArgument(value));
-            boolean branchesEditable = source.equals(this.context.document().source())
-                && value instanceof UiDocument.ConditionalValue
-                && (!fromExpansion || this.blueprints.isInstanceArgument(value));
-            this.context.state().locateProperty(
-                source, value.position(), id, name, editable, branchesEditable
-            );
+            this.trackEditableValue(document, id, name, property.value(), fromExpansion);
         }
+    }
+
+    private void trackBlueprintArguments(UiDocument document, String id) {
+        this.blueprints.activeArguments().forEach((name, value) ->
+            this.trackEditableValue(document, id, "arguments." + name, value, true));
     }
 
     private RenderableDefinition compileRenderable(
@@ -466,7 +527,7 @@ final class UiStructureCompiler {
                 };
                 this.trackEditableValue(document, definition.id(), name, property.value(), fromExpansion);
             } else if (statement instanceof Node nested &&
-                    (nested.name().equals("nine") || nested.name().equals("animation"))) {
+                    (nested.name().equals("nine") || nested.name().equals("animation") || nested.name().equals("scroll"))) {
                 for (Statement nestedStatement : nested.body()) {
                     if (nestedStatement instanceof Property property) {
                         this.trackEditableValue(document, definition.id(),
@@ -490,6 +551,11 @@ final class UiStructureCompiler {
 
     private void trackEditableValue(UiDocument document, String id, String key,
                                     Value value, boolean fromExpansion) {
+        if (value instanceof UiDocument.ObjectValue object) {
+            object.values().forEach((name, field) ->
+                this.trackEditableValue(document, id, key + "." + name, field, fromExpansion));
+            return;
+        }
         List<Value> tuple = value instanceof UiDocument.TupleValue tv ? tv.values()
             : value instanceof UiDocument.ListValue lv ? lv.values() : null;
         if (tuple != null) {
@@ -509,7 +575,6 @@ final class UiStructureCompiler {
             }
             return;
         }
-        if (key.equals("nine.borders")) key = "nine.borders";
         var source = this.blueprints.sourceOf(document, value);
         boolean literal = value instanceof UiDocument.NumberValue
             || value instanceof UiDocument.StringValue

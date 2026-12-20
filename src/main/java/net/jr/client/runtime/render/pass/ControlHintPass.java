@@ -5,8 +5,10 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.jr.client.runtime.ClientRuntime;
 import net.jr.api.client.local.Client;
+import net.jr.api.client.ui.Viewport;
 import net.jr.client.runtime.context.SlotExecution;
 import net.jr.client.runtime.slot.ClientSlots;
+import net.jr.client.runtime.viewport.ViewportSafeZone;
 import net.jr.client.ui.hint.ControlHintContext;
 import net.jr.client.ui.hint.ControlHintPipeline;
 import net.jr.client.ui.hint.model.ResolvedControlHint;
@@ -20,9 +22,7 @@ import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
 
 public final class ControlHintPass {
-    private static final int HINT_FRAMEBUFFER_HEIGHT = 100;
     private static final float PIXEL_BIAS = 1.0F;
-    private static final float HUD_BOTTOM_SAFE_GAP = 4.0F;
     private static final int HUD_TARGET = 0;
     private static final int MENU_TARGET = 1;
     private static final GuiCompositionTarget[][] TARGETS =
@@ -37,7 +37,11 @@ public final class ControlHintPass {
             return null;
         }
         ControlHintPipeline.Result result = ControlHintPipeline.resolveHud();
-        HintFramebufferLayout layout = resolveLayout(graphics);
+        if (result == null) {
+            return null;
+        }
+        int reservedHeight = ControlHintRenderer.reservedScreenBottomHeight();
+        HintFramebufferLayout layout = resolveLayout(graphics, reservedHeight);
         if (layout == null) {
             return null;
         }
@@ -48,9 +52,7 @@ public final class ControlHintPass {
         ).scale();
         float relativeScale = layout.scale()
             / Math.max(hudScale, Float.MIN_NORMAL);
-        float bottomInset =
-            ControlHintRenderer.reservedScreenBottomHeight() * relativeScale
-                + HUD_BOTTOM_SAFE_GAP;
+        float bottomInset = reservedHeight * relativeScale;
         return new PreparedHud(result, layout, bottomInset);
     }
 
@@ -59,24 +61,38 @@ public final class ControlHintPass {
         GuiGraphicsExtractor graphics,
         float opacity
     ) {
-        ControlHintPipeline.Result result = prepared.result();
-        if (result == null || result.hints().isEmpty() || opacity <= 0.0F) {
+        if (opacity <= 0.0F) {
             return;
         }
+        ControlHintPipeline.Result result = prepared.result();
         renderComposed(
             result.context(),
             graphics,
             result.hints(),
             prepared.layout(),
+            hintSafeZone(graphics),
             premultipliedWhite(opacity)
         );
     }
 
     public static void renderScreen(Screen screen, GuiGraphicsExtractor graphics) {
+        renderScreen(prepareScreen(screen, graphics), graphics);
+    }
+
+    @Nullable
+    static PreparedScreen prepareScreen(Screen screen, GuiGraphicsExtractor graphics) {
         if (!Client.current().options().showControlHints().get()) {
-            return;
+            return null;
         }
-        renderResolved(ControlHintPipeline.resolveScreen(screen), graphics);
+        ControlHintPipeline.Result result = ControlHintPipeline.resolveScreen(screen);
+        if (result == null || result.hints().isEmpty()) {
+            return null;
+        }
+        return new PreparedScreen(
+            result,
+            resolveLayout(graphics, ControlHintRenderer.reservedScreenBottomHeight()),
+            hintSafeZone(graphics)
+        );
     }
 
     public static void closeAll() {
@@ -91,24 +107,23 @@ public final class ControlHintPass {
         }
     }
 
-    private static void renderResolved(
-        @Nullable ControlHintPipeline.Result result,
+    static void renderScreen(
+        @Nullable PreparedScreen prepared,
         GuiGraphicsExtractor graphics
     ) {
-        if (result == null || result.hints().isEmpty()) {
+        if (prepared == null) {
             return;
         }
-        HintFramebufferLayout layout = resolveLayout(graphics);
+        ControlHintPipeline.Result result = prepared.result();
+        HintFramebufferLayout layout = prepared.layout();
         if (layout == null) {
             float framebufferScale = UiPresentation.framebufferScale().value();
             graphics.pose().pushMatrix();
             graphics.pose().scale(framebufferScale, framebufferScale);
             try {
                 ControlHintRenderer.renderDirect(
-                    result.context(),
                     graphics,
                     result.hints(),
-                    graphics.guiWidth() / framebufferScale,
                     graphics.guiHeight() / framebufferScale
                 );
             } finally {
@@ -121,13 +136,15 @@ public final class ControlHintPass {
             graphics,
             result.hints(),
             layout,
+            prepared.safeZone(),
             0xFFFFFFFF
         );
     }
 
     @Nullable
     private static HintFramebufferLayout resolveLayout(
-        GuiGraphicsExtractor parentGraphics
+        GuiGraphicsExtractor parentGraphics,
+        int reservedHeight
     ) {
         Integer slotId = SlotExecution.currentSlotIdOrNull();
         if (slotId == null || !ClientRuntime.INSTANCE.viewports().hasViewport(slotId)) {
@@ -138,8 +155,16 @@ public final class ControlHintPass {
             ClientRuntime.INSTANCE.viewports().viewport(slotId),
             parentGraphics.guiHeight(),
             1.0F,
-            HINT_FRAMEBUFFER_HEIGHT
+            reservedHeight
         );
+    }
+
+    private static ViewportSafeZone hintSafeZone(GuiGraphicsExtractor graphics) {
+        return ViewportSafeZone.resolve(Viewport.currentOrNull(), graphics.guiWidth(), graphics.guiHeight());
+    }
+
+    private static float hintTop(HintFramebufferLayout layout, ViewportSafeZone safeZone) {
+        return layout.destinationY() - safeZone.bottom();
     }
 
     private static void renderComposed(
@@ -147,6 +172,7 @@ public final class ControlHintPass {
         GuiGraphicsExtractor parentGraphics,
         List<ResolvedControlHint> hints,
         HintFramebufferLayout layout,
+        ViewportSafeZone safeZone,
         int compositeColor
     ) {
         int slotId = SlotExecution.currentSlotId();
@@ -154,10 +180,8 @@ public final class ControlHintPass {
         GuiCompositionTarget target = target(slotId, targetKind);
         Consumer<GuiGraphicsExtractor> extractor = compositionGraphics ->
             ControlHintRenderer.renderDirect(
-                context,
                 compositionGraphics,
                 hints,
-                layout.canvasWidth(),
                 layout.canvasHeight()
             );
         target.extractCompositionAndSubmit(
@@ -165,8 +189,8 @@ public final class ControlHintPass {
             layout.canvasWidth(),
             layout.canvasHeight(),
             layout.rasterScale(),
-            0.0F,
-            layout.destinationY(),
+            safeZone.left(),
+            hintTop(layout, safeZone),
             layout.scale(),
             layout.scale(),
             FilterMode.LINEAR,
@@ -195,9 +219,23 @@ public final class ControlHintPass {
     }
 
     public record PreparedHud(
-        @Nullable ControlHintPipeline.Result result,
+        ControlHintPipeline.Result result,
         HintFramebufferLayout layout,
         float bottomInset
     ) {
+    }
+
+    record PreparedScreen(
+        ControlHintPipeline.Result result,
+        @Nullable HintFramebufferLayout layout,
+        ViewportSafeZone safeZone
+    ) {
+        int offsetToClear(float contentBottom, float contentScale) {
+            if (this.layout == null) {
+                return 0;
+            }
+            float barTop = hintTop(this.layout, this.safeZone) / contentScale;
+            return -Math.max(0, (int)Math.ceil(contentBottom - barTop));
+        }
     }
 }

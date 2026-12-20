@@ -3,8 +3,11 @@ package net.jr.client.ui.dsl;
 import net.jr.api.client.render.Draw;
 import net.jr.api.client.resource.Asset;
 import net.jr.api.client.ui.UiFileType;
+import net.jr.client.components.elements.LoadingBarElement.Direction;
+import net.jr.client.components.elements.TextElement.ScrollType;
 import net.jr.client.components.elements.VisualAnchor;
 import net.jr.client.components.widgets.GridDirection;
+import net.minecraft.network.chat.Component;
 
 import java.util.LinkedHashMap;
 import java.util.HashSet;
@@ -130,6 +133,10 @@ public final class UiCompiledDocument {
         return this.bounds != null;
     }
 
+    public boolean boundsUseSafeZone(DataContext context) {
+        return this.bounds != null && this.bounds.safeZone().resolve(context);
+    }
+
     public int boundsX(DataContext context) {
         if (this.bounds == null) {
             throw new IllegalStateException("UI DSL document does not declare bounds: " + this.source);
@@ -199,8 +206,11 @@ public final class UiCompiledDocument {
     }
 
     public SourceLocation propertyLocation(String id, String property) {
-        return this.propertyLocations.getOrDefault(id, Map.of())
-            .getOrDefault(property, this.location(id));
+        return this.propertyLocations(id).getOrDefault(property, this.location(id));
+    }
+
+    public Map<String, SourceLocation> propertyLocations(String id) {
+        return this.propertyLocations.getOrDefault(id, Map.of());
     }
 
     public record SourceLocation(Asset source, int line, int column, boolean editable,
@@ -223,9 +233,57 @@ public final class UiCompiledDocument {
         T resolve(DataContext context);
     }
 
+    public enum DataType {
+        VALUE, TEXT, NUMBER, BOOLEAN, ASSET, COLOR, ITEM, COLLECTION, PROGRESS
+    }
+
     @FunctionalInterface
     public interface DataContext {
         Object resolve(List<String> path);
+
+        default Object resolve(List<String> path, DataType type) {
+            return this.resolve(path);
+        }
+
+        default boolean suppliesMissingValues() {
+            return false;
+        }
+
+        default float previewProgress(java.util.function.Supplier<Float> value) {
+            return value.get();
+        }
+
+        default DataContext expecting(DataType expected) {
+            if (!this.suppliesMissingValues()) return this;
+            DataContext parent = this;
+            return new DataContext() {
+                @Override
+                public Object resolve(List<String> path) {
+                    return parent.resolve(path, expected);
+                }
+
+                @Override
+                public Object resolve(List<String> path, DataType type) {
+                    return parent.resolve(path, type == DataType.VALUE || (expected == DataType.PROGRESS && type == DataType.NUMBER)
+                        ? expected : type);
+                }
+
+                @Override
+                public boolean suppliesMissingValues() {
+                    return true;
+                }
+
+                @Override
+                public boolean contains(List<String> path) {
+                    return parent.contains(path);
+                }
+
+                @Override
+                public Object resolveElement(String id, String property) {
+                    return parent.resolveElement(id, property);
+                }
+            };
+        }
 
         default boolean contains(List<String> path) {
             return false;
@@ -242,6 +300,35 @@ public final class UiCompiledDocument {
     public interface EntryDefinition {
         String id();
     }
+
+    public record CollectionDefinition(
+        String id, Expression<Object> source, CollectionInteraction interaction, List<EntryDefinition> entries
+    ) implements EntryDefinition {
+        public CollectionDefinition {
+            entries = List.copyOf(entries);
+        }
+    }
+
+    public record CollectionInteraction(
+        Expression<Integer> width, Expression<Integer> columnSpan, Expression<Object> action, Expression<Boolean> enabled,
+        Expression<String> label, Expression<String> tooltip
+    ) {}
+
+    public record GridListViewport(
+        Expression<Float> width, Expression<Float> height,
+        Expression<Integer> cellWidth, Expression<Integer> cellHeight,
+        Expression<Float> clipPadding
+    ) {}
+
+    public record ScrollbarDefinition(
+        String id, Expression<Float> x, Expression<Float> y,
+        Expression<Float> w, Expression<Float> h,
+        ScrollbarHandle handle, List<EntryDefinition> track
+    ) implements EntryDefinition {}
+
+    public record ScrollbarHandle(
+        Expression<Float> w, Expression<Float> h, List<EntryDefinition> renderables
+    ) {}
 
     public record ConditionalEntryDefinition(
         String id,
@@ -264,6 +351,8 @@ public final class UiCompiledDocument {
         Expression<Integer> horizontalGap,
         Expression<Integer> verticalGap,
         Expression<GridDirection> direction,
+        GridListViewport viewport,
+        ScrollbarDefinition scrollbar,
         List<EntryDefinition> entries
     ) implements EntryDefinition {
         public GridDefinition {
@@ -311,6 +400,7 @@ public final class UiCompiledDocument {
         Expression<Float> fillWidth,
         Expression<Float> fillHeight,
         Expression<Float> progress,
+        Expression<Direction> direction,
         List<EntryDefinition> background,
         List<EntryDefinition> fill
     ) implements EntryDefinition {
@@ -326,6 +416,7 @@ public final class UiCompiledDocument {
             Objects.requireNonNull(fillWidth, "fillWidth");
             Objects.requireNonNull(fillHeight, "fillHeight");
             Objects.requireNonNull(progress, "progress");
+            Objects.requireNonNull(direction, "direction");
             background = List.copyOf(background);
             fill = List.copyOf(fill);
         }
@@ -335,13 +426,15 @@ public final class UiCompiledDocument {
         Expression<Integer> x,
         Expression<Integer> y,
         Expression<Integer> width,
-        Expression<Integer> height
+        Expression<Integer> height,
+        Expression<Boolean> safeZone
     ) {
         public BoundsDefinition {
             Objects.requireNonNull(x, "x");
             Objects.requireNonNull(y, "y");
             Objects.requireNonNull(width, "width");
             Objects.requireNonNull(height, "height");
+            Objects.requireNonNull(safeZone, "safeZone");
         }
     }
 
@@ -385,6 +478,11 @@ public final class UiCompiledDocument {
     public interface RenderableDefinition extends EntryDefinition {
     }
 
+    public record ItemDefinition(
+        String id, Expression<Object> stack, Expression<Float> x, Expression<Float> y,
+        Expression<Integer> size, Expression<Float> alpha
+    ) implements RenderableDefinition {}
+
     private static void indexElements(
         List<EntryDefinition> entries,
         Map<String, DslNodeDefinition> indexed,
@@ -421,6 +519,12 @@ public final class UiCompiledDocument {
                     indexedLoadingBars, indexedRenderables,
                     layoutManaged, true
                 );
+                if (grid.scrollbar() != null) {
+                    indexElements(grid.scrollbar().track(), indexed, indexedGrids, indexedCanvases,
+                        indexedLoadingBars, indexedRenderables, layoutManaged, true);
+                    indexElements(grid.scrollbar().handle().renderables(), indexed, indexedGrids, indexedCanvases,
+                        indexedLoadingBars, indexedRenderables, layoutManaged, true);
+                }
             }
             if (entry instanceof CanvasDefinition canvas) {
                 if (indexedCanvases.putIfAbsent(canvas.id(), canvas) != null) {
@@ -551,14 +655,24 @@ public final class UiCompiledDocument {
         }
     }
 
+    public enum ItemPreviewKind { MAP, BANNER }
+
+    public record ItemPreviewDefinition(
+        String id, ItemPreviewKind kind, Expression<Object> stack,
+        Expression<Float> x, Expression<Float> y, Expression<Float> w, Expression<Float> h,
+        Expression<Float> scale
+    ) implements RenderableDefinition {}
+
     public record TextDefinition(
         String id,
         Expression<String> literal,
         Expression<String> translatable,
+        Expression<Component> component,
         Expression<VisualAnchor> anchor,
         Expression<Float> x,
         Expression<Float> y,
         Expression<Float> scale,
+        Expression<Float> glyphScale,
         Expression<Integer> color,
         Expression<Boolean> bold,
         Expression<Boolean> italic,
@@ -570,17 +684,19 @@ public final class UiCompiledDocument {
         Expression<Integer> outline,
         Expression<Draw.TextAlign> align,
         Expression<Asset> font,
-        Expression<Boolean> legacyShadow
+        Expression<Boolean> legacyShadow,
+        TextScrollDefinition scroll
     ) implements RenderableDefinition {
         public TextDefinition {
             Objects.requireNonNull(id, "id");
-            if ((literal == null) == (translatable == null)) {
+            if ((literal == null ? 0 : 1) + (translatable == null ? 0 : 1) + (component == null ? 0 : 1) != 1) {
                 throw new IllegalArgumentException("Text requires exactly one content source");
             }
             Objects.requireNonNull(anchor, "anchor");
             Objects.requireNonNull(x, "x");
             Objects.requireNonNull(y, "y");
             Objects.requireNonNull(scale, "scale");
+            Objects.requireNonNull(glyphScale, "glyphScale");
             Objects.requireNonNull(color, "color");
             Objects.requireNonNull(bold, "bold");
             Objects.requireNonNull(italic, "italic");
@@ -592,6 +708,11 @@ public final class UiCompiledDocument {
             Objects.requireNonNull(legacyShadow, "legacyShadow");
         }
     }
+
+    public record TextScrollDefinition(
+        Expression<Float> width, Expression<ScrollType> mode,
+        Expression<Float> speed, Expression<Integer> pause
+    ) {}
 
     public record TextBoxDefinition(
         String id,

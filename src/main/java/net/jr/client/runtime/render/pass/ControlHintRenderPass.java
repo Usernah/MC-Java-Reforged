@@ -19,9 +19,7 @@ import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
 
 public final class ControlHintRenderPass {
-    private static final int HINT_FRAMEBUFFER_HEIGHT = 100;
     private static final float PIXEL_BIAS = 1.0F;
-    private static final float HUD_BOTTOM_SAFE_GAP = 4.0F;
     private static final int HUD_TARGET = 0;
     private static final int MENU_TARGET = 1;
     private static final GuiCompositionTarget[][] TARGETS =
@@ -33,7 +31,8 @@ public final class ControlHintRenderPass {
     @Nullable
     public static PreparedHud prepareHud(GuiGraphicsExtractor graphics) {
         ControlHintPipeline.Result result = ControlHintPipeline.resolveHud();
-        HintFramebufferLayout layout = resolveLayout(graphics);
+        int reservedHeight = ControlHintRenderer.reservedScreenBottomHeight();
+        HintFramebufferLayout layout = resolveLayout(graphics, reservedHeight);
         if (layout == null) {
             return null;
         }
@@ -44,9 +43,7 @@ public final class ControlHintRenderPass {
         ).scale();
         float relativeScale = layout.scale()
             / Math.max(hudScale, Float.MIN_NORMAL);
-        float bottomInset =
-            ControlHintRenderer.reservedScreenBottomHeight() * relativeScale
-                + HUD_BOTTOM_SAFE_GAP;
+        float bottomInset = reservedHeight * relativeScale;
         return new PreparedHud(result, layout, bottomInset);
     }
 
@@ -91,17 +88,15 @@ public final class ControlHintRenderPass {
         if (result == null || result.hints().isEmpty()) {
             return;
         }
-        HintFramebufferLayout layout = resolveLayout(graphics);
+        HintFramebufferLayout layout = resolveLayout(graphics, ControlHintRenderer.reservedScreenBottomHeight());
         if (layout == null) {
             float framebufferScale = UiPresentation.framebufferScale().value();
             graphics.pose().pushMatrix();
             graphics.pose().scale(framebufferScale, framebufferScale);
             try {
                 ControlHintRenderer.renderDirect(
-                    result.context(),
                     graphics,
                     result.hints(),
-                    graphics.guiWidth() / framebufferScale,
                     graphics.guiHeight() / framebufferScale
                 );
             } finally {
@@ -120,7 +115,8 @@ public final class ControlHintRenderPass {
 
     @Nullable
     private static HintFramebufferLayout resolveLayout(
-        GuiGraphicsExtractor parentGraphics
+        GuiGraphicsExtractor parentGraphics,
+        int reservedHeight
     ) {
         Integer slotId = SlotExecution.currentSlotIdOrNull();
         if (slotId == null || !ClientRuntime.INSTANCE.viewports().hasViewport(slotId)) {
@@ -131,7 +127,7 @@ public final class ControlHintRenderPass {
             ClientRuntime.INSTANCE.viewports().viewport(slotId),
             parentGraphics.guiHeight(),
             1.0F,
-            HINT_FRAMEBUFFER_HEIGHT
+            reservedHeight
         );
     }
 
@@ -147,10 +143,8 @@ public final class ControlHintRenderPass {
         GuiCompositionTarget target = target(slotId, targetKind);
         Consumer<GuiGraphicsExtractor> extractor = compositionGraphics ->
             ControlHintRenderer.renderDirect(
-                context,
                 compositionGraphics,
                 hints,
-                layout.canvasWidth(),
                 layout.canvasHeight()
             );
         target.extractCompositionAndSubmit(

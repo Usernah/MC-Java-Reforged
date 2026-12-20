@@ -3,24 +3,41 @@ package net.jr.client.components.elements;
 import java.util.Locale;
 
 
-public enum VisualAnchor {
-    NONE(Horizontal.NONE, Vertical.NONE),
-    TOP_LEFT(Horizontal.LEFT, Vertical.TOP),
-    TOP_CENTER(Horizontal.CENTER, Vertical.TOP),
-    TOP_RIGHT(Horizontal.RIGHT, Vertical.TOP),
-    CENTER_LEFT(Horizontal.LEFT, Vertical.CENTER),
-    CENTER(Horizontal.CENTER, Vertical.CENTER),
-    CENTER_RIGHT(Horizontal.RIGHT, Vertical.CENTER),
-    BOTTOM_LEFT(Horizontal.LEFT, Vertical.BOTTOM),
-    BOTTOM_CENTER(Horizontal.CENTER, Vertical.BOTTOM),
-    BOTTOM_RIGHT(Horizontal.RIGHT, Vertical.BOTTOM);
+public final class VisualAnchor {
+    public static final VisualAnchor NONE = new VisualAnchor(Horizontal.NONE, Vertical.NONE);
+    public static final VisualAnchor TOP_LEFT = new VisualAnchor(Horizontal.LEFT, Vertical.TOP);
+    public static final VisualAnchor TOP_CENTER = new VisualAnchor(Horizontal.CENTER, Vertical.TOP);
+    public static final VisualAnchor TOP_RIGHT = new VisualAnchor(Horizontal.RIGHT, Vertical.TOP);
+    public static final VisualAnchor CENTER_LEFT = new VisualAnchor(Horizontal.LEFT, Vertical.CENTER);
+    public static final VisualAnchor CENTER = new VisualAnchor(Horizontal.CENTER, Vertical.CENTER);
+    public static final VisualAnchor CENTER_RIGHT = new VisualAnchor(Horizontal.RIGHT, Vertical.CENTER);
+    public static final VisualAnchor BOTTOM_LEFT = new VisualAnchor(Horizontal.LEFT, Vertical.BOTTOM);
+    public static final VisualAnchor BOTTOM_CENTER = new VisualAnchor(Horizontal.CENTER, Vertical.BOTTOM);
+    public static final VisualAnchor BOTTOM_RIGHT = new VisualAnchor(Horizontal.RIGHT, Vertical.BOTTOM);
 
     private final Horizontal horizontal;
     private final Vertical vertical;
+    private final boolean safeZone;
+    private final VisualAnchor safeVariant;
 
-    VisualAnchor(Horizontal horizontal, Vertical vertical) {
+    private VisualAnchor(Horizontal horizontal, Vertical vertical) {
+        this(horizontal, vertical, false);
+    }
+
+    private VisualAnchor(Horizontal horizontal, Vertical vertical, boolean safeZone) {
         this.horizontal = horizontal;
         this.vertical = vertical;
+        this.safeZone = safeZone;
+        this.safeVariant = safeZone || horizontal == Horizontal.NONE
+            ? this : new VisualAnchor(horizontal, vertical, true);
+    }
+
+    public VisualAnchor inSafeZone() {
+        return this.safeVariant;
+    }
+
+    public boolean usesSafeZone() {
+        return this.safeZone;
     }
 
     public float resolveX(float offset, float width, float viewportWidth) {
@@ -48,7 +65,7 @@ public enum VisualAnchor {
     }
 
     public boolean isExplicit() {
-        return this != NONE;
+        return this.horizontal != Horizontal.NONE;
     }
 
     public static VisualAnchor parse(String value) {
@@ -59,11 +76,19 @@ public enum VisualAnchor {
             .toUpperCase(Locale.ROOT)
             .replace('-', '_')
             .replace(' ', '_');
-        try {
-            return valueOf(normalized);
-        } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("Unsupported visual anchor '" + value + "'");
-        }
+        return switch (normalized) {
+            case "NONE" -> NONE;
+            case "TOP_LEFT" -> TOP_LEFT;
+            case "TOP_CENTER" -> TOP_CENTER;
+            case "TOP_RIGHT" -> TOP_RIGHT;
+            case "CENTER_LEFT" -> CENTER_LEFT;
+            case "CENTER" -> CENTER;
+            case "CENTER_RIGHT" -> CENTER_RIGHT;
+            case "BOTTOM_LEFT" -> BOTTOM_LEFT;
+            case "BOTTOM_CENTER" -> BOTTOM_CENTER;
+            case "BOTTOM_RIGHT" -> BOTTOM_RIGHT;
+            default -> throw new IllegalArgumentException("Unsupported visual anchor '" + value + "'");
+        };
     }
 
     private enum Horizontal {

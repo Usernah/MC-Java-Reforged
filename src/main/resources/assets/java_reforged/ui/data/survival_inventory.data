@@ -1,0 +1,6 @@
+player_preview_left: ::INVENTORY_PREVIEW.player_preview_left
+player_preview_top: ::INVENTORY_PREVIEW.player_preview_top
+player_preview_right: ::INVENTORY_PREVIEW.player_preview_right
+player_preview_bottom: ::INVENTORY_PREVIEW.player_preview_bottom
+player_preview_size: ::INVENTORY_PREVIEW.player_preview_size
+player_preview_scale: ::INVENTORY_PREVIEW.player_preview_scale

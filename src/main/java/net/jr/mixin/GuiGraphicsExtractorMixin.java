@@ -7,6 +7,7 @@ import net.jr.client.render.item.GuiItemRenderPass;
 import net.jr.client.render.GuiGraphicsExtractorBridge;
 import net.jr.client.runtime.viewport.GuiScissorHandler;
 import net.jr.client.runtime.viewport.GuiScissorState;
+import net.jr.client.ui.render.composition.GuiCompositionScope;
 import net.jr.client.ui.tooltip.TooltipPresentation;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -158,16 +159,23 @@ public abstract class GuiGraphicsExtractorMixin implements GuiGraphicsExtractorB
             ItemStack tooltipStack,
             Operation<Void> original
     ) {
-        float scale = TooltipPresentation.scale();
-        if (scale == 1.0F) {
+        if (!GuiCompositionScope.isExtractingScreenFramebuffer()) {
             original.call(font, lines, mouseX, mouseY, positioner, style, tooltipStack);
+            return;
+        }
+
+        float scale = TooltipPresentation.scale(lines);
+        ClientTooltipPositioner focusedPositioner = TooltipPresentation.focusedPositioner(scale);
+        ClientTooltipPositioner activePositioner = focusedPositioner != null ? focusedPositioner : positioner;
+        if (scale == 1.0F) {
+            original.call(font, lines, mouseX, mouseY, activePositioner, style, tooltipStack);
             return;
         }
 
         GuiGraphicsExtractor graphics = this.javaReforged$graphics();
         ClientTooltipPositioner scaledPositioner = (
                 screenWidth, screenHeight, x, y, tooltipWidth, tooltipHeight
-        ) -> positioner.positionTooltip(
+        ) -> activePositioner.positionTooltip(
                 Math.max(1, (int) Math.floor(screenWidth / scale)),
                 Math.max(1, (int) Math.floor(screenHeight / scale)),
                 x, y, tooltipWidth, tooltipHeight

@@ -5,9 +5,12 @@ import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.BindGroupLayout;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import java.util.Optional;
 import net.jr.api.client.resource.Asset;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -76,6 +79,35 @@ public final class ModRenderPipelines {
         .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
         .build();
 
+    public static final RenderPipeline WORLD_QUAD_TRANSLUCENT = RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+        .withLocation(Asset.MOD("pipeline/world_quad_translucent").res())
+        .withShaderDefine("NO_CARDINAL_LIGHTING")
+        .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+        .withCull(false)
+        .build();
+
+    private static final RenderPipeline.Snippet WORLD_QUAD_SURFACE = RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+        .withFragmentShader(Asset.MOD("core/world_quad_surface").res())
+        .withShaderDefine("NO_CARDINAL_LIGHTING")
+        .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
+        .withCull(false)
+        .buildSnippet();
+
+    public static final RenderPipeline WORLD_QUAD_SURFACE_DEPTH = RenderPipeline.builder(WORLD_QUAD_SURFACE)
+        .withLocation(Asset.MOD("pipeline/world_quad_surface_depth").res())
+        .withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_NONE))
+        // Minecraft 26.2 uses reversed Z, so larger depth values are nearer.
+        .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true))
+        .build();
+
+    public static final RenderPipeline WORLD_QUAD_SURFACE_COLOR = RenderPipeline.builder(WORLD_QUAD_SURFACE)
+        .withLocation(Asset.MOD("pipeline/world_quad_surface_color").res())
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withDepthStencilState(new DepthStencilState(CompareOp.EQUAL, false))
+        .build();
+
     private static final RenderPipeline.Snippet TERRAIN_MULTIDRAW_SNIPPET = RenderPipeline.builder(RenderPipelines.GENERIC_BLOCKS_SNIPPET)
         .withBindGroupLayout(BindGroupLayouts.PROJECTION)
         .withBindGroupLayout(TERRAIN_BATCH_LAYOUT)
@@ -100,6 +132,9 @@ public final class ModRenderPipelines {
         event.registerPipeline(ANIMATED_TEXTURE);
         event.registerPipeline(PIXEL_ART_COMPOSITE);
         event.registerPipeline(LEGACY_GAMMA);
+        event.registerPipeline(WORLD_QUAD_TRANSLUCENT);
+        event.registerPipeline(WORLD_QUAD_SURFACE_DEPTH);
+        event.registerPipeline(WORLD_QUAD_SURFACE_COLOR);
         event.registerPipeline(SOLID_TERRAIN_MULTIDRAW);
         event.registerPipeline(CUTOUT_TERRAIN_MULTIDRAW);
     }

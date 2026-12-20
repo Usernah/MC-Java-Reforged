@@ -14,7 +14,7 @@ public abstract class AbstractSystemPanel implements SystemOverlay {
     private static final float INITIAL_SCALE = 0.02F;
     private static final int DEFAULT_BACKDROP_COLOR = 0xB3000000;
     private static final int TITLE_X = 30;
-    private static final int TITLE_Y = 40;
+    private static final int TITLE_Y = -45;
     private static final int TITLE_COLOR = 0xFFE4E4E4;
     private static final float TITLE_SCALE = 1.2F;
 

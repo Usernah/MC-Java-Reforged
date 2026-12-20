@@ -6,6 +6,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 import net.jr.client.components.navigation.UiActionHandler;
+import net.jr.client.components.widgets.ScrollPanelElement;
 import net.jr.client.runtime.input.GamepadInputHandler;
 import net.jr.client.ui.container.actions.ContainerItemSlotFocusController;
 import net.jr.client.ui.container.slots.CustomItemSlotLayout;
@@ -22,6 +23,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 final class ScreenFocusController {
     private ScreenFocusController() {
@@ -97,6 +99,10 @@ final class ScreenFocusController {
         if (!DirectionalFocusResolver.supportsKey(keyCode)) {
             return false;
         }
+        if (containerScreen.getFocused() instanceof ScrollPanelElement panel
+                && moveAlongScrollAxis(panel, keyCode, false)) {
+            return true;
+        }
         List<FocusNavigationTarget> targets = resolveContainerFocusTargets(containerScreen);
         if (targets.isEmpty()) {
             return false;
@@ -115,6 +121,10 @@ final class ScreenFocusController {
             if (origin.slot() != null && layout != null && layout.handleItemSlotNavigationBoundary(keyCode)) {
                 return true;
             }
+            if (containerScreen.getFocused() instanceof ScrollPanelElement panel
+                    && moveAlongScrollAxis(panel, keyCode, true)) {
+                return true;
+            }
             List<FocusNavigationTarget> carouselTargets = screen instanceof FocusCarouselHost host
                 ? host.focusCarouselTargets(origin, List.copyOf(targets), keyCode)
                 : targets;
@@ -128,10 +138,50 @@ final class ScreenFocusController {
         return target != null && applyContainerFocusTarget(containerScreen, target);
     }
 
+    private static boolean moveAlongScrollAxis(ScrollPanelElement panel, int keyCode, boolean wrap) {
+        boolean horizontal = keyCode == GLFW.GLFW_KEY_LEFT || keyCode == GLFW.GLFW_KEY_RIGHT;
+        GuiEventListener focused = panel.getFocused();
+        if (!panel.active || !panel.visible || !panel.participatesInFocusNavigation()
+                || !isFocusableLeaf(focused)
+                || horizontal != (panel.orientation() == ScrollPanelElement.Orientation.HORIZONTAL)) {
+            return false;
+        }
+        ScreenAxis axis = horizontal ? ScreenAxis.HORIZONTAL : ScreenAxis.VERTICAL;
+        int focusedCenter = resolveListenerRectangle(focused).getCenterInAxis(axis);
+        List<GuiEventListener> cells = panel.children().stream()
+            .filter(ScreenFocusController::isFocusableLeaf)
+            .filter(child -> resolveListenerRectangle(child).getCenterInAxis(axis) != focusedCenter)
+            .<GuiEventListener>map(child -> child)
+            .toList();
+        GuiEventListener next = wrap
+            ? DirectionalFocusResolver.wrapTarget(
+                cells, focused, ScreenFocusController::resolveListenerRectangle, keyCode
+            )
+            : DirectionalFocusResolver.nextTarget(
+                cells, focused, ScreenFocusController::resolveListenerRectangle, keyCode
+            );
+        if (next == null) {
+            return false;
+        }
+        panel.setFocused(next);
+        return true;
+    }
+
     @Nullable
     static GuiEventListener resolveFocusedListener(Screen screen) {
+        GuiEventListener focused = screen.getFocused();
+        while (focused instanceof ContainerEventHandler container) {
+            GuiEventListener child = container.getFocused();
+            if (child == focused) {
+                return null;
+            }
+            focused = child;
+        }
+        if (isFocusableLeaf(focused)) {
+            return focused;
+        }
         GuiEventListener focusedFromPath = extractFocusedLeaf(screen.getCurrentFocusPath());
-        return focusedFromPath != null ? focusedFromPath : screen.getFocused();
+        return isFocusableLeaf(focusedFromPath) ? focusedFromPath : null;
     }
 
     private static void clearNestedFocusState(GuiEventListener listener) {
@@ -194,6 +244,10 @@ final class ScreenFocusController {
     ) {
         List<FocusNavigationTarget> targets = new ArrayList<>();
         for (GuiEventListener listener : resolveTopLevelFocusableListeners(screen)) {
+            if (listener instanceof ScrollPanelElement panel) {
+                addScrollPanelTargets(screen, panel, targets);
+                continue;
+            }
             ComponentPath childPath = resolveInitialFocusPath(listener);
             GuiEventListener focusedLeaf = extractFocusedLeaf(childPath);
             if (childPath == null || !isFocusableLeaf(focusedLeaf)) {
@@ -215,6 +269,26 @@ final class ScreenFocusController {
         return targets;
     }
 
+    private static void addScrollPanelTargets(
+        AbstractContainerScreen<?> screen, ScrollPanelElement panel, List<FocusNavigationTarget> targets
+    ) {
+        if (!panel.visible || !panel.active || !panel.participatesInFocusNavigation()) {
+            return;
+        }
+        ScreenRectangle viewport = resolveListenerRectangle(panel);
+        for (GuiEventListener child : panel.children()) {
+            if (!isFocusableLeaf(child)) {
+                continue;
+            }
+            ScreenRectangle bounds = resolveListenerRectangle(child).intersection(viewport);
+            if (bounds != null && !isRectangleEmpty(bounds)) {
+                targets.add(FocusNavigationTarget.widget(
+                    child, ComponentPath.path(screen, ComponentPath.path(panel, ComponentPath.leaf(child))), bounds
+                ));
+            }
+        }
+    }
+
     @Nullable
     private static FocusNavigationTarget resolveFocusedTarget(
         AbstractContainerScreen<?> screen,
@@ -228,10 +302,20 @@ final class ScreenFocusController {
                 .orElse(null);
         }
         GuiEventListener focused = resolveFocusedListener(screen);
-        return focused == null ? null : targets.stream()
-            .filter(target -> target.widget() == focused)
+        if (focused == null) {
+            return null;
+        }
+        FocusNavigationTarget target = targets.stream()
+            .filter(candidate -> candidate.widget() == focused)
             .findFirst()
             .orElse(null);
+        if (target == null && screen.getFocused() instanceof ScrollPanelElement panel
+                && panel.getFocused() == focused) {
+            return FocusNavigationTarget.widget(
+                focused, screen.getCurrentFocusPath(), resolveListenerRectangle(focused)
+            );
+        }
+        return target;
     }
 
     private static boolean applyContainerFocusTarget(
@@ -240,6 +324,11 @@ final class ScreenFocusController {
     ) {
         if (target.slot() != null) {
             return ContainerItemSlotFocusController.focusItemSlot(screen, target.slot());
+        }
+        if (screen.getFocused() instanceof ScrollPanelElement panel
+                && panel.children().contains(target.widget())) {
+            panel.setFocused(target.widget());
+            return true;
         }
         CustomItemSlotLayout layout = CustomItemSlotLayout.active(screen);
         if (layout != null) {

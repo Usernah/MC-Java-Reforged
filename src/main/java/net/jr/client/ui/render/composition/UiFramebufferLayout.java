@@ -27,7 +27,6 @@ public record UiFramebufferLayout(
                 "Framebuffer base scale must be positive and finite"
             );
         }
-        UiResolution resolution = UiFramebufferPresentation.resolution();
         float scale = UiFramebufferPresentation.scale(viewport, baseScale);
         int width = Math.max(
             1,
@@ -37,9 +36,9 @@ public record UiFramebufferLayout(
             1,
             (int)Math.ceil(ViewportGuiScale.logicalHeight(viewport) / scale)
         );
-        int rasterScale = UiFramebufferPresentation.rasterScale(viewport, scale);
+        int rasterScale = UiFramebufferPresentation.RASTER_SCALE;
         return new UiFramebufferLayout(
-            resolution,
+            UiFramebufferPresentation.resolution(),
             width,
             height,
             rasterScale,

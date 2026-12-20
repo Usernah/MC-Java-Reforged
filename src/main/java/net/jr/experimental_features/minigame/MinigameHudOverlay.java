@@ -6,6 +6,7 @@ import net.jr.api.client.render.gui.HudRenderObject;
 import net.jr.client.components.elements.TextElement;
 import net.jr.experimental_features.minigame.battle.BattlePhase;
 import net.jr.experimental_features.minigame.client.BattleClientState;
+import net.jr.registry.ModFonts;
 import net.minecraft.network.chat.Component;
 
 
@@ -24,9 +25,11 @@ public final class MinigameHudOverlay implements HudRenderObject {
             return;
         }
         TextElement headingLabel = new TextElement(
-            Component.literal(statusText), (float) context.viewport().guiWidth() / 2, 10, context.graphics()
+            Component.literal(statusText), context.graphics().guiWidth() / 2.0F, 40, context.graphics()
         );
         headingLabel.setShadow(true);
+        headingLabel.setShadowColor(0xFF191919);
+        headingLabel.setFont(ModFonts.MINECRAFT_MIN);
         headingLabel.setAlign(Draw.TextAlign.CENTER);
         headingLabel.draw(context.graphics());
     }

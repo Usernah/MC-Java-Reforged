@@ -18,7 +18,6 @@ public final class ScreenOverlayRenderPass {
         boolean hidesCursor = ScreenOverlays.render(
             screen, context.graphics(), context.deltaTracker().getGameTimeDeltaTicks()
         );
-        ScreenOverlays.renderGamepadDisconnectedNotice(context);
         GuiRenderObjects.render(GuiRenderPhase.SCREEN_OVERLAY, context);
         if (!hidesCursor && !SystemUI.blocksSlot(context.slot().id())) {
             CursorRenderer.renderForCurrentClient(context.graphics(), minecraft);

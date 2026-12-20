@@ -1,0 +1,158 @@
+@@def button_height = ::BUTTON.height
+@@def column_gap = if (${is.small}) 28 else 16
+@@def row_gap = if (${is.small}) 11 else 6
+@@def side_padding = if (${is.small}) 35 else 20
+@@def available_grid_width = ::OPTIONS_CONTROLS.available_grid_width
+@@def grid_width = if (${is.small}) if (@available_grid_width < 1009) @available_grid_width else 1009 else 577
+@@def column_space = mat(@grid_width - @column_gap - 1)
+@@def button_width = mat((@column_space - @column_space % 2) / 2)
+@@def title_height = if (${is.small}) 74 else 42
+@@def panel_width = mat(@button_width * 2 + @column_gap + @side_padding * 2)
+@@def body_height = if (${is.small}) 350 else 200
+
+screen {
+    background {
+        rectangle {
+            x: 0
+            y: 0
+            w: ${viewport.width}
+            h: ${viewport.height}
+            color: #D9131313
+        }
+    }
+
+    content {
+        ::OPTIONS_CONTROLS.header("options.title")
+
+                grid_list {
+                    id: "grid_list"
+                    anchor: top_center
+                    x: ::OPTIONS_CONTROLS.grid_x
+                    y: ::OPTIONS_CONTROLS.grid_y
+                    w: @grid_width
+                    h: ::OPTIONS_CONTROLS.grid_height
+                    columns: 2
+                    horizontal_gap: @column_gap
+                    vertical_gap: @row_gap
+                    direction: vertical(center)
+                    clip_padding: ::OPTIONS_CONTROLS.clip_padding
+
+                    button {
+                        id: "graphics"
+                        w: @button_width
+                        h: @button_height
+                        renderables {
+                            ::BUTTON.main_button_white("options.video")
+                        }
+                    }
+
+                    button {
+                        id: "sounds"
+                        w: @button_width
+                        h: @button_height
+                        renderables {
+                            ::BUTTON.main_button_white("options.sounds")
+                        }
+                    }
+
+                    button {
+                        id: "interface"
+                        w: @button_width
+                        h: @button_height
+                        renderables {
+                            ::BUTTON.main_button_white("options.java_reforged.interface")
+                        }
+                    }
+
+                    button {
+                        id: "gameplay"
+                        w: @button_width
+                        h: @button_height
+                        renderables {
+                            ::BUTTON.main_button_white("options.java_reforged.gameplay")
+                        }
+                    }
+
+                    button {
+                        id: "language"
+                        w: @button_width
+                        h: @button_height
+                        renderables {
+                            ::BUTTON.main_button_white("options.language")
+                        }
+                    }
+
+                    button {
+                        id: "chat"
+                        w: @button_width
+                        h: @button_height
+                        renderables {
+                            ::BUTTON.main_button_white("options.chat")
+                        }
+                    }
+                    button {
+                        id: "controls"
+                        w: @button_width
+                        h: @button_height
+                        renderables {
+                            ::BUTTON.main_button_white("options.controls")
+                        }
+                    }
+                    button {
+                        id: "skinCustomisation"
+                        w: @button_width
+                        h: @button_height
+                        renderables {
+                            ::BUTTON.main_button_white("options.skinCustomisation")
+                        }
+                    }
+
+                    button {
+                        id: "resourcepack"
+                        w: @button_width
+                        h: @button_height
+                        renderables {
+                            ::BUTTON.main_button_white("options.resourcepack")
+                        }
+                    }
+
+                    button {
+                        id: "accessibility"
+                        w: @button_width
+                        h: @button_height
+                        renderables {
+                            ::BUTTON.main_button_white("options.accessibility")
+                        }
+                    }
+
+                    button {
+                        id: "telemetry"
+                        w: @button_width
+                        h: @button_height
+                        renderables {
+                            ::BUTTON.main_button_white("options.telemetry")
+                        }
+                    }
+                    button {
+                        id: "credits_and_attribution"
+                        w: @button_width
+                        h: @button_height
+                        renderables {
+                            ::BUTTON.main_button_white("options.credits_and_attribution")
+                        }
+                    }
+                }
+
+        canvas {
+            id: "options_panel"
+            anchor: center
+            x: 0
+            y: 0
+            w: @panel_width
+            h: mat(@title_height + @body_height)
+
+            content {
+            }
+        }
+    }
+}

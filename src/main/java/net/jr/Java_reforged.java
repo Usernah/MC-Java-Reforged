@@ -3,6 +3,8 @@ package net.jr;
 import com.mojang.logging.LogUtils;
 import net.jr.playerdata.PlayerProfileDataManager;
 import net.jr.experimental_features.minigame.network.BattleNetwork;
+import net.jr.experimental_features.minigame.network.MinigameNetwork;
+import net.jr.experimental_features.minigame.glide.GlideRaceNetwork;
 import net.jr.network.ContainerOriginNetwork;
 import net.jr.network.SkinNetwork;
 import net.jr.registry.ModSounds;
@@ -21,6 +23,8 @@ public class Java_reforged {
         ModSounds.REGISTRY.register(modEventBus);
         PlayerProfileDataManager.ATTACHMENTS.register(modEventBus);
         modEventBus.addListener(BattleNetwork::register);
+        modEventBus.addListener(MinigameNetwork::register);
+        modEventBus.addListener(GlideRaceNetwork::register);
         modEventBus.addListener(ContainerOriginNetwork::register);
         modEventBus.addListener(SkinNetwork::register);
     }

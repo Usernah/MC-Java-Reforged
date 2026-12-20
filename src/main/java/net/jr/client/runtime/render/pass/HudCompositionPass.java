@@ -81,7 +81,7 @@ public final class HudCompositionPass {
         return absoluteScale / Math.max(activeScale(), Float.MIN_NORMAL);
     }
 
-    static float activeScale() {
+    public static float activeScale() {
         ArrayDeque<Float> scales = ACTIVE_SCALES.get();
         return scales.isEmpty() ? 1.0F : scales.peek();
     }

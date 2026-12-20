@@ -18,7 +18,7 @@ public final class HudControlHintProvider implements ControlHintProvider {
     @Override
     public List<ControlHintRequest> buildHints(ControlHintContext context) {
         List<ControlHintRequest> hints = new ArrayList<>();
-        hints.add(new ControlHintRequest(context.minecraft().options.keyInventory, Component.literal("Inventario")));
+        hints.add(new ControlHintRequest(context.minecraft().options.keyInventory, Component.translatable("hint.gameplay.java_reforged.inventory")));
         hints.add(new ControlHintRequest(
                 ModKeyBindings.GAMEPLAY_CRAFTING,
                 Component.translatable("hint.gameplay.java_reforged.crafting")
@@ -28,7 +28,7 @@ public final class HudControlHintProvider implements ControlHintProvider {
         if (showBreak && context.player() != null && context.player().getAbilities().instabuild) {
             hints.add(new ControlHintRequest(
                 context.minecraft().options.keyPickItem,
-                Component.literal("Copiar"),
+                Component.translatable("hint.gameplay.java_reforged.pick_block"),
                 HintPlacement.LEFT
             ));
         }
@@ -39,11 +39,11 @@ public final class HudControlHintProvider implements ControlHintProvider {
         }
 
         if (WorldHintRules.shouldShowAttackHint(context)) {
-            hints.add(new ControlHintRequest(context.minecraft().options.keyAttack, Component.literal("Atacar")));
+            hints.add(new ControlHintRequest(context.minecraft().options.keyAttack, Component.translatable("hint.gameplay.java_reforged.attack")));
         }
 
         if (showBreak) {
-            hints.add(new ControlHintRequest(context.minecraft().options.keyAttack, Component.literal("Romper")));
+            hints.add(new ControlHintRequest(context.minecraft().options.keyAttack, Component.translatable("hint.gameplay.java_reforged.break")));
         }
 
         return hints;

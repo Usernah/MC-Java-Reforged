@@ -8,8 +8,6 @@ import net.jr.client.runtime.session.DisconnectHandler;
 import net.jr.registry.ModUi;
 import net.jr.screens.options.OptionsScreen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.achievement.StatsScreen;
-import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
@@ -44,15 +42,8 @@ public class PauseScreen extends Screen implements DslScreen {
             return;
         }
 
-        new Button(this.dsl("advancements"))
-                .onPress(button -> {
-                    this.minecraft.gui.setScreen(new AdvancementsScreen(Client.currentOrNull().player().connection.getAdvancements(), this));
-                });
-
-        new Button(this.dsl("stats"))
-                .onPress(button -> {
-                    this.minecraft.gui.setScreen(new StatsScreen(this, Client.currentOrNull().player().getStats()));
-                });
+        new Button(this.dsl("game_menu"))
+                .onPress(button -> this.minecraft.gui.setScreen(new GameMenuScreen(this)));
 
     }
 

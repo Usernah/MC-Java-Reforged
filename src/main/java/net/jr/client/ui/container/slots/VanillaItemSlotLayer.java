@@ -1,9 +1,12 @@
 package net.jr.client.ui.container.slots;
 
-import net.jr.client.ui.presentation.UiPresentation;
-import net.jr.client.ui.navigation.UiInputModeController;
+import net.jr.api.client.ui.UiDataValues;
 import net.jr.client.render.GuiGraphicsExtractorBridge;
+import net.jr.client.render.item.ItemRenderResolution;
+import net.jr.client.runtime.input.InputActionHandler;
+import net.jr.client.ui.navigation.UiInputModeController;
 import net.jr.mixin.accessors.AbstractContainerScreenAccessor;
+import net.jr.registry.ModUi;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -28,6 +31,10 @@ import java.util.HashSet;
 import java.util.Set;
 
 public final class VanillaItemSlotLayer {
+    private static final UiDataValues CURSOR_DATA = ModUi.CURSOR_DAT.readData();
+    private static final int DEFAULT_CARRIED_ITEM_SIZE = 32;
+    private static final float CARRIED_ITEM_CURSOR_OFFSET = 6.0F;
+
     private final AbstractContainerMenu menu;
     private final Font font;
     private final Minecraft minecraft;
@@ -44,6 +51,7 @@ public final class VanillaItemSlotLayer {
     @Nullable
     private Slot quickCraftOriginSlot;
     private boolean isQuickCrafting;
+    private boolean controllerQuickCraft;
     private int quickCraftingType;
     private int quickCraftingButton;
     private boolean skipNextRelease = true;
@@ -132,24 +140,32 @@ public final class VanillaItemSlotLayer {
             return;
         }
 
-        float scale = 32.0F / 16.0F;
-        graphics.nextStratum();
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(mouseX - 9.0F - scale / 2.0F, mouseY - 9.0F - scale / 2.0F);
-        graphics.pose().scale(scale, scale);
+        Object configuredSize = CURSOR_DATA.values().get("carried_item_size");
+        int size = configuredSize instanceof Number number
+            ? Math.max(1, number.intValue()) : DEFAULT_CARRIED_ITEM_SIZE;
+        float scale = (float) size / ItemRenderResolution.VANILLA_ITEM_SIZE;
+        float originOffset = CARRIED_ITEM_CURSOR_OFFSET - size / 2.0F;
         Font itemFont = IClientItemExtensions.of(carriedItem)
             .getFont(carriedItem, IClientItemExtensions.FontContext.ITEM_COUNT);
-        ((GuiGraphicsExtractorBridge)graphics).javaReforged$renderCarriedItemStackAtSize(
-            carriedItem,
-            0,
-            0,
-            0,
-                UiPresentation.isSmall() ? 16 : 32,
-            false,
-            itemFont == null ? this.font : itemFont,
-            null
-        );
-        graphics.pose().popMatrix();
+
+        graphics.nextStratum();
+        graphics.pose().pushMatrix();
+        try {
+            graphics.pose().translate(mouseX + originOffset, mouseY + originOffset);
+            graphics.pose().scale(scale, scale);
+            ((GuiGraphicsExtractorBridge)graphics).javaReforged$renderCarriedItemStackAtSize(
+                carriedItem,
+                0,
+                0,
+                0,
+                size,
+                false,
+                itemFont == null ? this.font : itemFont,
+                null
+            );
+        } finally {
+            graphics.pose().popMatrix();
+        }
     }
 
     public boolean mouseClicked(
@@ -199,7 +215,10 @@ public final class VanillaItemSlotLayer {
                 targetSlotId = -999;
             }
 
-            if (targetSlotId != -1) {
+            boolean controllerClick = InputActionHandler.isDispatchingControllerPointerClick();
+            boolean controllerDragFromBlank = controllerClick
+                && (button == 0 || button == 1) && !this.menu.getCarried().isEmpty();
+            if (targetSlotId != -1 || controllerDragFromBlank) {
                 if (this.menu.getCarried().isEmpty()) {
                     if (isPickItemClick) {
                         this.slotClicked(slot, targetSlotId, button, ContainerInput.CLONE);
@@ -219,6 +238,7 @@ public final class VanillaItemSlotLayer {
                     this.skipNextRelease = true;
                 } else if (!this.isQuickCrafting) {
                     this.isQuickCrafting = true;
+                    this.controllerQuickCraft = controllerClick;
                     this.quickCraftOriginSlot = slot;
                     this.quickCraftingButton = button;
                     this.quickCraftSlots.clear();
@@ -277,7 +297,7 @@ public final class VanillaItemSlotLayer {
             targetSlotId = -999;
         }
 
-        if (this.doubleClick
+        if (this.doubleClick && this.quickCraftSlots.isEmpty()
             && slot != null
             && button == 0
             && this.menu.canTakeItemForPickAll(ItemStack.EMPTY, slot)) {
@@ -306,6 +326,7 @@ public final class VanillaItemSlotLayer {
         } else {
             if (this.isQuickCrafting && this.quickCraftingButton != button) {
                 this.isQuickCrafting = false;
+                this.controllerQuickCraft = false;
                 this.quickCraftOriginSlot = null;
                 this.quickCraftSlots.clear();
                 this.quickCraftingRemainder = 0;
@@ -365,6 +386,7 @@ public final class VanillaItemSlotLayer {
             this.lastClickTime = 0L;
         }
         this.isQuickCrafting = false;
+        this.controllerQuickCraft = false;
         this.quickCraftOriginSlot = null;
         this.quickCraftSlots.clear();
         this.quickCraftingRemainder = 0;
@@ -386,19 +408,24 @@ public final class VanillaItemSlotLayer {
         Slot slot = this.findSlot(grid, mouseX, mouseY);
         ItemStack carried = this.menu.getCarried();
         if (this.isQuickCrafting
-            && this.quickCraftOriginSlot != null
+            && this.quickCraftingButton == button
+            && (this.quickCraftOriginSlot != null || this.controllerQuickCraft)
             && slot != null
             && slot != this.quickCraftOriginSlot
             && !carried.isEmpty()
+            && !this.quickCraftSlots.contains(slot)
             && (carried.getCount() > this.quickCraftSlots.size() || this.quickCraftingType == 2)
             && this.canQuickCraftInto(slot, carried)) {
-            if (this.quickCraftSlots.isEmpty()) {
-                if (!this.canQuickCraftInto(this.quickCraftOriginSlot, carried)) {
+            if (this.quickCraftSlots.isEmpty() && this.quickCraftOriginSlot != null) {
+                if (this.canQuickCraftInto(this.quickCraftOriginSlot, carried)) {
+                    this.quickCraftSlots.add(this.quickCraftOriginSlot);
+                } else if (!this.controllerQuickCraft) {
                     return true;
                 }
-                this.quickCraftSlots.add(this.quickCraftOriginSlot);
             }
-            this.quickCraftSlots.add(slot);
+            if (carried.getCount() > this.quickCraftSlots.size() || this.quickCraftingType == 2) {
+                this.quickCraftSlots.add(slot);
+            }
             this.recalculateQuickCraftRemaining();
             this.syncScreenState();
         }
@@ -489,8 +516,10 @@ public final class VanillaItemSlotLayer {
 
     public void clearFocusedItemSlot() {
         this.focusedSlotId = null;
-        this.hoveredSlotId = null;
-        this.syncScreenState();
+        if (UiInputModeController.isFocusNavigationActive()) {
+            this.hoveredSlotId = null;
+            this.syncScreenState();
+        }
     }
 
     @Nullable

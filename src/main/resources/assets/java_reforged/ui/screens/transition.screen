@@ -1,0 +1,6 @@
+screen {
+  content {
+    ::LOGO_RENDER.render()
+    ::MESSAGE_PANEL.render_BarAndMessage(${loading.message}, ${game.tip})
+  }
+}

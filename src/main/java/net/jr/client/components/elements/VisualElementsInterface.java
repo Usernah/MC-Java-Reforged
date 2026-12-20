@@ -1,6 +1,7 @@
 package net.jr.client.components.elements;
 
 import net.jr.api.client.ui.Viewport;
+import net.jr.client.runtime.viewport.ViewportSafeZone;
 
 public interface VisualElementsInterface {
     VisualState visualState();
@@ -147,23 +148,47 @@ public interface VisualElementsInterface {
     default float resolvedX() {
         VisualAnchor anchor = this.anchor();
         VisualElementsInterface parent = this.layoutParent();
+        float origin = parent == null ? 0.0F : parent.resolvedX();
         if (!anchor.isExplicit()) {
-            return parent == null ? this.x() : parent.resolvedX() + this.x();
+            return origin + this.x();
         }
-        return parent == null
-            ? anchor.resolveX(this.x(), this.width(), 0.0F, Viewport.current().uiWidth())
-            : anchor.resolveX(this.x(), this.width(), parent.resolvedX(), parent.width());
+        float width = parent == null ? Viewport.current().uiWidth() : parent.width();
+        if (!anchor.usesSafeZone()) {
+            return anchor.resolveX(this.x(), this.width(), origin, width);
+        }
+        var viewport = Viewport.current();
+        int viewportWidth = viewport.uiWidth();
+        var safeZone = ViewportSafeZone.resolve(viewport, viewportWidth, viewport.uiHeight());
+        if (safeZone.left() == 0 && safeZone.right() == 0) {
+            return anchor.resolveX(this.x(), this.width(), origin, width);
+        }
+        float right = viewportWidth - safeZone.right();
+        float start = Math.clamp(origin, safeZone.left(), right);
+        float end = Math.clamp(origin + width, start, right);
+        return anchor.resolveX(this.x(), this.width(), start, end - start);
     }
 
     default float resolvedY() {
         VisualAnchor anchor = this.anchor();
         VisualElementsInterface parent = this.layoutParent();
+        float origin = parent == null ? 0.0F : parent.resolvedY();
         if (!anchor.isExplicit()) {
-            return parent == null ? this.y() : parent.resolvedY() + this.y();
+            return origin + this.y();
         }
-        return parent == null
-            ? anchor.resolveY(this.y(), this.height(), 0.0F, Viewport.current().uiHeight())
-            : anchor.resolveY(this.y(), this.height(), parent.resolvedY(), parent.height());
+        float height = parent == null ? Viewport.current().uiHeight() : parent.height();
+        if (!anchor.usesSafeZone()) {
+            return anchor.resolveY(this.y(), this.height(), origin, height);
+        }
+        var viewport = Viewport.current();
+        int viewportHeight = viewport.uiHeight();
+        var safeZone = ViewportSafeZone.resolve(viewport, viewport.uiWidth(), viewportHeight);
+        if (safeZone.top() == 0 && safeZone.bottom() == 0) {
+            return anchor.resolveY(this.y(), this.height(), origin, height);
+        }
+        float bottom = viewportHeight - safeZone.bottom();
+        float start = Math.clamp(origin, safeZone.top(), bottom);
+        float end = Math.clamp(origin + height, start, bottom);
+        return anchor.resolveY(this.y(), this.height(), start, end - start);
     }
 
     default void setPosition(float x, float y) {

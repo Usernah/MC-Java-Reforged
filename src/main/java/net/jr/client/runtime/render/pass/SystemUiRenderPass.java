@@ -33,12 +33,12 @@ public final class SystemUiRenderPass {
             float destinationX = viewport.x() / sharedGuiScale;
             float destinationY = viewport.y() / sharedGuiScale;
             float localToShared = (float)(viewport.effectiveGuiScale() / sharedGuiScale);
-            float screenScale = ViewportGuiScale.screenScale(viewport);
+            float screenScale = ViewportGuiScale.viewportOverlayScale(viewport);
             float framebufferScale = SystemUI.framebufferScale(
                 viewport.layout().viewportCount() > 1
             );
-            int localWidth = ViewportGuiScale.screenLogicalWidth(viewport);
-            int localHeight = ViewportGuiScale.screenLogicalHeight(viewport);
+            int localWidth = (int)Math.ceil(ViewportGuiScale.logicalWidth(viewport) / screenScale);
+            int localHeight = (int)Math.ceil(ViewportGuiScale.logicalHeight(viewport) / screenScale);
             int scissorLeft = (int)Math.floor(destinationX);
             int scissorTop = (int)Math.floor(destinationY);
             int scissorRight = (int)Math.ceil(

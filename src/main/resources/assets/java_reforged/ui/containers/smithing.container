@@ -1,0 +1,83 @@
+container {
+    background {
+        ::GRAPHICS.panel_bounds(0, 0, 584, 542)
+        ::GRAPHICS.named_surface("armor_preview", ::ASSETS.player_background, 410, 60, 148, 186)
+    }
+
+    content {
+        ::TEXT_BASE.rInventoryTitleScaled(${menu.title}, 26, 26, left, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${menu.inventory_title}, 58, 260, left, 3)
+
+        ::GRAPHICS.named_sprite("recipe_arrow", ::ASSETS.recipe_result, 260, 134, 50, 42)
+        if (${smithing.invalid_input}) {
+            text {
+                literal: "×"
+                x: 284
+                y: 142
+                align: center
+                color: ::TEXT_BASE.invalid_input_color
+                shadow: true
+                shadow_color: ::TEXT_BASE.invalid_input_shadow_color
+                scale: 3
+            }
+        }
+
+        item_slots {
+            id: "menu"
+            map: "smithing"
+            background { ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height}) }
+
+            point {
+                group: "smithing_input"
+                index: 0
+                x: 26
+                y: 122
+                size: 64
+                item_size: 56
+                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+            }
+            point {
+                group: "smithing_input"
+                index: 1
+                x: 104
+                y: 122
+                size: 64
+                item_size: 56
+                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+            }
+            point {
+                group: "smithing_input"
+                index: 2
+                x: 182
+                y: 122
+                size: 64
+                item_size: 56
+                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+            }
+            point {
+                group: "smithing_result"
+                index: 0
+                x: 324
+                y: 118
+                size: 72
+                item_size: 64
+                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+            }
+            grid {
+                group: "player_inventory"
+                x: 58
+                y: 294
+                columns: 9
+                size: 52
+                item_size: 48
+            }
+            line {
+                group: "player_hotbar"
+                x: 58
+                y: 464
+                size: 52
+                item_size: 48
+            }
+        }
+    }
+}

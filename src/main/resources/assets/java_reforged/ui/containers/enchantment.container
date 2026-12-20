@@ -1,0 +1,84 @@
+container {
+    background {
+        ::GRAPHICS.panel_bounds(0, 18, 520, 560)
+        ::GRAPHICS.inset_background(204, 67, 292, 190)
+    }
+
+    content {
+        ::TEXT_BASE.rInventoryTitleScaled(${enchantment.title}, 26, 14, left, 3)
+        ::TEXT_BASE.rInventoryTitleScaled(${enchantment.inventory_title}, 26, 267, left, 3)
+
+        button {
+            id: "offer_1"
+            x: 210
+            y: 73
+            w: 280
+            h: 58
+        }
+
+        button {
+            id: "offer_2"
+            x: 210
+            y: 133
+            w: 280
+            h: 58
+        }
+
+        button {
+            id: "offer_3"
+            x: 210
+            y: 193
+            w: 280
+            h: 58
+        }
+
+        item_slots {
+            id: "menu"
+            map: "enchantment"
+
+            background {
+                ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height})
+            }
+
+            point {
+                group: "enchantment_item"
+                index: 0
+                x: 42
+                y: 192
+                width: 52
+                height: 52
+                item_size: 48
+            }
+
+            point {
+                group: "enchantment_lapis"
+                index: 0
+                x: 112
+                y: 192
+                width: 52
+                height: 52
+                item_size: 48
+            }
+
+            grid {
+                group: "player_inventory"
+                columns: 9
+                x: 26
+                y: 307
+                width: 52
+                height: 52
+                item_size: 48
+            }
+
+            grid {
+                group: "player_hotbar"
+                columns: 9
+                x: 26
+                y: 487
+                width: 52
+                height: 52
+                item_size: 48
+            }
+        }
+    }
+}

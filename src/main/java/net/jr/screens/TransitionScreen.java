@@ -1,9 +1,11 @@
 package net.jr.screens;
 
 import java.util.Objects;
+import java.util.function.DoubleSupplier;
 import net.jr.api.client.ui.DslScreen;
 import net.jr.api.client.ui.UiScreenFile;
 import net.jr.client.ui.LoadingTextProvider;
+import net.jr.client.runtime.world.WorldLoadProgress;
 import net.jr.registry.ModUi;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -13,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.server.level.progress.ChunkLoadStatusView;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import org.jspecify.annotations.Nullable;
 
 public final class TransitionScreen extends LevelLoadingScreen implements DslScreen {
     private static final int TIP_INTERVAL_TICKS = 80;
@@ -20,7 +23,10 @@ public final class TransitionScreen extends LevelLoadingScreen implements DslScr
     private static final int LOADING_CALLS_PER_LOGICAL_TICK = 3;
 
     private LevelLoadTracker loadTracker;
+    private final WorldLoadProgress progress;
     private final LoadingTextProvider loadingTexts;
+    private final @Nullable Component loadingTitle;
+    private final @Nullable DoubleSupplier combinedProgress;
     private int dotTicks;
     private int loadingTickCalls;
 
@@ -30,19 +36,77 @@ public final class TransitionScreen extends LevelLoadingScreen implements DslScr
         Component currentTip,
         int currentTipElapsedTicks
     ) {
+        this(loadTracker, reason, currentTip, currentTipElapsedTicks, new WorldLoadProgress(), null, null);
+        this.progress.useTracker(loadTracker);
+    }
+
+    private TransitionScreen(
+        LevelLoadTracker loadTracker,
+        Reason reason,
+        @Nullable Component currentTip,
+        int currentTipElapsedTicks,
+        WorldLoadProgress progress,
+        @Nullable Component loadingTitle,
+        @Nullable DoubleSupplier combinedProgress
+    ) {
         super(loadTracker, reason);
         this.loadTracker = Objects.requireNonNull(loadTracker, "loadTracker");
+        this.progress = Objects.requireNonNull(progress, "progress");
+        this.loadingTitle = loadingTitle;
+        this.combinedProgress = combinedProgress;
         this.loadingTexts = new LoadingTextProvider(
             TIP_INTERVAL_TICKS,
-            Objects.requireNonNull(currentTip, "currentTip"),
+            currentTip,
             currentTipElapsedTicks
         );
+    }
+
+    public TransitionScreen(
+        WorldLoadProgress progress,
+        Component currentTip,
+        int currentTipElapsedTicks
+    ) {
+        this(
+            new LevelLoadTracker(),
+            Reason.OTHER,
+            currentTip,
+            currentTipElapsedTicks,
+            progress,
+            null,
+            null
+        );
+    }
+
+    public TransitionScreen(Component title, WorldLoadProgress progress, DoubleSupplier combinedProgress) {
+        this(new LevelLoadTracker(), Reason.OTHER, null, 0, progress,
+                Objects.requireNonNull(title), Objects.requireNonNull(combinedProgress));
+    }
+
+    public boolean hasCombinedProgress() {
+        return this.combinedProgress != null;
+    }
+
+    public boolean waitsForCombinedProgress() {
+        return this.hasCombinedProgress() && this.loadingProgress() < 1.0F;
+    }
+
+    @Override
+    public void onClose() {
+        if (!this.waitsForCombinedProgress()) {
+            super.onClose();
+        }
+    }
+
+    @Override
+    public Component getTitle() {
+        return this.loadingTitle == null ? super.getTitle() : this.loadingTitle;
     }
 
     @Override
     public void update(LevelLoadTracker loadTracker, Reason reason) {
         super.update(loadTracker, reason);
         this.loadTracker = Objects.requireNonNull(loadTracker, "loadTracker");
+        this.progress.useTracker(loadTracker);
     }
 
     @Override
@@ -73,6 +137,7 @@ public final class TransitionScreen extends LevelLoadingScreen implements DslScr
     @Override
     public void tick() {
         super.tick();
+        this.progress.tickVisual();
         if (!this.advanceLogicalTick()) {
             return;
         }
@@ -99,6 +164,12 @@ public final class TransitionScreen extends LevelLoadingScreen implements DslScr
     }
 
     public Component loadingMessage() {
+        if (this.loadingTitle != null) {
+            return this.loadingTitle;
+        }
+        if (this.progress.type() == WorldLoadProgress.Type.TASKS) {
+            return this.progress.message();
+        }
         int dots = this.dotTicks / DOT_INTERVAL_TICKS % 3 + 1;
         String message = Component.translatable(
             "transition.java_reforged.loading.integrated_server"
@@ -107,13 +178,20 @@ public final class TransitionScreen extends LevelLoadingScreen implements DslScr
     }
 
     public float loadingProgress() {
-        if (!this.loadTracker.hasProgress()) {
-            return 0.0F;
-        }
-        float progress = this.loadTracker.serverProgress();
-        return Float.isFinite(progress)
-            ? Math.max(0.0F, Math.min(progress, 1.0F))
-            : 0.0F;
+        return this.combinedProgress == null ? this.progress.visualProgress()
+                : (float)this.combinedProgress.getAsDouble();
+    }
+
+    public WorldLoadProgress progress() {
+        return this.progress;
+    }
+
+    public Component currentTip() {
+        return this.loadingTexts.current();
+    }
+
+    public int currentTipElapsedTicks() {
+        return this.loadingTexts.elapsedTicks();
     }
 
     public Component statusMessage() {
