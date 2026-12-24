@@ -4,6 +4,7 @@ import dev.isxander.sdl3java.api.SdlInit;
 import dev.isxander.sdl3java.api.SdlSubSystemConst;
 import dev.isxander.sdl3java.api.error.SdlError;
 import dev.isxander.sdl3java.api.events.SDL_EventType;
+import dev.isxander.sdl3java.api.events.SDL_eventaction;
 import dev.isxander.sdl3java.api.events.SdlEventTypes;
 import dev.isxander.sdl3java.api.events.SdlEvents;
 import dev.isxander.sdl3java.api.gamepad.SDL_Gamepad;
@@ -23,6 +24,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
 
 import dev.isxander.sdl3java.api.properties.SdlProperties;
@@ -30,6 +32,7 @@ import net.jr.Java_reforged;
 import net.jr.api.client.input.GamepadAxis;
 import net.jr.api.client.input.GamepadDigitalInput;
 import net.jr.api.client.input.GamepadIdentity;
+import net.jr.api.platform.Platform;
 import net.jr.client.input.gamepad.RawGamepadInput;
 import net.jr.client.input.gamepad.RawGamepadInputPress;
 import net.minecraft.client.Minecraft;
@@ -43,11 +46,14 @@ public final class SdlGamepad {
     private static final String HINT_JOYSTICK_HIDAPI_GIP = "SDL_JOYSTICK_HIDAPI_GIP";
     private static final String HINT_JOYSTICK_HIDAPI_GAMESIR = "SDL_JOYSTICK_HIDAPI_GAMESIR";
     private static final long EVENT_POLL_INTERVAL_MS = 8L;
+    private static final int MAX_EVENTS_PER_POLL = 64;
     private static final long DEVICE_SETTLE_DELAY_MS = 1200L;
     private static final long INVENTORY_SCAN_INTERVAL_MS = 2000L;
     private static final long HOTPLUG_RETRY_WINDOW_MS = 6000L;
     private static final long STARTUP_SCAN_DELAY_MS = 150L;
     private static final long INIT_RETRY_DELAY_MS = 2000L;
+    private static final int SDL_SUBSYSTEMS = SdlSubSystemConst.SDL_INIT_GAMEPAD
+        | SdlSubSystemConst.SDL_INIT_JOYSTICK | SdlSubSystemConst.SDL_INIT_EVENTS;
     private static final long SLOW_NATIVE_CALL_MS = 50L;
     private static final long STALE_INPUT_TIMEOUT_NANOS = TimeUnit.MILLISECONDS.toNanos(150L);
     private static final int AXIS_COUNT = 6;
@@ -59,6 +65,7 @@ public final class SdlGamepad {
 
 
     private static final ReentrantLock SDL_LOCK = new ReentrantLock();
+    private static final AtomicBoolean RESCAN_REQUESTED = new AtomicBoolean();
     private static final Map<Long, OpenDevice> openDevices = new LinkedHashMap<>();
     private static final Map<Long, SdlTouchpadState> touchpadStates = new LinkedHashMap<>();
     private static final Set<Long> staleInputDevices = Collections.synchronizedSet(new HashSet<>());
@@ -118,6 +125,9 @@ public final class SdlGamepad {
         if (initialized) {
             return;
         }
+        if (Platform.isAndroid() && !isMinecraftThread()) {
+            return;
+        }
 
         long nowMs = System.currentTimeMillis();
         if (nowMs < nextInitializationRetryMs) {
@@ -135,18 +145,15 @@ public final class SdlGamepad {
                 return;
             }
 
+            boolean subsystemsInitialized = false;
             try {
                 SdlNativeLibrary.prepare();
                 configureJoystickHints();
 
                 SdlError.SDL_ClearError();
-                boolean initializedOk = SdlInit.SDL_Init(
-                    SdlSubSystemConst.SDL_INIT_GAMEPAD
-                        | SdlSubSystemConst.SDL_INIT_JOYSTICK
-                        | SdlSubSystemConst.SDL_INIT_EVENTS
-                );
-                if (!initializedOk) {
-                    initializationFailureReason = "SDL_Init failed, SDL_GetError='" + sdlError() + "'";
+                subsystemsInitialized = SdlInit.SDL_InitSubSystem(SDL_SUBSYSTEMS);
+                if (!subsystemsInitialized) {
+                    initializationFailureReason = "SDL_InitSubSystem failed, SDL_GetError='" + sdlError() + "'";
                     nextInitializationRetryMs = System.currentTimeMillis() + INIT_RETRY_DELAY_MS;
                     snapshots = Map.of();
                     Java_reforged.LOGGER.error("SDL no pudo inicializar entrada de gamepads. {}. Se reintentara en {} ms.", initializationFailureReason, INIT_RETRY_DELAY_MS);
@@ -156,10 +163,19 @@ public final class SdlGamepad {
                 dev.isxander.sdl3java.api.gamepad.SdlGamepad.SDL_SetGamepadEventsEnabled(true);
                 SdlJoystick.SDL_SetJoystickEventsEnabled(true);
             } catch (Throwable throwable) {
+                if (subsystemsInitialized) {
+                    try {
+                        SdlInit.SDL_QuitSubSystem(SDL_SUBSYSTEMS);
+                    } catch (Throwable cleanupFailure) {
+                        throwable.addSuppressed(cleanupFailure);
+                    }
+                }
                 initializationFailureReason = throwable.getClass().getSimpleName() + ": " + safeString(throwable.getMessage(), "sin detalle");
-                nextInitializationRetryMs = System.currentTimeMillis() + INIT_RETRY_DELAY_MS;
+                boolean nativeLoadFailed = throwable instanceof LinkageError;
+                nextInitializationRetryMs = nativeLoadFailed ? Long.MAX_VALUE : System.currentTimeMillis() + INIT_RETRY_DELAY_MS;
                 snapshots = Map.of();
-                Java_reforged.LOGGER.error("SDL no pudo preparar libsdl4j. {}. Se reintentara en {} ms.", initializationFailureReason, INIT_RETRY_DELAY_MS, throwable);
+                Java_reforged.LOGGER.error("SDL no pudo inicializarse en {} {}. {}. {}", Platform.os(), Platform.architecture(),
+                    initializationFailureReason, nativeLoadFailed ? "Reintento manual disponible." : "Se reintentara en " + INIT_RETRY_DELAY_MS + " ms.", throwable);
                 return;
             }
 
@@ -389,6 +405,9 @@ public final class SdlGamepad {
     public static String debugStatus() {
         if (!initialized) {
             if (!initializationFailureReason.isBlank()) {
+                if (nextInitializationRetryMs == Long.MAX_VALUE) {
+                    return "SDL: init failed, retry=manual, reason=" + initializationFailureReason;
+                }
                 long retryInMs = Math.max(0L, nextInitializationRetryMs - System.currentTimeMillis());
                 return "SDL: init failed, retryIn=" + retryInMs + "ms, reason=" + initializationFailureReason;
             }
@@ -415,25 +434,13 @@ public final class SdlGamepad {
         nextInitializationRetryMs = 0L;
         initIfNeeded();
 
-        boolean scheduled = false;
-        SDL_LOCK.lock();
-        try {
-            if (!initialized) {
-                Java_reforged.LOGGER.warn("Re-escaneo SDL ignorado porque SDL no esta inicializado. {}", debugStatus());
-                return;
-            }
-
-            printedDebug = false;
-            scheduleOpen(FULL_SCAN_DEVICE_ID, 0L);
-            scheduled = true;
-            Java_reforged.LOGGER.info("Re-escaneo SDL solicitado. {}", debugStatus());
-        } finally {
-            SDL_LOCK.unlock();
+        if (!initialized) {
+            Java_reforged.LOGGER.warn("Re-escaneo SDL ignorado porque SDL no esta inicializado. {}", debugStatus());
+            return;
         }
-
-        if (scheduled) {
-            runMainThreadMaintenance();
-        }
+        RESCAN_REQUESTED.set(true);
+        Java_reforged.LOGGER.info("Re-escaneo SDL solicitado. {}", debugStatus());
+        runMainThreadMaintenance();
     }
 
     public static void maintenanceTick() {
@@ -538,13 +545,14 @@ public final class SdlGamepad {
         try {
             closeAllDevices();
             if (initialized) {
-                SdlInit.SDL_Quit();
+                SdlInit.SDL_QuitSubSystem(SDL_SUBSYSTEMS);
                 initialized = false;
             }
             initializationFailureReason = "";
             nextInitializationRetryMs = 0L;
             printedDebug = false;
             startupScanPending = false;
+            RESCAN_REQUESTED.set(false);
             pendingOpenDeviceId = NO_PENDING_DEVICE_ID;
             pendingOpenAt = 0L;
             lastHotplugAt = 0L;
@@ -583,7 +591,7 @@ public final class SdlGamepad {
                         break;
                     }
 
-                    while (pollEvent(event)) {
+                    for (int i = 0; i < MAX_EVENTS_PER_POLL && pollEvent(event); i++) {
                         event.read();
                         snapshotDirty |= handleEvent(event);
                     }
@@ -639,6 +647,11 @@ public final class SdlGamepad {
             if (startupScanPending) {
                 startupScanPending = false;
                 scheduleOpen(FULL_SCAN_DEVICE_ID, STARTUP_SCAN_DELAY_MS);
+            }
+
+            if (RESCAN_REQUESTED.getAndSet(false)) {
+                printedDebug = false;
+                scheduleOpen(FULL_SCAN_DEVICE_ID, 0L);
             }
 
             long now = System.currentTimeMillis();
@@ -739,7 +752,7 @@ public final class SdlGamepad {
     }
 
     private static void configureJoystickHints() {
-        if (!SdlNativeLibrary.isWindows()) {
+        if (!Platform.isWindows()) {
             return;
         }
 
@@ -810,11 +823,17 @@ public final class SdlGamepad {
     }
 
     private static boolean openAvailableControllers() {
+        if (!printedDebug && Platform.isAndroid()) {
+            Java_reforged.LOGGER.info("Escaneando mandos SDL3 en Android.");
+        }
         long start = System.nanoTime();
         SDL_JoystickID[] joystickIds = SdlJoystick.SDL_GetJoysticks();
         int previousJoystickCount = lastJoystickCount;
         lastInventoryScanAt = System.currentTimeMillis();
         lastJoystickCount = joystickIds.length;
+        if (Platform.isAndroid() && (!printedDebug || previousJoystickCount != joystickIds.length)) {
+            Java_reforged.LOGGER.info("SDL3 Android detecto {} joystick(s).", joystickIds.length);
+        }
         logSlowCall("SDL_GetJoysticks", start);
         if (!printedDebug || previousJoystickCount != joystickIds.length) {
             logDeviceInventory(joystickIds);
@@ -1064,6 +1083,11 @@ public final class SdlGamepad {
     }
 
     private static boolean pollEvent(SdlEventTypes.SDL_Event event) {
+        if (Platform.isAndroid()) {
+            // The launcher owns Android's event pump. Read only controller events.
+            return SdlEvents.SDL_PeepEvents(event.getPointer(), 1, SDL_eventaction.SDL_GETEVENT,
+                SDL_EventType.SDL_EVENT_JOYSTICK_AXIS_MOTION, SDL_EventType.SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED) > 0;
+        }
         return SdlEvents.SDL_PollEvent(event);
     }
 

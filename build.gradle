@@ -45,12 +45,15 @@ repositories {
 configurations {
     bundleShadow
     sdlNative
+    sdlLinuxX64Native
+    sdlLinuxArm64Native
     sodiumDistribution
     api.extendsFrom bundleShadow
     runtimeOnly.extendsFrom bundleShadow
 }
 
 def sdlNativeVersion = '3.4.18'
+def sdlLinuxNativeVersion = 'release-3.4.14'
 
 def sodiumCompileJar = layout.buildDirectory.file('sodium-api/sodium-neoforge.jar')
 
@@ -119,7 +122,7 @@ neoForge {
     runs {
         client {
             client()
-            programArguments.addAll '--width', '1280', '--height', '720'
+            programArguments.addAll '--width', '1280', '--height', '800'
             if (project.hasProperty('devUsername')) {
                 programArguments.addAll '--username', project.property('devUsername').toString()
             }
@@ -250,14 +253,14 @@ dependencies {
     def libsdl4j_ver = '3.2.18.release-3.2.18-82'
     bundleShadow "dev.isxander:libsdl4j:${libsdl4j_ver}"
     api "dev.isxander:libsdl4j:${libsdl4j_ver}"
-
-    bundleShadow 'net.java.dev.jna:jna:5.14.0'
-    api 'net.java.dev.jna:jna:5.14.0'
+    compileOnly 'net.java.dev.jna:jna:5.17.0'
 
     // libsdl4j currently publishes 3.2.18 bindings, but SDL keeps ABI
     // compatibility within major version 3. Use the current native runtime so
     // the GameInput/GIP drivers added after 3.2.18 are available.
     sdlNative "org.libsdl:SDL3:${sdlNativeVersion}:win32-x64@zip"
+    sdlLinuxX64Native "dev.isxander.sdl:sdl-natives:${sdlLinuxNativeVersion}:linux-x86_64@so"
+    sdlLinuxArm64Native "dev.isxander.sdl:sdl-natives:${sdlLinuxNativeVersion}:linux-aarch64@so"
     // Example mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
@@ -287,14 +290,23 @@ tasks.named('test', Test).configure {
 tasks.register('copySdlNatives', Copy) {
     from({ configurations.sdlNative.collect { archive -> zipTree(archive) } }) {
         include 'SDL3.dll'
+        into 'windows-x86_64'
     }
-    into(layout.buildDirectory.dir('sdl-natives/windows-x86_64'))
+    from(configurations.sdlLinuxX64Native) {
+        rename { 'libSDL3.so' }
+        into 'linux-x86_64'
+    }
+    from(configurations.sdlLinuxArm64Native) {
+        rename { 'libSDL3.so' }
+        into 'linux-aarch64'
+    }
+    into(layout.buildDirectory.dir('sdl-natives'))
 }
 
 tasks.named('processResources', ProcessResources).configure {
     dependsOn tasks.named('copySdlNatives')
-    from(layout.buildDirectory.dir('sdl-natives/windows-x86_64')) {
-        into 'natives/windows-x86_64'
+    from(layout.buildDirectory.dir('sdl-natives')) {
+        into 'natives'
     }
 }
 
@@ -310,8 +322,14 @@ shadowJar {
         attributes(['Multi-Release': 'true'])
     }
 
+    // Minecraft already provides JNA, including launcher-specific native support.
+    dependencies {
+        exclude(dependency('net.java.dev.jna:.*:.*'))
+    }
+
     exclude('META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA')
     exclude 'net/neoforged/**'
+    exclude('org/bytedeco/ffmpeg/**/ffmpeg.exe', 'org/bytedeco/ffmpeg/**/ffprobe.exe')
     mergeServiceFiles()
 }
 

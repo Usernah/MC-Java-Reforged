@@ -106,6 +106,7 @@
     "runtime.CubeMapMixin",
     "runtime.FogRendererMixin",
     "runtime.GameRendererMixin",
+    "runtime.GlBufferStorageMixin",
     "runtime.GlCommandEncoderMixin",
     "runtime.VulkanCommandEncoderMixin",
     "runtime.GuiBannerResultRenderStateMixin",
