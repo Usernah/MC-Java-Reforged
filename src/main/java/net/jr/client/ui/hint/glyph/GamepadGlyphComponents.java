@@ -1,6 +1,7 @@
 package net.jr.client.ui.hint.glyph;
 
 import java.util.Objects;
+import net.jr.client.input.binding.NintendoLayout;
 import net.jr.client.input.binding.GamepadInputChord;
 import net.jr.api.client.input.GamepadDigitalInput;
 import net.minecraft.network.chat.Component;
@@ -52,6 +53,10 @@ public final class GamepadGlyphComponents {
                 first = false;
             }
             return message;
+        }
+
+        public MutableComponent confirm() {
+            return glyph(ControllerGlyph.forInput(NintendoLayout.confirm()));
         }
 
         public MutableComponent buttonDown() {

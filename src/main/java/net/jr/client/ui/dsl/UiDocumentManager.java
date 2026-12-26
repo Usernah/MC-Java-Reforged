@@ -11,6 +11,7 @@ import net.jr.api.client.ui.UiDataValues;
 import net.jr.api.client.ui.UiFile;
 import net.jr.api.client.ui.UiFileType;
 import net.jr.api.client.ui.UiRegister;
+import net.jr.screens.options.ControlOptionsLayout;
 import net.jr.client.runtime.ui.SlotScreenManager;
 import net.jr.client.ui.presentation.UiPresentation;
 import net.minecraft.client.Minecraft;
@@ -340,7 +341,7 @@ public final class UiDocumentManager {
                 );
             }
             for (UiFile file : UiRegister.allRegisteredFiles()) {
-                this.load(file.asset(), file.type()).ifPresent(document ->
+                this.loadLayout(file, file.asset()).ifPresent(document ->
                     this.registeredDocuments.put(file, document)
                 );
                 this.loadOptionalVariant(file, UiPresentation.HD_SUFFIX);
@@ -507,10 +508,18 @@ public final class UiDocumentManager {
             return true;
         }
 
+        private Optional<UiDocument> loadLayout(UiFile file, Asset source) {
+            return this.load(source, file.type()).map(document -> {
+                UiDocument layout = ControlOptionsLayout.extend(file, document);
+                if (layout != document) this.loadedDocuments.put(source, layout);
+                return layout;
+            });
+        }
+
         private void loadOptionalVariant(UiFile file, String suffix) {
             Asset source = variantAsset(file, suffix);
             if (source.find(this.resourceManager).isPresent()) {
-                this.load(source, file.type());
+                this.loadLayout(file, source);
             }
         }
 

@@ -202,7 +202,7 @@ public final class InputApi {
 
     @Nullable
     public static GamepadInputChord binding(KeyMapping keyMapping) {
-        return GamepadBindingRegistry.get().getBinding(keyMapping);
+        return GamepadBindingRegistry.get().effectiveBinding(keyMapping);
     }
 
     public static void applyBindings(BindingContext context) {

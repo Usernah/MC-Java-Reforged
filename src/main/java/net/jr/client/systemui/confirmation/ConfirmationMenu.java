@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import net.jr.api.client.input.GamepadDigitalInput;
+import net.jr.client.input.binding.NintendoLayout;
 import net.jr.api.client.input.IGamepad;
 import net.jr.api.client.render.Draw;
 import net.jr.api.client.resource.Asset;
@@ -73,8 +74,8 @@ public final class ConfirmationMenu extends AbstractSystemPanel {
         }
         boolean up = this.upPressed();
         boolean down = this.downPressed();
-        boolean accept = this.pressed(GamepadDigitalInput.BUTTON_DOWN);
-        boolean back = this.pressed(GamepadDigitalInput.BUTTON_RIGHT);
+        boolean accept = this.pressed(NintendoLayout.confirm());
+        boolean back = this.pressed(NintendoLayout.back());
         if (up && !this.upDown) this.moveSelection(-1);
         else if (down && !this.downDown) this.moveSelection(1);
         if (accept && !this.acceptDown) this.choose(this.options.get(this.selected).action(), SystemUiCloseReason.COMPLETED);
@@ -208,8 +209,8 @@ public final class ConfirmationMenu extends AbstractSystemPanel {
     private void syncButtons() {
         this.upDown = this.upPressed();
         this.downDown = this.downPressed();
-        this.acceptDown = this.pressed(GamepadDigitalInput.BUTTON_DOWN);
-        this.backDown = this.pressed(GamepadDigitalInput.BUTTON_RIGHT);
+        this.acceptDown = this.pressed(NintendoLayout.confirm());
+        this.backDown = this.pressed(NintendoLayout.back());
     }
 
     public record Option(Component label, Runnable action) {

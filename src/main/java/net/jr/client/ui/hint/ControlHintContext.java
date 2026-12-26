@@ -2,7 +2,7 @@ package net.jr.client.ui.hint;
 
 import javax.annotation.Nullable;
 import net.jr.api.client.input.InputMode;
-import net.jr.client.input.InputApi;
+import net.jr.client.ui.hint.glyph.GlyphThemeChoice;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -25,7 +25,7 @@ public record ControlHintContext(
             minecraft.player,
             minecraft.gameMode,
             minecraft.hitResult,
-            InputApi.mode()
+            GlyphThemeChoice.hintMode()
         );
     }
 
@@ -36,7 +36,7 @@ public record ControlHintContext(
             minecraft.player,
             minecraft.gameMode,
             minecraft.hitResult,
-            InputApi.mode()
+            GlyphThemeChoice.hintMode()
         );
     }
 

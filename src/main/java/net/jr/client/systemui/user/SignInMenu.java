@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.jr.api.client.input.GamepadDigitalInput;
+import net.jr.client.input.binding.NintendoLayout;
 import net.jr.api.client.input.IGamepad;
 import net.jr.api.client.render.Draw;
 import net.jr.api.client.resource.Asset;
@@ -120,8 +121,8 @@ public final class SignInMenu extends AbstractSystemPanel {
             || this.pressed(GamepadDigitalInput.STICK_LEFT_MOVE_UP);
         boolean down = this.pressed(GamepadDigitalInput.DPAD_DOWN)
             || this.pressed(GamepadDigitalInput.STICK_LEFT_MOVE_DOWN);
-        boolean accept = this.pressed(GamepadDigitalInput.BUTTON_DOWN);
-        boolean back = this.pressed(GamepadDigitalInput.BUTTON_RIGHT);
+        boolean accept = this.pressed(NintendoLayout.confirm());
+        boolean back = this.pressed(NintendoLayout.back());
 
         if (up && !this.upDown) {
             this.moveSelection(-1);
@@ -358,8 +359,8 @@ public final class SignInMenu extends AbstractSystemPanel {
             || this.pressed(GamepadDigitalInput.STICK_LEFT_MOVE_UP);
         this.downDown = this.pressed(GamepadDigitalInput.DPAD_DOWN)
             || this.pressed(GamepadDigitalInput.STICK_LEFT_MOVE_DOWN);
-        this.acceptDown = this.pressed(GamepadDigitalInput.BUTTON_DOWN);
-        this.backDown = this.pressed(GamepadDigitalInput.BUTTON_RIGHT);
+        this.acceptDown = this.pressed(NintendoLayout.confirm());
+        this.backDown = this.pressed(NintendoLayout.back());
     }
 
     private record Entry(UserProfile user, Button button) {

@@ -7,7 +7,9 @@ import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.jr.Java_reforged;
 import net.jr.api.client.render.glyph.Glyphs;
+import net.jr.api.client.input.InputMode;
 import net.jr.client.input.InputApi;
+import net.jr.client.ui.hint.glyph.GlyphThemeChoice;
 import net.jr.client.runtime.client.ClientInstance;
 import net.jr.client.ui.hint.glyph.GamepadGlyphComponents;
 import net.jr.client.ui.hint.glyph.KeyboardMouseGlyphResolver;
@@ -58,7 +60,7 @@ public record Tutorial(
     public static Argument glyph(Supplier<KeyMapping> action) {
         return () -> {
             KeyMapping mapping = action.get();
-            if (InputApi.isGamepadMode()) {
+            if (GlyphThemeChoice.hintMode() == InputMode.GAMEPAD) {
                 var binding = InputApi.binding(mapping);
                 return binding == null
                     ? Component.translatable("tutorial.java_reforged.unbound")

@@ -10,6 +10,7 @@ import net.jr.client.components.navigation.UiAction;
 import net.jr.client.components.widgets.Button;
 import net.jr.client.input.InputApi;
 import net.jr.api.client.input.GamepadDigitalInput;
+import net.jr.client.input.binding.NintendoLayout;
 import net.jr.client.ui.overlay.ScreenOverlayCloseReason;
 import net.jr.client.ui.overlay.ScreenOverlayContext;
 import net.jr.client.ui.overlay.VanillaScreenOverlay;
@@ -134,7 +135,7 @@ public final class GamepadKeyboardState implements VanillaScreenOverlay {
             return;
         }
 
-        if (this.edge(GamepadDigitalInput.BUTTON_RIGHT)) {
+        if (this.edge(NintendoLayout.back())) {
             this.cancel();
             context.close(ScreenOverlayCloseReason.CANCELLED);
             return;
@@ -185,7 +186,7 @@ public final class GamepadKeyboardState implements VanillaScreenOverlay {
             this.moveHorizontal(horizontal);
         }
 
-        if (this.edge(GamepadDigitalInput.BUTTON_DOWN)) {
+        if (this.edge(NintendoLayout.confirm())) {
             this.selectedKey().button.handleUiAction(UiAction.ACCEPT);
             if (!this.active) {
                 context.close(ScreenOverlayCloseReason.COMPLETED);

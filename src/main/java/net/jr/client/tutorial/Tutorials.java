@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.jr.Java_reforged;
 import net.jr.api.client.input.GamepadDigitalInput;
+import net.jr.client.input.binding.NintendoLayout;
 import net.jr.api.client.local.Client;
 import net.jr.api.client.systemui.SystemUI;
 import net.jr.client.input.InputApi;
@@ -53,7 +54,7 @@ public final class Tutorials {
             "tutorial.java_reforged.crafting_inventory",
             () -> GamepadGlyphComponents.current().bumperLeft(),
             () -> GamepadGlyphComponents.current().bumperRight(),
-            () -> GamepadGlyphComponents.current().buttonDown(),
+            () -> GamepadGlyphComponents.current().confirm(),
             () -> GamepadGlyphComponents.current().buttonLeft()
         )).advanceOnAccept())
     );
@@ -92,7 +93,7 @@ public final class Tutorials {
             stacked.forEach(stackedSession -> stackedSession.bind(id));
         }
         boolean running = canPresent && control;
-        boolean accept = control && client.input().pressed(GamepadDigitalInput.BUTTON_DOWN);
+        boolean accept = control && client.input().pressed(NintendoLayout.confirm());
         boolean cancel = control && client.input().pressed(GamepadDigitalInput.BUTTON_LEFT);
         boolean tutorialReceivesAccept = running && session.capturesAccept(now);
         TutorialSession stackReceivesAccept = running && !tutorialReceivesAccept
@@ -103,7 +104,7 @@ public final class Tutorials {
             : null;
         if (accept && (tutorialReceivesAccept || stackReceivesAccept != null)) {
             InputApi.markGamepadInput();
-            InputApi.suppressHeldBindings(GamepadDigitalInput.BUTTON_DOWN);
+            InputApi.suppressHeldBindings(NintendoLayout.confirm());
         }
         if (canPresent && cancel && (session.capturesCancel(now) || stackReceivesCancel != null)) {
             InputApi.markGamepadInput();

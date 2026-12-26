@@ -15,24 +15,43 @@ final class GamepadBindingEvaluator {
     private final EnumSet<GamepadDigitalInput> suppressedInputs = EnumSet.noneOf(GamepadDigitalInput.class);
     private final List<LatchedChord> latchedChords = new ArrayList<>();
 
+    private boolean nintendoLayout;
+
+    private static void sample(List<BindingSample> samples, KeyMapping mapping, GamepadInputChord chord) {
+        boolean physicallyDown = isChordPressed(chord);
+        if (physicallyDown) {
+            InputApi.markGamepadInput();
+        }
+        samples.add(new BindingSample(mapping.getName(), mapping, chord, physicallyDown));
+    }
+
     void apply(GamepadBindingRegistry bindings, BindingContext context) {
+        boolean nintendo = bindings.usesNintendoLayout();
+        if (this.nintendoLayout != nintendo) {
+            this.suppressHeldInputs(GamepadDigitalInput.BUTTON_DOWN, GamepadDigitalInput.BUTTON_RIGHT);
+            this.nintendoLayout = nintendo;
+        }
         Map<String, Boolean> nextStates = new HashMap<>();
         this.suppressedInputs.removeIf(input -> !InputApi.isPressed(input));
         this.updateLatchedChords();
         List<BindingSample> samples = new ArrayList<>();
 
+        if (nintendo && context != BindingContext.GAMEPLAY) {
+            sample(samples, ModKeyBindings.UI_CONFIRM, NintendoLayout.CONFIRM);
+            sample(samples, ModKeyBindings.UI_BACK, NintendoLayout.BACK);
+        }
+
         for (Map.Entry<String, GamepadInputChord> entry : bindings.bindings().entrySet()) {
+            if (nintendo && (entry.getKey().equals(ModKeyBindings.UI_CONFIRM.getName())
+                    || entry.getKey().equals(ModKeyBindings.UI_BACK.getName()))) {
+                continue;
+            }
             KeyMapping keyMapping = bindings.keyMapping(entry.getKey());
             if (keyMapping == null || !bindings.isActive(keyMapping, context)) {
                 continue;
             }
 
-            GamepadInputChord chord = entry.getValue();
-            boolean physicallyDown = isChordPressed(chord);
-            if (physicallyDown) {
-                InputApi.markGamepadInput();
-            }
-            samples.add(new BindingSample(entry.getKey(), keyMapping, chord, physicallyDown));
+            sample(samples, keyMapping, entry.getValue());
         }
 
         for (BindingSample sample : samples) {

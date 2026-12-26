@@ -28,6 +28,8 @@ public final class GamepadGlyphThemeState {
         if (scopedTheme != null) {
             return scopedTheme;
         }
+        ControllerGlyphTheme selected = GlyphThemeChoice.current().controller();
+        if (selected != null) return selected;
         ControllerGlyphTheme theme = themeForGamepad(InputApi.currentGamepad());
         return theme == null ? currentTheme : theme;
     }

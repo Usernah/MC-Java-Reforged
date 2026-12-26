@@ -73,7 +73,7 @@ public final class TutorialToast {
         float actionsY = body.y() + body.height() + style.decimalOr("actions_gap", 0);
         var glyphs = GamepadGlyphComponents.current();
         if (session.showsInvitationActions()) {
-            accept = box(graphics, Component.translatable("tutorial.java_reforged.accept", glyphs.buttonDown()),
+            accept = box(graphics, Component.translatable("tutorial.java_reforged.accept", glyphs.confirm()),
                 actionsY, width, style);
             cancel = box(graphics, Component.translatable("tutorial.java_reforged.cancel", glyphs.buttonLeft()),
                 accept.y() + accept.height() + style.decimalOr("line_spacing", 0), width, style);
@@ -81,7 +81,7 @@ public final class TutorialToast {
         } else if (session.showsContinue()) {
             String key = session.isOpeningPage() ? "tutorial.java_reforged.accept"
                 : session.isLastStep() ? "tutorial.java_reforged.close" : "tutorial.java_reforged.continue";
-            accept = box(graphics, Component.translatable(key, glyphs.buttonDown()),
+            accept = box(graphics, Component.translatable(key, glyphs.confirm()),
                 actionsY, width, style);
             fullHeight = accept.y() + accept.height() + paddingY;
         }

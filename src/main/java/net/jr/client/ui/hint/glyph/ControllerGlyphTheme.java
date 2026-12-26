@@ -7,15 +7,15 @@ import java.util.Set;
 
 public enum ControllerGlyphTheme {
     XBOX(
-        "controller/xbox",
+        "controller/xbox", "XBOX One",
         standardGlyphs(ControllerGlyph.BUTTON_GUIDE)
     ),
     XBOX_OLD(
-        "controller/xbox_o",
+        "controller/xbox_o", "XBOX 360",
         standardGlyphs(ControllerGlyph.BUTTON_GUIDE)
     ),
     STEAM(
-        "controller/steam",
+        "controller/steam", "Steam",
         standardGlyphs(
             ControllerGlyph.BUTTON_GUIDE,
             ControllerGlyph.MISC_1,
@@ -26,7 +26,7 @@ public enum ControllerGlyphTheme {
         )
     ),
     PS(
-        "controller/ps",
+        "controller/ps", "PS5",
         standardGlyphs(
                 ControllerGlyph.BUTTON_GUIDE,
             ControllerGlyph.TOUCHPAD,
@@ -36,7 +36,7 @@ public enum ControllerGlyphTheme {
         )
     ),
     PS_OLD(
-        "controller/ps_o",
+        "controller/ps_o", "PS4",
         standardGlyphs(
                 ControllerGlyph.BUTTON_GUIDE,
             ControllerGlyph.TOUCHPAD,
@@ -45,20 +45,27 @@ public enum ControllerGlyphTheme {
             ControllerGlyph.TOUCHPAD_RIGHT_BUTTON
         )
     ),
-    GENERIC_A("controller/generic_a", standardGlyphs()),
-    SWITCH("controller/switch", standardGlyphs());
+    GENERIC_A("controller/generic_a", "Generic", standardGlyphs()),
+    SWITCH("controller/switch", "Switch", standardGlyphs()),
+    WII_U("controller/wii_u", "Wii U", standardGlyphs(ControllerGlyph.BUTTON_GUIDE));
 
+    private final String displayName;
     private final Asset textureFolder;
     private final Asset controlTexture;
     private final String metricId;
     private final Set<ControllerGlyph> supportedGlyphs;
 
-    ControllerGlyphTheme(String themePath, Set<ControllerGlyph> supportedGlyphs) {
+    ControllerGlyphTheme(String themePath, String displayName, Set<ControllerGlyph> supportedGlyphs) {
+        this.displayName = displayName;
         this.textureFolder = Asset.MOD("textures/" + themePath);
         this.controlTexture = textureFolder.child("control.png");
         this.metricId = themePath.substring(themePath.lastIndexOf('/') + 1);
         this.supportedGlyphs = Set.copyOf(supportedGlyphs);
 
+    }
+
+    public String displayName() {
+        return this.displayName;
     }
 
     public Asset textureFolder() {

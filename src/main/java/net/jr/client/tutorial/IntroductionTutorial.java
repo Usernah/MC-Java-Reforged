@@ -7,7 +7,8 @@ import static net.jr.client.tutorial.Tutorial.text;
 
 import java.util.List;
 import java.util.function.BiPredicate;
-import net.jr.client.input.InputApi;
+import net.jr.api.client.input.InputMode;
+import net.jr.client.ui.hint.glyph.GlyphThemeChoice;
 import net.jr.client.input.binding.ModKeyBindings;
 import net.jr.client.runtime.client.ClientInstance;
 import net.jr.client.ui.hint.glyph.GamepadGlyphComponents;
@@ -39,10 +40,10 @@ final class IntroductionTutorial {
     }
 
     static Tutorial create() {
-        Tutorial.Argument move = () -> InputApi.isGamepadMode()
+        Tutorial.Argument move = () -> GlyphThemeChoice.hintMode() == InputMode.GAMEPAD
             ? GamepadGlyphComponents.current().stickLeft()
             : glyph(() -> Minecraft.getInstance().options.keyUp).resolve();
-        Tutorial.Argument look = () -> InputApi.isGamepadMode()
+        Tutorial.Argument look = () -> GlyphThemeChoice.hintMode() == InputMode.GAMEPAD
             ? GamepadGlyphComponents.current().stickRight()
             : Component.translatable(KEY + "mouse");
 

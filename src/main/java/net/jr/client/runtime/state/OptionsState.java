@@ -1,6 +1,7 @@
 package net.jr.client.runtime.state;
 
 import com.mojang.serialization.Codec;
+import net.jr.client.ui.hint.glyph.GlyphThemeChoice;
 import java.util.List;
 import java.util.Locale;
 import java.util.Arrays;
@@ -74,6 +75,8 @@ public final class OptionsState {
     private final OptionInstance<Double> controllerCameraSensitivity;
     private final OptionInstance<Double> controllerSpyglassSensitivity;
     private final OptionInstance<TouchpadMode> touchpadMode;
+    private final OptionInstance<GlyphThemeChoice> controllerTheme;
+    private final OptionInstance<Boolean> nintendoLayout;
     private final OptionInstance<Boolean> controllerVibration;
     private final OptionInstance<Boolean> invertControllerMovementY;
     private final OptionInstance<Boolean> invertControllerCameraX;
@@ -403,6 +406,22 @@ public final class OptionsState {
                 TouchpadMode.TWO_BUTTONS,
                 value -> this.save()
         );
+        this.controllerTheme = new OptionInstance<>(
+                "Controller Theme",
+                OptionInstance.noTooltip(),
+                (caption, value) -> value.caption(),
+                new OptionInstance.Enum<>(
+                        GlyphThemeChoice.VALUES,
+                        Codec.STRING.xmap(GlyphThemeChoice::byId, GlyphThemeChoice::id)
+                ),
+                GlyphThemeChoice.AUTO,
+                value -> this.save()
+        );
+        this.nintendoLayout = OptionInstance.createBoolean(
+                "Nintendo Layout",
+                false,
+                value -> this.save()
+        );
         this.controllerVibration = OptionInstance.createBoolean(
                 "controls.java_reforged.vibration",
                 true,
@@ -576,6 +595,14 @@ public final class OptionsState {
 
     public OptionInstance<TouchpadMode> touchpadMode() {
         return this.touchpadMode;
+    }
+
+    public OptionInstance<GlyphThemeChoice> controllerTheme() {
+        return this.controllerTheme;
+    }
+
+    public OptionInstance<Boolean> nintendoLayout() {
+        return this.nintendoLayout;
     }
 
     public OptionInstance<Boolean> controllerVibration() {

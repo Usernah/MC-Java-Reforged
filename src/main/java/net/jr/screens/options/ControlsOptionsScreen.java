@@ -2,6 +2,7 @@ package net.jr.screens.options;
 
 import net.jr.api.client.local.Client;
 import net.jr.api.client.ui.UiScreenFile;
+import net.jr.client.runtime.options.OptionsStateResolver;
 import net.jr.client.ui.dsl.UiDocumentManager;
 import net.jr.registry.ModUi;
 import net.jr.screens.controller.ControllerBindingsScreen;
@@ -37,6 +38,7 @@ public final class ControlsOptionsScreen extends DslOptionsScreen {
             }
         }
 
+        this.addOption("controller_theme", OptionsStateResolver.current().controllerTheme());
         this.addOption("toggle_crouch", this.options.toggleCrouch());
         this.addOption("toggle_sprint", this.options.toggleSprint());
         this.addOption("toggle_attack", this.options.toggleAttack());

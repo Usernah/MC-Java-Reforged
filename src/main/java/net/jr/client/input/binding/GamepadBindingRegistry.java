@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.jr.client.runtime.context.SlotExecution;
+import net.jr.client.runtime.options.OptionsStateResolver;
 import net.jr.client.runtime.slot.ClientSlots;
 import net.jr.util.JsonFileStore;
 import net.jr.api.client.input.GamepadDigitalInput;
@@ -65,6 +66,7 @@ public final class GamepadBindingRegistry {
         for (PlayerBindings bindings : this.playerBindings) {
             applyMissingDefaults(bindings);
             pruneUnknownBindings(bindings);
+            bindings.refreshNavigationDefaults();
         }
         loaded = true;
         save();
@@ -118,6 +120,7 @@ public final class GamepadBindingRegistry {
             bindings.digitalBindings.put(keyName, input);
             bindings.explicitlyUnbound.remove(keyName);
         }
+        bindings.refreshNavigationDefaults();
         save();
     }
 
@@ -131,6 +134,7 @@ public final class GamepadBindingRegistry {
         } else {
             bindings.digitalBindings.put(keyName, defaultBinding);
         }
+        bindings.refreshNavigationDefaults();
         save();
     }
 
@@ -140,7 +144,24 @@ public final class GamepadBindingRegistry {
         bindings.explicitlyUnbound.clear();
         bindings.digitalBindings.putAll(DEFAULT_BINDINGS);
         pruneUnknownBindings(bindings);
+        bindings.refreshNavigationDefaults();
         save();
+    }
+
+    public boolean canUseNintendoLayout() {
+        return this.currentPlayerBindings().defaultNavigation;
+    }
+
+    public boolean usesNintendoLayout() {
+        return OptionsStateResolver.current().nintendoLayout().get() && this.canUseNintendoLayout();
+    }
+
+    @Nullable
+    public GamepadInputChord effectiveBinding(KeyMapping mapping) {
+        if ((mapping == ModKeyBindings.UI_CONFIRM || mapping == ModKeyBindings.UI_BACK) && this.usesNintendoLayout()) {
+            return mapping == ModKeyBindings.UI_CONFIRM ? NintendoLayout.CONFIRM : NintendoLayout.BACK;
+        }
+        return this.getBinding(mapping);
     }
 
     public boolean isDefault(KeyMapping keyMapping) {
@@ -441,5 +462,13 @@ public final class GamepadBindingRegistry {
     private static final class PlayerBindings {
         private final Map<String, GamepadInputChord> digitalBindings = new LinkedHashMap<>();
         private final Set<String> explicitlyUnbound = new LinkedHashSet<>();
+        private boolean defaultNavigation;
+
+        private void refreshNavigationDefaults() {
+            String confirm = ModKeyBindings.UI_CONFIRM.getName();
+            String back = ModKeyBindings.UI_BACK.getName();
+            this.defaultNavigation = Objects.equals(this.digitalBindings.get(confirm), DEFAULT_BINDINGS.get(confirm))
+                && Objects.equals(this.digitalBindings.get(back), DEFAULT_BINDINGS.get(back));
+        }
     }
 }

@@ -12,6 +12,7 @@ import net.jr.client.runtime.state.OptionsState;
 import net.jr.client.runtime.state.CraftingMode;
 import net.jr.client.runtime.state.LegacyBehaviorMode;
 import net.jr.client.runtime.state.TouchpadMode;
+import net.jr.client.ui.hint.glyph.GlyphThemeChoice;
 import net.jr.client.ui.presentation.UiSizeMode;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.CameraType;
@@ -159,6 +160,8 @@ public final class PlayerOptionsStorage {
                 "touchpad_mode",
                 TouchpadMode.TWO_BUTTONS.serializedName()
         )));
+        state.controllerTheme().set(GlyphThemeChoice.byId(string(player, "controller_theme", GlyphThemeChoice.AUTO.id())));
+        state.nintendoLayout().set(bool(player, "nintendo_layout", false));
         state.controllerVibration().set(bool(
                 player,
                 "controller_vibration",
@@ -230,6 +233,8 @@ public final class PlayerOptionsStorage {
         player.addProperty("controller_camera_sensitivity", state.controllerCameraSensitivity().get());
         player.addProperty("controller_spyglass_sensitivity", state.controllerSpyglassSensitivity().get());
         player.addProperty("touchpad_mode", state.touchpadMode().get().serializedName());
+        player.addProperty("controller_theme", state.controllerTheme().get().id());
+        player.addProperty("nintendo_layout", state.nintendoLayout().get());
         player.addProperty("controller_vibration", state.controllerVibration().get());
         player.addProperty("invert_controller_movement_y", state.invertControllerMovementY().get());
         player.addProperty("invert_controller_camera_x", state.invertControllerCameraX().get());

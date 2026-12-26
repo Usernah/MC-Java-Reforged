@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Objects;
 import javax.annotation.Nullable;
 import net.jr.api.client.input.GamepadDigitalInput;
+import net.jr.client.input.binding.NintendoLayout;
 import net.jr.api.client.input.IGamepad;
 import net.jr.api.client.render.Draw;
 import net.jr.api.client.resource.Asset;
@@ -160,7 +161,7 @@ public final class QwertyMenu extends AbstractSystemPanel {
             this.syncInputs();
             return;
         }
-        if (this.edge(GamepadDigitalInput.BUTTON_RIGHT)) {
+        if (this.edge(NintendoLayout.back())) {
             this.back();
             return;
         }
@@ -209,7 +210,7 @@ public final class QwertyMenu extends AbstractSystemPanel {
         if (vertical != 0) this.moveVertical(vertical);
         else if (horizontal != 0) this.moveHorizontal(horizontal);
 
-        if (this.edge(GamepadDigitalInput.BUTTON_DOWN)) {
+        if (this.edge(NintendoLayout.confirm())) {
             this.selectedKey().button.handleUiAction(UiAction.ACCEPT);
         }
     }
