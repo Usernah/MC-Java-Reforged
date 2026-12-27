@@ -1,0 +1,22 @@
+{
+  "required": true,
+  "package": "net.jr.mixin.compat.immersive_aircraft",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "AircraftBindingsMixin",
+    "AircraftClientMixin",
+    "AircraftHintsMixin",
+    "AircraftInputMixin",
+    "AircraftPlayerMixin",
+    "AirplaneMixin",
+    "AltIndicatorMixin",
+    "ClientMainMixin",
+    "MouseFlightMixin",
+    "NeoForgeOverlayMixin",
+    "OverlayRendererMixin",
+    "WarningIndicatorMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

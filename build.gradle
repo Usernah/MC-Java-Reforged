@@ -233,6 +233,7 @@ dependencies {
         builtBy extractSodiumCompileJar
     }
     runtimeOnly "maven.modrinth:AANobbMI:${sodium_modrinth_version_id}"
+    compileOnly "maven.modrinth:x3HZvrj6:vxF8Fnsx"
 
     // Video decoder. Kept at the exact versions used by Reforged API.
     def javacpp_ver = "1.5.10"
