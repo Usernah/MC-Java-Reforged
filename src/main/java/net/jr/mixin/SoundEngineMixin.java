@@ -1,9 +1,12 @@
 package net.jr.mixin;
 
+import com.mojang.blaze3d.audio.Channel;
+import net.jr.client.sound.bridge.MusicChannelBridge;
 import net.jr.client.sound.bridge.SoundEngineBridge;
 import net.jr.client.sound.runtime.MusicSoundHandler;
 import net.jr.client.sound.runtime.PausedMusicState;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.sounds.SoundSource;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,6 +32,13 @@ public abstract class SoundEngineMixin implements SoundEngineBridge {
     private void javaReforged$wrapMusic(SoundInstance sound, CallbackInfoReturnable<SoundEngine.PlayResult> cir) {
         SoundEngine.PlayResult result = MusicSoundHandler.interceptPlay(this.javaReforged$engine(), sound);
         if (result != null) cir.setReturnValue(result);
+    }
+
+    @Inject(method = "lambda$play$4", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/audio/Channel;play()V"))
+    private void javaReforged$prepareMusic(AudioStream stream, SoundInstance sound, Channel channel, CallbackInfo ci) {
+        if (sound.getSource() == SoundSource.MUSIC) {
+            ((MusicChannelBridge) channel).javaReforged$enableMusicStreaming();
+        }
     }
 
     @Inject(method = "stop(Lnet/minecraft/client/resources/sounds/SoundInstance;)V", at = @At("HEAD"), cancellable = true)

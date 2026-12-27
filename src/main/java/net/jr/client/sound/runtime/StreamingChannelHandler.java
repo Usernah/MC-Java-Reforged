@@ -8,17 +8,14 @@ public final class StreamingChannelHandler {
     private StreamingChannelHandler() {
     }
 
-    public static void attached(Channel channel, StreamingChannelState state) {
+    public static StreamingChannelState attachMusic(Channel channel) {
         ChannelAccessor accessor = (ChannelAccessor) channel;
-        if (!state.boosted()) {
-            accessor.javaReforged$setStreamingBufferSize(
-                    Math.max(accessor.javaReforged$getStreamingBufferSize() * 8, 262144)
-            );
-            state.markBoosted();
-        }
+        accessor.javaReforged$setStreamingBufferSize(
+                Math.max(accessor.javaReforged$getStreamingBufferSize() * 8, 262144)
+        );
+        StreamingChannelState state = new StreamingChannelState();
         state.setBuffersToFill(48);
-        state.setRecoveryAllowed(true);
-        state.setRecoveryTicks(20);
+        return state;
     }
 
     public static void played(Channel channel, StreamingChannelState state) {
@@ -35,8 +32,6 @@ public final class StreamingChannelHandler {
     }
 
     public static boolean shouldSkipUpdate(Channel channel, StreamingChannelState state) {
-
-
         return !state.recoveryAllowed() && ((ChannelAccessor) channel).javaReforged$getStream() != null;
     }
 
