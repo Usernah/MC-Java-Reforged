@@ -1,0 +1,22 @@
+{
+  "required": true,
+  "package": "net.jr.mixin.compat.create",
+  "plugin": "net.jr.client.compat.create.CreatePlugin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "CreateStateMixin",
+    "CreateBindingMixin",
+    "CreateSessionMixin",
+    "CreateEventsMixin",
+    "CreateSoundMixin",
+    "CreateCameraMixin",
+    "CreateBindingsMixin",
+    "CreateKeysMixin",
+    "CreateHotbarMixin",
+    "CreateControlsMixin",
+    "ControlsUtilMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
