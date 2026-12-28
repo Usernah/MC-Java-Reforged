@@ -136,6 +136,7 @@ public final class CreativeInventoryScreen extends AbstractContainerScreen<Inven
         if (this.itemSlotGrid == null) {
             throw new IllegalStateException("Creative inventory DSL must declare item_slots id 'menu'");
         }
+        this.itemSlotGrid.deferItemRendering();
         this.itemSlotLayer = this.itemSlotGrid.itemSlotLayer();
 
         var catalogLayout = this.dslContext().gridListMetrics("catalog");

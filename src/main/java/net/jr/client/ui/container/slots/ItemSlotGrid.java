@@ -37,8 +37,15 @@ public final class ItemSlotGrid implements DslElement {
     private final VanillaItemSlotLayer itemSlotLayer;
     private final BooleanSupplier previewItems;
     private static final Asset PREVIEW_ITEM = Asset.MC("textures/item/iron_ingot.png");
-    private final Map<Integer, List<UiElement.ElementRenderable>> backgrounds = new LinkedHashMap<>();
-    private final Map<List<EntryDefinition>, List<UiElement.ElementRenderable>> backgroundCache =
+    private record SlotVisuals(
+        List<UiElement.ElementRenderable> background,
+        List<UiElement.ElementRenderable> below,
+        @Nullable List<UiElement.ElementRenderable> above
+    ) {}
+
+    private final Map<Integer, SlotVisuals> visuals = new LinkedHashMap<>();
+    private boolean deferredItems;
+    private final Map<List<EntryDefinition>, List<UiElement.ElementRenderable>> visualCache =
         new IdentityHashMap<>();
 
     public ItemSlotGrid(ItemSlotMap map) {
@@ -83,9 +90,12 @@ public final class ItemSlotGrid implements DslElement {
 
         int defaultItemSize = dsl.integerOr("item_size", 16);
         requirePositive("item_size", defaultItemSize);
-        List<EntryDefinition> defaultBackground = dsl.block("background");
-        Map<Integer, List<EntryDefinition>> slotBackgrounds = new LinkedHashMap<>();
-        this.configureLayouts(dsl, defaultItemSize, slotBackgrounds);
+        SlotVisuals defaults = this.readVisuals(dsl, new SlotVisuals(List.of(), List.of(), null));
+        for (DslNode layout : dsl.children()) {
+            if (!layout.type().equals("highlight")) {
+                this.configureLayout(layout, defaultItemSize, defaults);
+            }
+        }
         for (int slotId : this.positions.keySet()) {
             if (containerContext != null && (slotId < 0 || slotId >= containerContext.menu().slots.size())) {
                 throw new IllegalArgumentException(
@@ -94,17 +104,10 @@ public final class ItemSlotGrid implements DslElement {
                 );
             }
         }
-        for (int slotId : this.positions.keySet()) {
-            List<EntryDefinition> definitions = slotBackgrounds.getOrDefault(slotId, defaultBackground);
-            this.backgrounds.put(slotId, this.backgroundCache.computeIfAbsent(
-                definitions,
-                ItemSlotGrid::createBackgroundRenderables
-            ));
-        }
         dsl.finish(DSL, this);
     }
 
-    private static List<UiElement.ElementRenderable> createBackgroundRenderables(
+    private static List<UiElement.ElementRenderable> createRenderables(
         List<EntryDefinition> definitions
     ) {
         List<RenderableDefinition> renderables = definitions.stream()
@@ -112,26 +115,36 @@ public final class ItemSlotGrid implements DslElement {
                 if (definition instanceof RenderableDefinition renderable) {
                     return renderable;
                 }
-                throw new IllegalArgumentException("item_slots background only accepts visual elements");
+                throw new IllegalArgumentException("item_slots layers only accept visual elements");
             })
             .toList();
         return UiElement.renderables(renderables);
     }
 
-    private void configureLayouts(
-        DslNode declaration,
-        int defaultItemSize,
-        Map<Integer, List<EntryDefinition>> slotBackgrounds
-    ) {
-        for (DslNode layout : declaration.children()) {
-            this.configureLayout(layout, defaultItemSize, slotBackgrounds);
+    private List<UiElement.ElementRenderable> layer(DslNode node, String name) {
+        return this.visualCache.computeIfAbsent(node.block(name), ItemSlotGrid::createRenderables);
+    }
+
+    private SlotVisuals readVisuals(DslNode node, SlotVisuals defaults) {
+        var background = node.hasBlock("background") ? this.layer(node, "background") : defaults.background();
+        var highlights = node.children("highlight");
+        if (highlights.size() > 1) {
+            throw node.error("Only one highlight block is allowed per slot layout");
         }
+        if (highlights.isEmpty()) {
+            return new SlotVisuals(background, defaults.below(), defaults.above());
+        }
+        DslNode highlight = highlights.getFirst();
+        var below = this.layer(highlight, "below");
+        var above = this.layer(highlight, "above");
+        highlight.finishBlock();
+        return new SlotVisuals(background, below, above);
     }
 
     private void configureLayout(
         DslNode layout,
         int defaultItemSize,
-        Map<Integer, List<EntryDefinition>> slotBackgrounds
+        SlotVisuals defaults
     ) {
         String type = layout.type();
         if (!(type.equals("grid") || type.equals("line") || type.equals("column")
@@ -181,15 +194,12 @@ public final class ItemSlotGrid implements DslElement {
             default -> throw new IllegalArgumentException("Unknown item slot layout '" + type + "'");
         }
 
-        boolean hasBackground = layout.hasBlock("background");
-        List<EntryDefinition> background = layout.block("background");
-        if (hasBackground) {
-            int slotCount = type.equals("slot") || type.equals("point") ? 1 : this.map.get(group).size();
-            for (int index = 0; index < slotCount; index++) {
-                int slotId = type.equals("slot") || type.equals("point")
-                    ? firstSlot
-                    : this.map.get(group).slot(index);
-                slotBackgrounds.put(slotId, background);
+        SlotVisuals style = this.readVisuals(layout, defaults);
+        if (firstSlot >= 0) {
+            this.visuals.put(firstSlot, style);
+        } else {
+            for (int index = 0; index < this.map.get(group).size(); index++) {
+                this.visuals.put(this.map.get(group).slot(index), style);
             }
         }
         this.captureLayoutBounds(layout.id(), type, group, firstSlot);
@@ -408,6 +418,10 @@ public final class ItemSlotGrid implements DslElement {
         return this.itemSlotLayer;
     }
 
+    public void deferItemRendering() {
+        this.deferredItems = true;
+    }
+
     @Override
     public void extractRenderState(
         GuiGraphicsExtractor graphics,
@@ -418,6 +432,14 @@ public final class ItemSlotGrid implements DslElement {
         if (this.previewItems != null) {
             boolean filled = this.previewItems.getAsBoolean();
             this.renderSlotBackgrounds(graphics, mouseX, mouseY, filled);
+            Integer hovered = this.positions.entrySet().stream()
+                .filter(entry -> {
+                    ItemSlotPos p = entry.getValue();
+                    return mouseX >= p.x() && mouseX < p.x() + p.width()
+                        && mouseY >= p.y() && mouseY < p.y() + p.height();
+                })
+                .map(Map.Entry::getKey).findFirst().orElse(null);
+            if (hovered != null) this.renderHighlight(graphics, hovered, false, filled);
             if (filled) {
                 for (ItemSlotPos slot : this.positions.values()) {
                     int size = slot.itemSize();
@@ -427,6 +449,7 @@ public final class ItemSlotGrid implements DslElement {
                         size, size).draw(graphics);
                 }
             }
+            if (hovered != null) this.renderHighlight(graphics, hovered, true, filled);
             return;
         }
         if (this.dsl == null || this.itemSlotLayer == null) {
@@ -434,6 +457,9 @@ public final class ItemSlotGrid implements DslElement {
         }
         this.itemSlotLayer.updateHovered(this, mouseX, mouseY);
         this.renderSlotBackgrounds(graphics, mouseX, mouseY, false);
+        if (this.deferredItems) {
+            return;
+        }
         this.itemSlotLayer.renderItemSlotMap(graphics, this);
         this.itemSlotLayer.renderHoveredItemSlot(graphics, this);
         this.itemSlotLayer.renderCarriedItem(graphics, mouseX, mouseY);
@@ -441,81 +467,115 @@ public final class ItemSlotGrid implements DslElement {
     }
 
     private void renderSlotBackgrounds(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean previewFilled) {
-        for (Map.Entry<Integer, List<UiElement.ElementRenderable>> entry : this.backgrounds.entrySet()) {
+        for (var entry : this.visuals.entrySet()) {
             ItemSlotPos position = this.get(entry.getKey());
-            if (position == null) {
+            if (position == null || entry.getValue().background().isEmpty()) {
                 continue;
             }
             Slot slot = this.itemSlotLayer == null ? null
                 : this.itemSlotLayer.getItemSlotAt(this, position.x() + position.width() / 2.0,
-                position.y() + position.height() / 2.0);
-            UiCompiledDocument.DataContext scope = new UiCompiledDocument.DataContext() {
-                @Override
-                public Object resolve(List<String> path) {
-                    return this.resolve(path, UiCompiledDocument.DataType.VALUE);
-                }
-
-                @Override
-                public Object resolve(List<String> path, UiCompiledDocument.DataType type) {
-                    if (!path.isEmpty() && path.getFirst().equals("this")) {
-                        if (path.size() != 2) {
-                            throw new IllegalArgumentException("Unknown item slot DSL value: ${" + String.join(".", path) + "}");
-                        }
-                        return switch (path.get(1)) {
-                            case "x" -> position.x();
-                            case "y" -> position.y();
-                            case "width", "w" -> position.width();
-                            case "height", "h" -> position.height();
-                            case "item_size" -> position.itemSize();
-                            case "index" -> entry.getKey();
-                            case "disabled" -> ItemSlotGrid.this.dsl.context() instanceof DslContainerContext container
-                                && container.menu() instanceof CrafterMenu crafter && crafter.isSlotDisabled(entry.getKey());
-                            case "active" -> ItemSlotGrid.this.previewItems != null || slot != null;
-                            case "group" -> {
-                                ItemSlotGroup group = ItemSlotGrid.this.map.findGroup(entry.getKey());
-                                yield group == null ? "custom" : group.name().toLowerCase(java.util.Locale.ROOT);
-                            }
-                            case "hovered" -> ItemSlotGrid.this.previewItems != null
-                                ? mouseX >= position.x() && mouseX < position.x() + position.width()
-                                    && mouseY >= position.y() && mouseY < position.y() + position.height()
-                                : slot != null && ItemSlotGrid.this.itemSlotLayer.getHoveredItemSlot() == slot;
-                            case "focused" -> slot != null && ItemSlotGrid.this.itemSlotLayer.getFocusedItemSlot() == slot;
-                            case "empty" -> ItemSlotGrid.this.previewItems != null
-                                ? !previewFilled : slot == null || !slot.hasItem();
-                            default -> throw new IllegalArgumentException(
-                                "Unknown item slot DSL value: ${this." + path.get(1) + "}"
-                            );
-                        };
-                    }
-                    return ItemSlotGrid.this.dsl.data().resolve(path, type);
-                }
-
-                @Override
-                public boolean contains(List<String> path) {
-                    return !path.isEmpty() && path.getFirst().equals("this")
-                        || ItemSlotGrid.this.dsl.data().contains(path);
-                }
-
-                @Override
-                public boolean suppliesMissingValues() {
-                    return ItemSlotGrid.this.dsl.data().suppliesMissingValues();
-                }
-            };
-            for (UiElement.ElementRenderable background : entry.getValue()) {
+                    position.y() + position.height() / 2.0);
+            boolean hovered = this.previewItems != null
+                ? mouseX >= position.x() && mouseX < position.x() + position.width()
+                    && mouseY >= position.y() && mouseY < position.y() + position.height()
+                : slot != null && this.itemSlotLayer.getHoveredItemSlot() == slot;
+            var scope = this.slotScope(entry.getKey(), position, slot, hovered, previewFilled);
+            for (var background : entry.getValue().background()) {
                 background.render(graphics, scope, position.x(), position.y());
             }
         }
     }
 
+    void renderHighlight(GuiGraphicsExtractor graphics, int slotId, boolean above, boolean previewFilled) {
+        ItemSlotPos position = this.get(slotId);
+        if (position == null) {
+            return;
+        }
+        SlotVisuals style = this.visuals.get(slotId);
+        if (style == null || style.above() == null) {
+            if (above) {
+                ItemSlotHighlightRenderer.draw(graphics, position.x(), position.y(), position.width(), position.height());
+            }
+            return;
+        }
+        var layer = above ? style.above() : style.below();
+        if (layer.isEmpty()) {
+            return;
+        }
+        Slot slot = this.itemSlotLayer == null ? null : this.itemSlotLayer.getHoveredItemSlot();
+        var scope = this.slotScope(slotId, position, slot, true, previewFilled);
+        graphics.nextStratum();
+        for (var visual : layer) {
+            visual.render(graphics, scope, position.x(), position.y());
+        }
+        if (!above) {
+            graphics.nextStratum();
+        }
+    }
+
+    private UiCompiledDocument.DataContext slotScope(
+        int slotId, ItemSlotPos position, @Nullable Slot slot, boolean hovered, boolean previewFilled
+    ) {
+        return new UiCompiledDocument.DataContext() {
+            @Override
+            public Object resolve(List<String> path) {
+                return this.resolve(path, UiCompiledDocument.DataType.VALUE);
+            }
+
+            @Override
+            public Object resolve(List<String> path, UiCompiledDocument.DataType type) {
+                if (!path.isEmpty() && path.getFirst().equals("this")) {
+                    if (path.size() != 2) {
+                        throw new IllegalArgumentException("Unknown item slot DSL value: ${" + String.join(".", path) + "}");
+                    }
+                    return switch (path.get(1)) {
+                        case "x" -> position.x();
+                        case "y" -> position.y();
+                        case "width", "w" -> position.width();
+                        case "height", "h" -> position.height();
+                        case "item_size" -> position.itemSize();
+                        case "index" -> slotId;
+                        case "disabled" -> ItemSlotGrid.this.dsl.context() instanceof DslContainerContext container
+                            && container.menu() instanceof CrafterMenu crafter && crafter.isSlotDisabled(slotId);
+                        case "active" -> ItemSlotGrid.this.previewItems != null || slot != null;
+                        case "group" -> {
+                            ItemSlotGroup group = ItemSlotGrid.this.map.findGroup(slotId);
+                            yield group == null ? "custom" : group.name().toLowerCase(java.util.Locale.ROOT);
+                        }
+                        case "hovered" -> hovered;
+                        case "focused" -> slot != null && ItemSlotGrid.this.itemSlotLayer.getFocusedItemSlot() == slot;
+                        case "empty" -> ItemSlotGrid.this.previewItems != null
+                            ? !previewFilled : slot == null || !slot.hasItem();
+                        default -> throw new IllegalArgumentException(
+                            "Unknown item slot DSL value: ${this." + path.get(1) + "}"
+                        );
+                    };
+                }
+                return ItemSlotGrid.this.dsl.data().resolve(path, type);
+            }
+
+            @Override
+            public boolean contains(List<String> path) {
+                return !path.isEmpty() && path.getFirst().equals("this")
+                    || ItemSlotGrid.this.dsl.data().contains(path);
+            }
+
+            @Override
+            public boolean suppliesMissingValues() {
+                return ItemSlotGrid.this.dsl.data().suppliesMissingValues();
+            }
+        };
+    }
+
     @Override
     public void closeDsl() {
-        for (List<UiElement.ElementRenderable> renderables : this.backgroundCache.values()) {
+        for (List<UiElement.ElementRenderable> renderables : this.visualCache.values()) {
             for (UiElement.ElementRenderable renderable : renderables) {
                 renderable.close();
             }
         }
-        this.backgroundCache.clear();
-        this.backgrounds.clear();
+        this.visualCache.clear();
+        this.visuals.clear();
     }
 }
 

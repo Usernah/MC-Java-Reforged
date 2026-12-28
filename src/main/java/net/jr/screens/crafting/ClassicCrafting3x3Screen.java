@@ -48,6 +48,7 @@ public final class ClassicCrafting3x3Screen extends AbstractContainerScreen<Craf
         if (this.itemSlotGrid == null) {
             throw new IllegalStateException("Classic crafting DSL must declare item_slots id 'menu'");
         }
+        this.itemSlotGrid.deferItemRendering();
         this.itemSlotLayer = this.itemSlotGrid.itemSlotLayer();
     }
 

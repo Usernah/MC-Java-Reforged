@@ -140,7 +140,8 @@ final class UiJavaElementCompiler {
                         originalSource, resolved.position(), ownerId, property.name(), editable, branchesEditable
                     );
                 } else if (statement instanceof Node block) {
-                    if (isRenderableBlock(block.name())) {
+                    if (isRenderableBlock(block.name()) || (owner.equals("DSL block 'highlight'")
+                            && (block.name().equals("below") || block.name().equals("above")))) {
                         if (renderBlocks.containsKey(block.name())) {
                             throw this.context.elements().error(
                                 document, block.position(), "Duplicate block '" + block.name() + "'"

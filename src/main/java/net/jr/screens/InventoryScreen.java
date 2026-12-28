@@ -75,6 +75,7 @@ public final class InventoryScreen extends AbstractContainerScreen<InventoryMenu
                     "Inventory DSL must declare item_slots id 'menu'"
             );
         }
+        this.itemSlotGrid.deferItemRendering();
         this.itemSlotLayer = this.itemSlotGrid.itemSlotLayer();
     }
 

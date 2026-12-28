@@ -176,6 +176,7 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
         if (this.itemSlotGrid == null) {
             throw new IllegalStateException("Crafting container DSL must declare item_slots id 'menu'");
         }
+        this.itemSlotGrid.deferItemRendering();
         this.itemSlotLayer = this.itemSlotGrid.itemSlotLayer();
 
         var recipeLayout = this.dslContext().gridListMetrics("recipes");

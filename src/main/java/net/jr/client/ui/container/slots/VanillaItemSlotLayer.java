@@ -80,6 +80,9 @@ public final class VanillaItemSlotLayer {
     }
 
     public void renderItemSlotMap(GuiGraphicsExtractor graphics, ItemSlotGrid grid) {
+        if (this.hoveredSlotId != null) {
+            grid.renderHighlight(graphics, this.hoveredSlotId, false, false);
+        }
         for (int slotId = 0; slotId < this.menu.slots.size(); slotId++) {
             if (grid.has(slotId)) {
                 this.renderSlot(graphics, slotId, grid);
@@ -102,18 +105,7 @@ public final class VanillaItemSlotLayer {
         if (this.hoveredSlotId == null) {
             return;
         }
-        ItemSlotPos slotPos = grid.get(this.hoveredSlotId);
-        if (slotPos == null) {
-            return;
-        }
-
-        ItemSlotHighlightRenderer.draw(
-                graphics,
-                slotPos.x(),
-                slotPos.y(),
-                slotPos.width(),
-                slotPos.height()
-        );
+        grid.renderHighlight(graphics, this.hoveredSlotId, true, false);
     }
 
     public void renderTooltip(GuiGraphicsExtractor graphics, ItemSlotGrid grid, int mouseX, int mouseY) {
