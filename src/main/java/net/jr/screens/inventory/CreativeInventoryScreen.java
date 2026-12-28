@@ -839,7 +839,7 @@ public final class CreativeInventoryScreen extends AbstractContainerScreen<Inven
 
     @Override
     public boolean shouldShowCursorDuringFocus() {
-        return this.focusRegion == FocusRegion.CATALOG;
+        return true;
     }
 
     @Override
@@ -1158,11 +1158,15 @@ public final class CreativeInventoryScreen extends AbstractContainerScreen<Inven
                 false
         );
         if (slot == null) {
+            if (UiInputModeController.isFocusNavigationActive()) {
+                this.assignFirstCatalogFocusAndMoveCursor();
+            }
             return;
         }
         this.focusRegion = FocusRegion.CATALOG;
         this.itemGrid.setFocused(slot);
         this.setFocused(this.itemGrid);
+        GamepadInputHandler.syncVirtualCursorToFocus(this);
     }
 
     private void enterHotbarFocus() {

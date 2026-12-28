@@ -41,12 +41,10 @@ public final class UiInputModeController {
             state.setObservedScreen(screen);
             observeCurrentRawMouse(minecraft);
             if (isFocusNavigationActive()) {
-                if (!ScreenFocusController.hasNavigationFocus(screen)) {
-                    WidgetSoundRouter.withoutFocusAndHover(() ->
-                        ScreenFocusController.initializeFocusFromPointer(screen, minecraft));
-                } else {
-                    GamepadInputHandler.syncVirtualCursorToFocus(screen);
-                }
+                WidgetSoundRouter.withoutFocusAndHover(() -> {
+                    ScreenFocusController.completeFocusedContainerPath(screen);
+                });
+                GamepadInputHandler.syncVirtualCursorToFocus(screen);
             }
         }
 
@@ -96,24 +94,26 @@ public final class UiInputModeController {
         }
         Minecraft minecraft = Minecraft.getInstance();
         Screen screen = minecraft.gui.screen();
-        GuiEventListener focusedBefore = screen == null
-            ? null
-            : ScreenFocusController.resolveFocusedListener(screen);
+        if (screen == null) {
+            return false;
+        }
+        GuiEventListener focusedBefore = ScreenFocusController.resolveFocusedListener(screen);
         Integer focusedSlotBefore = screen instanceof AbstractContainerScreen<?> containerScreen
             ? ContainerItemSlotFocusController.getFocusedItemSlotIndex(containerScreen)
             : null;
         applyKeyboardNavigationInputType(keyCode);
         activateFocusNavigation();
-        ScreenFocusController.completeFocusedContainerPath(screen);
+        WidgetSoundRouter.withoutFocusAndHover(() -> ScreenFocusController.completeFocusedContainerPath(screen));
 
-        GuiEventListener focusedAfter = screen == null
-            ? null
-            : ScreenFocusController.resolveFocusedListener(screen);
+        GuiEventListener focusedAfter = ScreenFocusController.resolveFocusedListener(screen);
         Integer focusedSlotAfter = screen instanceof AbstractContainerScreen<?> containerScreen
             ? ContainerItemSlotFocusController.getFocusedItemSlotIndex(containerScreen)
             : null;
-        return focusedBefore != focusedAfter
-            || !Objects.equals(focusedSlotBefore, focusedSlotAfter);
+        boolean changed = focusedBefore != focusedAfter || !Objects.equals(focusedSlotBefore, focusedSlotAfter);
+        if (changed) {
+            GamepadInputHandler.syncVirtualCursorToFocus(screen);
+        }
+        return changed;
     }
 
     public static void notifyJoystickPointerActivity() {
@@ -164,7 +164,11 @@ public final class UiInputModeController {
 
         if (!ScreenFocusController.hasNavigationFocus(screen)) {
             ScreenFocusController.clearFocusState(screen);
-            ScreenFocusController.initializeFocusFromPointer(screen, minecraft);
+            if (screen == state().observedScreen()) {
+                ScreenFocusController.initializeFocusFromPointer(screen, minecraft);
+            } else {
+                WidgetSoundRouter.withoutFocusAndHover(() -> ScreenFocusController.completeFocusedContainerPath(screen));
+            }
         }
         state().setFocusNavigationActive(true);
         GamepadInputHandler.syncVirtualCursorToFocus(screen);

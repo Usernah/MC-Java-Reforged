@@ -29,24 +29,59 @@ final class ScreenFocusController {
     private ScreenFocusController() {
     }
 
-    static void completeFocusedContainerPath(@Nullable GuiEventListener listener) {
-        if (listener instanceof AbstractContainerScreen<?> containerScreen
+    static void completeFocusedContainerPath(Screen screen) {
+        if (screen instanceof AbstractContainerScreen<?> containerScreen
                 && ContainerItemSlotFocusController.isVanillaItemSlotFocusActive(containerScreen)) {
             return;
         }
 
-        GuiEventListener current = listener;
+        GuiEventListener current = screen;
         while (current instanceof ContainerEventHandler container) {
             GuiEventListener focused = container.getFocused();
+            if (focused != null && !container.children().contains(focused)) {
+                container.setFocused(null);
+                focused = null;
+            }
             if (focused == null) {
-                ComponentPath initialPath = resolveInitialFocusPath(container);
+                ComponentPath initialPath = container == screen
+                    ? firstScreenFocusPath(screen)
+                    : resolveInitialFocusPath(container);
                 if (initialPath != null) {
                     initialPath.applyFocus(true);
+                    return;
                 }
-                return;
+                break;
             }
             current = focused;
         }
+        if (current != screen && !isFocusableLeaf(current)) {
+            screen.setFocused(null);
+            applyFocusPath(screen, firstScreenFocusPath(screen));
+        }
+    }
+
+    @Nullable
+    private static ComponentPath firstScreenFocusPath(Screen screen) {
+        ComponentPath bestPath = null;
+        ScreenRectangle bestBounds = null;
+        for (GuiEventListener listener : resolveTopLevelFocusableListeners(screen)) {
+            ComponentPath path = resolveInitialFocusPath(listener);
+            GuiEventListener leaf = extractFocusedLeaf(path);
+            if (!isFocusableLeaf(leaf)) {
+                continue;
+            }
+            ScreenRectangle bounds = resolveListenerRectangle(leaf);
+            if (isRectangleEmpty(bounds) || bounds.right() <= 0 || bounds.bottom() <= 0
+                    || bounds.left() >= screen.width || bounds.top() >= screen.height) {
+                continue;
+            }
+            if (bestBounds == null || bounds.top() < bestBounds.top()
+                    || (bounds.top() == bestBounds.top() && bounds.left() < bestBounds.left())) {
+                bestBounds = bounds;
+                bestPath = ComponentPath.path(screen, path);
+            }
+        }
+        return bestPath;
     }
 
     static void clearFocusState(@Nullable Screen screen) {

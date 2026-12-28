@@ -1,5 +1,6 @@
 package net.jr.client.sound.action;
 
+import net.jr.client.ui.screen.DslScreenBridge;
 import net.jr.registry.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -41,11 +42,13 @@ public final class WidgetSoundRouter {
     }
 
     public static boolean focusAndHoverMuted() {
-        return Boolean.TRUE.equals(MUTE_FOCUS_AND_HOVER.get());
+        return Boolean.TRUE.equals(MUTE_FOCUS_AND_HOVER.get())
+            || Minecraft.getInstance().gui.screen() instanceof DslScreenBridge bridge
+                && bridge.javaReforged$isFirstWidgetFrame();
     }
 
     public static void withoutFocusAndHover(Runnable action) {
-        if (focusAndHoverMuted()) {
+        if (Boolean.TRUE.equals(MUTE_FOCUS_AND_HOVER.get())) {
             action.run();
             return;
         }

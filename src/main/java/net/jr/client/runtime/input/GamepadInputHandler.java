@@ -551,7 +551,6 @@ public final class GamepadInputHandler {
 
     static void dispatchFocusNavigation(Screen screen, int keyCode) {
         if (UiInputModeController.prepareForFocusNavigation(keyCode)) {
-            syncVirtualCursorToFocusedComponent(screen);
             screen.afterKeyboardAction();
             return;
         }

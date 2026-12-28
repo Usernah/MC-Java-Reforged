@@ -31,6 +31,11 @@ public abstract class ScreenMixin implements DslScreenBridge, DslHostBridge {
     @Unique
     private boolean javaReforged$firstWidgetFrame = true;
 
+    @Override
+    public boolean javaReforged$isFirstWidgetFrame() {
+        return this.javaReforged$firstWidgetFrame;
+    }
+
     @Shadow
     protected abstract <T extends GuiEventListener & NarratableEntry> T addWidget(T widget);
 
@@ -74,6 +79,10 @@ public abstract class ScreenMixin implements DslScreenBridge, DslHostBridge {
 
     @Unique
     private void javaReforged$resetDslContexts() {
+        if (this.javaReforged$dslContext != null || ((Object)this instanceof DslContainerBridge bridge
+                && bridge.javaReforged$peekDslContainerContext() != null)) {
+            ((Screen)(Object)this).setFocused(null);
+        }
         this.javaReforged$closeDslContext();
         if ((Object)this instanceof DslContainerBridge containerBridge) {
             containerBridge.javaReforged$closeDslContainerContext();

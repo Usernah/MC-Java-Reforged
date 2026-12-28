@@ -18,6 +18,7 @@ import net.jr.client.components.widgets.recipe.RecipeGridElement;
 import net.jr.client.components.widgets.recipe.RecipeSlotElement;
 import net.jr.client.components.widgets.recipe.RecipeSlotStyle;
 import net.jr.client.components.widgets.recipe.RecipeVariantView;
+import net.jr.client.runtime.input.GamepadInputHandler;
 import net.jr.client.ui.navigation.UiInputBinding;
 import net.jr.client.ui.navigation.UiInputModeController;
 import net.jr.client.ui.cursor.CursorMagnetTarget;
@@ -465,7 +466,7 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
 
     @Override
     public final boolean shouldShowCursorDuringFocus() {
-        return this.focusRegion == FocusRegion.RECIPES;
+        return true;
     }
 
     @Override
@@ -1044,6 +1045,10 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
 
     private boolean assignFirstRecipeFocusAndMoveCursor() {
         this.returnCraftingGridItemsToInventory();
+        return this.focusFirstVisibleRecipe();
+    }
+
+    private boolean focusFirstVisibleRecipe() {
         if (this.recipeGrid == null || !this.recipeGrid.focusFirstEntry()) {
             if (this.recipeGrid != null) {
                 this.recipeGrid.clearEntryFocus();
@@ -1110,17 +1115,21 @@ public abstract class AbstractCraftingScreen<M extends AbstractContainerMenu>
         if (this.recipeGrid == null) {
             return;
         }
-        this.focusRegion = FocusRegion.RECIPES;
         RecipeSlotElement recipeSlot = this.recipeGrid.previewedRecipeSlot(
                 Cursor.x(),
                 Cursor.y(),
                 false
         );
         if (recipeSlot == null) {
+            if (UiInputModeController.isFocusNavigationActive()) {
+                this.focusFirstVisibleRecipe();
+            }
             return;
         }
+        this.focusRegion = FocusRegion.RECIPES;
         this.recipeGrid.setFocused(recipeSlot);
         this.setFocused(this.recipeGrid);
+        GamepadInputHandler.syncVirtualCursorToFocus(this);
     }
 
     private void enterInventoryFocus() {

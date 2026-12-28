@@ -72,16 +72,13 @@ public final class CursorRenderer {
         if (minecraft == null || minecraft.gui.screen() == null || minecraft.gui.overlay() != null) {
             return false;
         }
-        return slotWantsReplacementCursor(minecraft)
+        return slotWantsReplacementCursor()
             && (!UiInputModeController.isFocusNavigationActive() || UiInputModeController.shouldShowCursorDuringFocus());
     }
 
-    private static boolean slotWantsReplacementCursor(Minecraft minecraft) {
-        if (minecraft == null || minecraft.gui.screen() == null) {
-            return false;
-        }
-        return GamepadInputHandler.isControllerCursorActive()
-            && InputApi.isGamepadConnected();
+    private static boolean slotWantsReplacementCursor() {
+        return GamepadInputHandler.isControllerCursorActive() && InputApi.isGamepadConnected()
+            || GamepadInputHandler.isFocusSlotCursorActive() && UiInputModeController.shouldShowCursorDuringFocus();
     }
 
     private static boolean slotWantsSystemCursorHidden(Minecraft minecraft) {
@@ -89,8 +86,7 @@ public final class CursorRenderer {
             return true;
         }
 
-        return GamepadInputHandler.isControllerCursorActive()
-                && InputApi.isGamepadConnected();
+        return slotWantsReplacementCursor();
     }
 
     private static CursorPosition resolveCursorPosition(Minecraft minecraft) {
