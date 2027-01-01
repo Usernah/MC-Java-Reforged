@@ -4,7 +4,7 @@
 @@def button_height = ::BUTTON.height
 @@def gap = ::OPTIONS_CONTROLS.grid_gap
 @@def grid_x = ::OPTIONS_CONTROLS.grid_x
-@@def search_padding = if (${is.small}) 14 else 8
+@@def search_padding = 14
 @@def label_scale = ::OPTIONS_CONTROLS.label_scale
 @@def options_y = ::OPTIONS_CONTROLS.grid_y
 @@def clip_padding = ::OPTIONS_CONTROLS.clip_padding
@@ -26,7 +26,7 @@ screen {
             anchor: top_center
             safe_zone: true
             x: @grid_x
-            y: if (${is.small}) 84 else 48
+            y: 84
             align: center
             color: ::TEXT_BASE.text_color
             shadow_color: ::TEXT_BASE.shadow_color
@@ -48,7 +48,7 @@ screen {
                 h: @row_height
                 max_length: 64
                 text_x: @search_padding
-                text_y: if (${is.small}) 14 else 10
+                text_y: 14
                 text_scale: @label_scale
                 font: ${fonts.java_reforged.minecraft_sevenv4}
                 visible_text_width: mat((@widget_width - 2 * @search_padding) / @label_scale)
@@ -111,7 +111,7 @@ screen {
                     ::BUTTON.vanilla_label_center_offset, entry.active, if (entry.hovered or entry.focused) true else false)
                 if (entry.selected) {
                     ::GRAPHICS.check_icon(
-                        if (${is.small}) 7 else 4, mat((entry.height - ::OPTIONS_CONTROLS.row_height) / 2),
+                        7, mat((entry.height - ::OPTIONS_CONTROLS.row_height) / 2),
                         ::OPTIONS_CONTROLS.row_height, ::OPTIONS_CONTROLS.row_height, 1
                     )
                 }

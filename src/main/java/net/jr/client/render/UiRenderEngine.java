@@ -1493,11 +1493,11 @@ public final class UiRenderEngine {
 
             double combinedScale = Math.abs(this.scale) * pixelDensity;
             if (!Double.isFinite(combinedScale) || combinedScale <= 0.0D) {
-                return 0.5F;
+                return 0.6F;
             }
             int physicalOffset = Math.max(
                 1,
-                (int)Math.round(0.5D * combinedScale)
+                (int)Math.round(0.6D * combinedScale)
             );
             return (float)(physicalOffset / combinedScale);
         }

@@ -10,8 +10,8 @@ screen {
             anchor: bottom_center
             safe_zone: true
             x: 0
-            y: if (${is.small}) -60 else -34
-            w: if (${is.small}) 280 else 160
+            y: -60
+            w: 280
             h: ::BUTTON.height
             renderables {
                 ::BUTTON.main_button_white("controls.java_reforged.calibration.skip")

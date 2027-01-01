@@ -17,8 +17,8 @@ out vec4 fragColor;
 
 const float MIN_FOOTPRINT = 1.0 / 256.0;
 const int MAX_FOOTPRINT = 8;
-const float FLAT_HALF_WIDTH = 0.5;
-const float SMOOTHING_STRENGTH = 0.8;
+const float FLAT_HALF_WIDTH = 0.2;
+const float SMOOTHING_STRENGTH = 0.2;
 
 vec4 fetchClamped(ivec2 position, ivec2 maximumPosition) {
     return texelFetch(Sampler0, clamp(position, ivec2(0), maximumPosition), 0);

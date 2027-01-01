@@ -19,7 +19,7 @@
   @@var text_width = mat(&panel_width - 64)
   @@var bar_width = if (&text_width < 728) &text_width else 728
   @@var relative_panel_y = mat(${viewport.height} * 0.46 - &bar_top)
-  @@var panel_min_y = if (${is.small}) 184 else 242
+  @@var panel_min_y = 184
   @@var panel_y = if (&relative_panel_y < &panel_min_y) &panel_min_y else &relative_panel_y
   @@var title_height = 40
   @@var title_y = mat(&panel_y + &bar_top - &title_height - 4)
@@ -35,7 +35,8 @@
       align: center
       scale: 4
       color: ::TEXT_BASE.text_color
-      outline: ::TEXT_BASE.outline_color
+      shadow_color: ::TEXT_BASE.shadow_color
+      legacy_shadow: true
     }
   }
 

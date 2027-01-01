@@ -1,11 +1,5 @@
 @@blueprint render() {
-    if (${is.small}) {
-        @render_in(0, 25, 358, 90, 0, 74, 179, 23)
-    }
-
-    if (not ${is.small}) {
-        @render_in(0, 37, 537, 135, 0, 111, 268, 34)
-    }
+    @render_in(0, 25, 358, 90, 0, 74, 179, 23)
 }
 
 

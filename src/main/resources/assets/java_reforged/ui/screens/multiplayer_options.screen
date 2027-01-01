@@ -1,7 +1,7 @@
 @@def row_height = ::OPTIONS_CONTROLS.row_height
 @@def option_width = ::OPTIONS_CONTROLS.option_width
 @@def label_scale = ::OPTIONS_CONTROLS.label_scale
-@@def padding = if (${is.small}) 14 else 8
+@@def padding = 14
 @@def port_x = mat(@option_width / 2)
 
 screen {
@@ -17,7 +17,7 @@ screen {
                 h: @row_height
                 max_length: 5
                 text_x: @port_x
-                text_y: if (${is.small}) 14 else 10
+                text_y: 14
                 text_scale: @label_scale
                 font: ${fonts.java_reforged.minecraft_sevenv4}
                 visible_text_width: mat((@option_width - @port_x - @padding) / @label_scale)
@@ -62,7 +62,7 @@ screen {
                 anchor: top_center
                 safe_zone: true
                 x: ::OPTIONS_CONTROLS.grid_x
-                y: if (${is.small}) 82 else 47
+                y: 82
                 align: center
                 color: ::TEXT_BASE.invalid_input_color
                 shadow_color: ::TEXT_BASE.invalid_input_shadow_color

@@ -12,15 +12,15 @@ screen {
             anchor: top_center
             safe_zone: true
             x: 0
-            y: if (${is.small}) 100 else 57
-            w: if (${is.small}) 999 else 571
-            h: if (${is.small}) 417 else 238
+            y: 100
+            w: 999
+            h: 417
 
             renderables {
                 text {
                     literal: ${this.selected_name}
                     x: mat(${this.width} / 2)
-                    y: if (${is.small}) mat(${this.height} - 30) else mat(${this.height} - 15)
+                    y: mat(${this.height} - 30)
                     align: center
                     scale: ::OPTIONS_CONTROLS.label_scale
                     color: ::TEXT_BASE.text_color

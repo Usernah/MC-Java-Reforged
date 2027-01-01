@@ -1,16 +1,16 @@
-@@def width = if (${is.small}) 519 else 305
-@@def height = if (${is.small}) 63 else 36
-@@def label_scale = if (${is.small}) 4 else 3
-@@def label_center_offset = if (${is.small}) 14 else 8
-@@def vanilla_label_center_offset = if (${is.small}) 18 else 13
+@@def width = 519
+@@def height = 63
+@@def label_scale = 4
+@@def label_center_offset = 14
+@@def vanilla_label_center_offset = 18
 
 @@blueprint surface(w, h, highlighted) {
     ::GRAPHICS.button(0, 0, &w, &h)
     if (&highlighted) {
         ::GRAPHICS.button_hover(
-            if (${is.small}) -4 else -2, if (${is.small}) -4 else -2,
-            if (${is.small}) mat(&w + 8) else mat(&w + 4),
-            if (${is.small}) mat(&h + 8) else mat(&h + 4),
+            -4, -4,
+            mat(&w + 8),
+            mat(&h + 8),
             mat(0.6 + interpolate(0.4, 600, "ms"))
         )
         ::GRAPHICS.button_highlight(

@@ -1,8 +1,8 @@
 @@def button_width = ::BUTTON.width
 @@def button_height = ::BUTTON.height
-@@def row_gap = if (${is.small}) 11 else 6
-@@def title_scale = if (${is.small}) 7 else 4
-@@def message_scale = if (${is.small}) 4 else 3
+@@def row_gap = 11
+@@def title_scale = 7
+@@def message_scale = 4
 
 screen {
     background {
@@ -16,7 +16,7 @@ screen {
         text {
             literal: ${death.title}
             anchor: center
-            x: 0 y: if (${is.small}) -190 else -109
+            x: 0 y: -190
             align: center
             scale: @title_scale
             outline: #FF0F0F0F
@@ -27,7 +27,7 @@ screen {
             id: "death_cause"
             component: ${death.cause_component}
             anchor: center
-            x: 0 y: if (${is.small}) -105 else -60
+            x: 0 y: -105
             align: center
             scale: @message_scale
             shadow: true
@@ -37,7 +37,7 @@ screen {
             text {
                 component: ${death.score_component}
                 anchor: center
-                x: 0 y: if (${is.small}) -55 else -32
+                x: 0 y: -55
                 align: center
                 scale: @message_scale
                 shadow: true
@@ -46,7 +46,7 @@ screen {
 
         grid {
             anchor: center
-            x: 0 y: if (${is.small}) 60 else 34
+            x: 0 y: 60
             columns: 1
             horizontal_gap: 0
             vertical_gap: @row_gap

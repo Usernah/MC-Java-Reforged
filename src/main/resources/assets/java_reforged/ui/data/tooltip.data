@@ -1,8 +1,8 @@
 tooltip_scale: 1
 text_scale: 3
-line_padding: if (${is.small}) 8 else 0
+line_padding: 8
 focus_padding: 8
-background_padding: if (${is.small}) 10 else 10
+background_padding: 10
 background_y_offset: -4
 background_config: if (${ui.fhd}) "fhd" else "hd"
 

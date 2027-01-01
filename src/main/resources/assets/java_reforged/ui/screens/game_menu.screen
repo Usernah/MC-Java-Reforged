@@ -1,18 +1,13 @@
 @@def button_width = ::BUTTON.width
 @@def button_height = ::BUTTON.height
-@@def row_gap = if (${is.small}) 11 else 6
+@@def row_gap = 11
 
 screen {
     background {
         rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #D9131313 }
     }
     content {
-        if (${is.small}) {
-            ::LOGO_RENDER.render_in(0, 44, 627, 158, 0, 130, 313, 40)
-        }
-        if (not ${is.small}) {
-            ::LOGO_RENDER.render()
-        }
+        ::LOGO_RENDER.render_in(0, 44, 627, 158, 0, 130, 313, 40)
 
         grid {
             x: 0

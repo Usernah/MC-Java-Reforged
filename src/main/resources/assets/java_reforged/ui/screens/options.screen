@@ -1,14 +1,14 @@
 @@def button_height = ::BUTTON.height
-@@def column_gap = if (${is.small}) 28 else 16
-@@def row_gap = if (${is.small}) 11 else 6
-@@def side_padding = if (${is.small}) 35 else 20
+@@def column_gap = 28
+@@def row_gap = 11
+@@def side_padding = 35
 @@def available_grid_width = ::OPTIONS_CONTROLS.available_grid_width
-@@def grid_width = if (${is.small}) if (@available_grid_width < 1009) @available_grid_width else 1009 else 577
+@@def grid_width = if (@available_grid_width < 1009) @available_grid_width else 1009
 @@def column_space = mat(@grid_width - @column_gap - 1)
 @@def button_width = mat((@column_space - @column_space % 2) / 2)
-@@def title_height = if (${is.small}) 74 else 42
+@@def title_height = 74
 @@def panel_width = mat(@button_width * 2 + @column_gap + @side_padding * 2)
-@@def body_height = if (${is.small}) 350 else 200
+@@def body_height = 350
 
 screen {
     background {

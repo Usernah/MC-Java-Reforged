@@ -32,11 +32,11 @@
 @@def default_shadow_color = @shadow_color
 @@def inventory_title_color = @title_color
 
-@@def default_scale = if (not ${is.small}) 2 else 1
+@@def default_scale = 1
 @@def default_font = ${global.font}
-@@def default_legacy_shadow = ${is.small}
+@@def default_legacy_shadow = true
 @@def default_shadow = if (not @default_legacy_shadow) true else false
-@@def label_scroll_padding = if (${is.small}) 32 else 18
+@@def label_scroll_padding = 32
 @@def label_scroll_speed = 25
 @@def label_scroll_pause = 1000
 

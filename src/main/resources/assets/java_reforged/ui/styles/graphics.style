@@ -403,7 +403,7 @@
 }
 
 @@blueprint draft_report(w, h) {
-    @@var size = if (${is.small}) 26 else 15
+    @@var size = 26
     @sprite(::ASSETS.draft_report, mat(&w - &size - 4), mat((&h - &size) / 2), &size, &size)
 }
 

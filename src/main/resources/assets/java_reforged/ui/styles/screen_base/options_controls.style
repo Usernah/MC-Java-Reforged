@@ -1,36 +1,36 @@
-@@def row_height = if (${is.small}) 49 else 28
-@@def grid_x = if (${is.small}) 9 else 5
-@@def header_height = if (${is.small}) 80 else 46
-@@def footer_height = if (${is.small}) 77 else 44
+@@def row_height = 49
+@@def grid_x = 9
+@@def header_height = 80
+@@def footer_height = 77
 @@def panel_y = mat(element("options_header").resolved_y + @header_height)
 @@def panel_bottom = mat(element("options_footer").resolved_y)
 @@def available_panel_height = mat(@panel_bottom - @panel_y)
 @@def panel_height = if (@available_panel_height > 0) @available_panel_height else 1
-@@def grid_inset = if (${is.small}) 29 else 16
+@@def grid_inset = 29
 @@def grid_y = mat(@panel_y + @grid_inset)
 @@def viewport_inner_width = mat(${viewport.width} - 70)
 @@def available_grid_width = if (@viewport_inner_width > 571) @viewport_inner_width else 571
-@@def grid_width = if (${is.small}) if (@available_grid_width < 999) @available_grid_width else 999 else 571
-@@def grid_gap = if (${is.small}) 12 else 7
-@@def clip_padding = if (${is.small}) 14 else 8
+@@def grid_width = if (@available_grid_width < 999) @available_grid_width else 999
+@@def grid_gap = 12
+@@def clip_padding = 14
 @@def grid_bottom = mat(@panel_bottom - @grid_inset + @clip_padding)
 @@def available_grid_height = mat(@grid_bottom - @grid_y - @clip_padding)
 @@def grid_height = if (@available_grid_height > 0) @available_grid_height else 1
 @@def option_columns = 1
 @@def background_color = #A6080808
-@@def widget_width_reduction = if (${is.small}) 35 else 20
-@@def scrollbar_width = if (${is.small}) 14 else 8
-@@def scrollbar_handle_height = if (${is.small}) 39 else 22
-@@def title_offset_y = if (${is.small}) 36 else 13
+@@def widget_width_reduction = 35
+@@def scrollbar_width = 14
+@@def scrollbar_handle_height = 39
+@@def title_offset_y = 36
 @@def title_scale = 3
-@@def label_scale = if (${is.small}) 3 else 1
-@@def label_center_offset = if (${is.small}) 12 else 4
-@@def focus_offset = if (${is.small}) 2 else 1
-@@def toggle_label_x = if (${is.small}) 60 else 34
-@@def toggle_label_padding = if (${is.small}) 14 else 8
-@@def slider_handle_w = if (${is.small}) 28 else 16
+@@def label_scale = 3
+@@def label_center_offset = 12
+@@def focus_offset = 2
+@@def toggle_label_x = 60
+@@def toggle_label_padding = 14
+@@def slider_handle_w = 28
 @@def slider_text_padding = ::TEXT_BASE.label_scroll_padding
-@@def slider_label_offset = if (${is.small}) 12 else 6
+@@def slider_label_offset = 12
 @@def text_scroll_speed = ::TEXT_BASE.label_scroll_speed
 @@def text_scroll_pause = ::TEXT_BASE.label_scroll_pause
 @@def row_width = mat(@grid_width - @widget_width_reduction)
@@ -120,9 +120,9 @@
                 if (${this.focused} or ${this.hovered}) mat(0.6 + interpolate(0.4, 600, "ms")) else 1.0
             )
             ::GRAPHICS.button_hover(
-                if ( ${is.small}) -4 else -2, if ( ${is.small}) -4 else -2,
-                if (${is.small}) mat(::OPTIONS_CONTROLS.row_height + 8) else mat(::OPTIONS_CONTROLS.row_height + 4),
-                if (${is.small}) mat(::OPTIONS_CONTROLS.row_height + 8) else mat(::OPTIONS_CONTROLS.row_height + 4),
+                -4, -4,
+                mat(::OPTIONS_CONTROLS.row_height + 8),
+                mat(::OPTIONS_CONTROLS.row_height + 8),
                 if (${this.focused} or ${this.hovered}) mat(0.6 + interpolate(0.4, 600, "ms")) else 1.0
             )
                }
@@ -174,15 +174,15 @@
                 if (${this.focused} or ${this.hovered}) mat(0.6 + interpolate(0.4, 600, "ms")) else 1.0
             )
             ::GRAPHICS.button_hover(
-                if ( ${is.small}) -4 else -2, if ( ${is.small}) -4 else -2,
-                if ( ${is.small}) mat(${this.width} + 8) else mat(${this.width} + 4),
-                if ( ${is.small}) mat(${this.height} + 8) else mat(${this.height} + 4),
+                -4, -4,
+                mat(${this.width} + 8),
+                mat(${this.height} + 8),
                 if (${this.focused} or ${this.hovered}) mat(0.6 + interpolate(0.4, 600, "ms")) else 1.0
             )
                }
             ::GRAPHICS.button(
-                mat((${this.width} - ${this.handle_width}) * ${this.progress}), if (${is.small}) -7 else -4,
-                ::OPTIONS_CONTROLS.slider_handle_w, if (${is.small}) 63 else 36
+                mat((${this.width} - ${this.handle_width}) * ${this.progress}), -7,
+                ::OPTIONS_CONTROLS.slider_handle_w, 63
             )
             if (${this.value_text} == "") {
                 text {
@@ -241,13 +241,13 @@
     button {
         id: &id
         w: @row_width
-        h: if (${is.small}) 35 else 20
+        h: 35
         column_span: @option_columns
         renderables {
             text {
                 translatable: &label
                 x: 0
-                y: if (${is.small}) 6 else 5
+                y: 6
                 color: ::TEXT_BASE.text_color
                 shadow_color: ::TEXT_BASE.shadow_color
                 font: ${fonts.java_reforged.minecraft_sevenv4}
@@ -276,7 +276,7 @@
             anchor: top_center
             safe_zone: true
             x: 0
-            y: if (${is.small}) 82 else 47
+            y: 82
             align: center
             color: ::TEXT_BASE.focus_color
             shadow_color: ::TEXT_BASE.shadow_color
@@ -292,14 +292,14 @@
         focusable: false
         anchor: top_left
         safe_zone: true
-        x: if (${is.small}) 18 else 10
-        y: if (${is.small}) 14 else 8
-        w: if (${is.small}) 40 else 23
-        h: if (${is.small}) 40 else 23
+        x: 18
+        y: 14
+        w: 40
+        h: 40
         renderables {
             ::GRAPHICS.back_icon(
-                if (${is.small}) 2 else 1, if (${is.small}) 2 else 1, if (${is.small}) 36 else 21,
-                if (${is.small}) 36 else 21, ${this.active}
+                2, 2, 36,
+                36, ${this.active}
             )
         }
     }
