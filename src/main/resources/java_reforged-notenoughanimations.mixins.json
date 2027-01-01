@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "net.jr.mixin.compat.notenoughanimations",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "PlayerTransformerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
