@@ -102,10 +102,6 @@ sourceSets {
     main {
         runtimeClasspath += sourceSets.transformService.output
     }
-    test {
-        compileClasspath += sourceSets.main.compileClasspath
-        runtimeClasspath += sourceSets.main.runtimeClasspath
-    }
 }
 
 def transformServiceJar = tasks.register('transformServiceJar', Jar) {
@@ -226,10 +222,6 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 
 dependencies {
-    testImplementation platform('org.junit:junit-bom:5.11.4')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-
     // FML 11 replaced ModLauncher's launch plugins with class processors.
     // The loader is already supplied by NeoForge at runtime; this is API-only.
     transformServiceCompileOnly "net.neoforged.fancymodloader:loader:11.0.13"
@@ -294,10 +286,6 @@ dependencies {
     // For more info:
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
-}
-
-tasks.named('test', Test).configure {
-    useJUnitPlatform()
 }
 
 tasks.register('copySdlNatives', Copy) {
