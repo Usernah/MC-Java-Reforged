@@ -1,21 +1,28 @@
 @@def row_height = if (${is.small}) 49 else 28
 @@def grid_x = if (${is.small}) 9 else 5
-@@def grid_y = if (${is.small}) 109 else 62
+@@def header_height = if (${is.small}) 80 else 46
+@@def footer_height = if (${is.small}) 77 else 44
+@@def panel_y = mat(element("options_header").resolved_y + @header_height)
+@@def panel_bottom = mat(element("options_footer").resolved_y)
+@@def available_panel_height = mat(@panel_bottom - @panel_y)
+@@def panel_height = if (@available_panel_height > 0) @available_panel_height else 1
+@@def grid_inset = if (${is.small}) 29 else 16
+@@def grid_y = mat(@panel_y + @grid_inset)
 @@def viewport_inner_width = mat(${viewport.width} - 70)
 @@def available_grid_width = if (@viewport_inner_width > 571) @viewport_inner_width else 571
 @@def grid_width = if (${is.small}) if (@available_grid_width < 999) @available_grid_width else 999 else 571
 @@def grid_gap = if (${is.small}) 12 else 7
 @@def clip_padding = if (${is.small}) 14 else 8
-@@def bottom_bar_height = if (${is.small}) 102 else 58
-@@def bottom_bar_offset = if (${is.small}) 25 else 14
-@@def grid_bottom = mat(${viewport.height} - (@bottom_bar_height - @bottom_bar_offset))
+@@def grid_bottom = mat(@panel_bottom - @grid_inset + @clip_padding)
 @@def available_grid_height = mat(@grid_bottom - @grid_y - @clip_padding)
 @@def grid_height = if (@available_grid_height > 0) @available_grid_height else 1
 @@def option_columns = 1
+@@def background_color = #A6080808
 @@def widget_width_reduction = if (${is.small}) 35 else 20
 @@def scrollbar_width = if (${is.small}) 14 else 8
 @@def scrollbar_handle_height = if (${is.small}) 39 else 22
-@@def title_scale = if (${is.small}) 3 else 2
+@@def title_offset_y = if (${is.small}) 36 else 13
+@@def title_scale = 3
 @@def label_scale = if (${is.small}) 3 else 1
 @@def label_center_offset = if (${is.small}) 12 else 4
 @@def focus_offset = if (${is.small}) 2 else 1
@@ -28,6 +35,34 @@
 @@def text_scroll_pause = ::TEXT_BASE.label_scroll_pause
 @@def row_width = mat(@grid_width - @widget_width_reduction)
 @@def option_width = mat((@grid_width - (@option_columns - 1) * @grid_gap) / @option_columns - @widget_width_reduction)
+
+@@blueprint list_background() {
+    rectangle {
+        x: 0 y: 0
+        w: ${viewport.width} h: ${viewport.height}
+        color: @background_color
+    }
+    blur: true
+    canvas {
+        id: "options_header"
+        anchor: top_center
+        safe_zone: true
+        x: 0 y: 0
+        w: ${viewport.width} h: @header_height
+        content {}
+    }
+    canvas {
+        id: "options_footer"
+        anchor: bottom_center
+        safe_zone: true
+        x: 0 y: 0
+        w: ${viewport.width} h: @footer_height
+        content {}
+    }
+    ::GRAPHICS.separator(
+        0, ::OPTIONS_CONTROLS.panel_y, ${viewport.width}, ::OPTIONS_CONTROLS.panel_height, none
+    )
+}
 
 @@blueprint page(title) {
     @header(&title)
@@ -49,28 +84,21 @@
 }
 
 @@blueprint header(title) {
-    @header_with_shadow(&title, false)
+    @header_with_shadow(&title, true)
 }
 
 @@blueprint header_with_shadow(title, legacy_shadow) {
-    ::GRAPHICS.anchored_panel(
-        0, if (${is.small}) -11 else -6, if (${is.small}) 2415 else 1380,
-        if (${is.small}) 91 else 52, top_center
-    )
-    ::GRAPHICS.background_panel(
-        0, ::OPTIONS_CONTROLS.bottom_bar_offset, if (${is.small}) 2415 else 1380,
-        ::OPTIONS_CONTROLS.bottom_bar_height, bottom_center
-    )
     text {
         translatable: &title
         anchor: top_center
         x: 0
-        y: if (${is.small}) 19 else 11
+        y: mat(element("options_header").resolved_y + @title_offset_y)
         align: center
-        color: ::TEXT_BASE.title_color
-        font: ${fonts.java_reforged.minecraft_sevenv4}
+        color: ::TEXT_BASE.text_color
+        shadow_color: ::TEXT_BASE.shadow_color
+        font: ${fonts.java_reforged.minecraft_ten}
         scale: @title_scale
-        shadow: false
+        shadow: true
         legacy_shadow: &legacy_shadow
     }
 }
@@ -246,6 +274,7 @@
         text {
             translatable: "options.restartRequired"
             anchor: top_center
+            safe_zone: true
             x: 0
             y: if (${is.small}) 82 else 47
             align: center
@@ -261,6 +290,8 @@
     button {
         id: "done"
         focusable: false
+        anchor: top_left
+        safe_zone: true
         x: if (${is.small}) 18 else 10
         y: if (${is.small}) 14 else 8
         w: if (${is.small}) 40 else 23

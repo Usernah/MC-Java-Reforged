@@ -10,7 +10,7 @@ container {
         item_slots {
             id: "menu"
             map: "dispenser"
-            background { ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height}) }
+            ::GRAPHICS.item_slot()
 
             grid {
                 group: "generic_x9"

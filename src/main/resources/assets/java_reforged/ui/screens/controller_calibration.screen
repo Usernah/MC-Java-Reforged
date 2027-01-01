@@ -1,6 +1,6 @@
 screen {
     background {
-        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+        ::OPTIONS_CONTROLS.list_background()
     }
     content {
         ::OPTIONS_CONTROLS.header("controls.java_reforged.calibration.title")
@@ -8,6 +8,7 @@ screen {
         button {
             id: "skip"
             anchor: bottom_center
+            safe_zone: true
             x: 0
             y: if (${is.small}) -60 else -34
             w: if (${is.small}) 280 else 160

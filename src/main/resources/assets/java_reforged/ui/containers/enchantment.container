@@ -35,10 +35,7 @@ container {
         item_slots {
             id: "menu"
             map: "enchantment"
-
-            background {
-                ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height})
-            }
+            ::GRAPHICS.item_slot()
 
             point {
                 group: "enchantment_item"

@@ -57,6 +57,7 @@ container {
         item_slots {
             id: "menu"
             map: "loom"
+            ::GRAPHICS.item_slot()
             @loom_input(0, 26, ::ASSETS.loom_banner_slot)
             @loom_input(1, 104, ::ASSETS.loom_dye_slot)
             @loom_input(2, 182, ::ASSETS.loom_pattern_slot)

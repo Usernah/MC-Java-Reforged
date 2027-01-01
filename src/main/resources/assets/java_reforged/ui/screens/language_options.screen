@@ -15,7 +15,7 @@
 
 screen {
     background {
-        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+        ::OPTIONS_CONTROLS.list_background()
     }
     content {
         ::OPTIONS_CONTROLS.header("options.language.title")
@@ -24,6 +24,7 @@ screen {
         text {
             translatable: "options.languageAccuracyWarning"
             anchor: top_center
+            safe_zone: true
             x: @grid_x
             y: if (${is.small}) 84 else 48
             align: center

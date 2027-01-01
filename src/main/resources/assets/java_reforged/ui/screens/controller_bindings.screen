@@ -7,10 +7,8 @@
 @@def grid_width = ::OPTIONS_CONTROLS.grid_width
 @@def button_width = if (${is.small}) mat(@grid_width - 159) else 480
 @@def grid_y = ::OPTIONS_CONTROLS.grid_y
-@@def grid_bottom = ::OPTIONS_CONTROLS.grid_bottom
 @@def clip_padding = if (${is.small}) 5 else 3
-@@def available_grid_height = mat(@grid_bottom - @grid_y - @clip_padding)
-@@def grid_height = if (@available_grid_height > 0) @available_grid_height else 1
+@@def grid_height = ::OPTIONS_CONTROLS.grid_height
 
 @@blueprint menu_button(id, label) {
     button {
@@ -98,7 +96,7 @@
 
 screen {
     background {
-        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+        ::OPTIONS_CONTROLS.list_background()
     }
 
     content {
@@ -147,6 +145,7 @@ screen {
             text {
                 translatable: "controls.java_reforged.capture_hint"
                 anchor: top_center
+                safe_zone: true
                 x: 0
                 y: if (${is.small}) 82 else 47
                 align: center

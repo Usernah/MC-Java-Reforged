@@ -21,6 +21,7 @@ import net.jr.client.ui.dsl.UiCompiledDocument.ConditionalRenderableDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.CollectionDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.DataContext;
 import net.jr.client.ui.dsl.UiCompiledDocument.EntryDefinition;
+import net.jr.client.ui.dsl.UiCompiledDocument.BlurDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.GridDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.LoadingBarDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.ScrollbarDefinition;
@@ -428,6 +429,13 @@ public abstract class DslUiContext<F extends UiFile> implements AutoCloseable {
         float originY,
         VisualElementsInterface layoutParent
     ) {
+            if (entry instanceof BlurDefinition blur) {
+                if (blur.enabled().resolve(context)) {
+                    graphics.nextStratum();
+                    ((DslHostBridge)this.host).javaReforged$extractBlurredBackground(graphics);
+                }
+                return;
+            }
             if (entry instanceof CollectionDefinition collection) {
                 List<?> rows = collectionRows(collection, context);
                 for (int index = 0; index < rows.size(); index++) {

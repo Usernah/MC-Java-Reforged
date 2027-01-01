@@ -75,16 +75,19 @@ public final class ViewportGuiDimensions {
         }
     }
 
+    @Nullable
+    private static Screen screenForViewport(ViewportArea viewport) {
+        var slot = ClientRuntime.INSTANCE.viewports().slotForViewport(viewport.id());
+        return slot == null ? null : slot.screenState().screen();
+    }
+
     public static int width(ViewportArea viewport) {
         Integer activeWidth = activeWidthOrNull();
         if (activeWidth != null) {
             return activeWidth;
         }
 
-        Screen screen = ClientRuntime.INSTANCE.slots()
-            .slot(viewport.id())
-            .screenState()
-            .screen();
+        Screen screen = screenForViewport(viewport);
         return screen == null
             ? viewport.logicalGuiWidth()
             : ScreenFramebufferSpace.width(
@@ -101,10 +104,7 @@ public final class ViewportGuiDimensions {
             return activeHeight;
         }
 
-        Screen screen = ClientRuntime.INSTANCE.slots()
-            .slot(viewport.id())
-            .screenState()
-            .screen();
+        Screen screen = screenForViewport(viewport);
         return screen == null
             ? viewport.logicalGuiHeight()
             : ScreenFramebufferSpace.height(

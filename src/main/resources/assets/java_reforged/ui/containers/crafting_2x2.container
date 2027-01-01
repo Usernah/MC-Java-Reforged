@@ -1,5 +1,5 @@
 container {
-    ::CATALOG_CELLS.category_tabs(0, 51, 124, 96, -4, ::CATALOG_CELLS.crafting_tab_capacity, "horizontal")
+    ::CATALOG_CELLS.category_tabs(0, 49, 124, 96, -4, ::CATALOG_CELLS.crafting_tab_capacity, "horizontal")
 
     background {
         bounds {
@@ -55,10 +55,7 @@ container {
         item_slots {
             id: "menu"
             map: "survival_crafting"
-
-            background {
-                ::GRAPHICS.slot_fhd(0, 0, ${this.width}, ${this.height})
-            }
+            ::GRAPHICS.item_slot_config(0, 0, ${this.width}, ${this.height}, "fhd")
 
             grid {
                 group: "player_crafting_grid"
@@ -76,9 +73,7 @@ container {
                 y: 453
                 size: 88
                 item_size: 80
-                background {
-                    ::GRAPHICS.slot_alt_fhd(-2, -2, mat(${this.width} + 4), mat(${this.height} + 4))
-                }
+                ::GRAPHICS.item_slot_config(-2, -2, mat(${this.width} + 4), mat(${this.height} + 4), "fhd_alt")
             }
 
             grid {
@@ -141,7 +136,7 @@ container {
         }
 
         ::CATALOG_CELLS.recipe_grid(30, 202, 12, 2, 68, 68, 60, vertical(left)) {
-            ::CATALOG_CELLS.catalog_scrollbar(850, 0, 34, 136, 28, 44)
+            ::CATALOG_CELLS.catalog_scrollbar(853, -4, 28, 144, 28, 44)
         }
 
         @@collection {

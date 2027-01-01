@@ -106,6 +106,16 @@ public final class ViewportManager {
         return List.copyOf(result);
     }
 
+    @Nullable
+    public Slots slotForViewport(int viewportId) {
+        for (int slotId = 0; slotId < this.viewportIds.length; slotId++) {
+            if (this.presented[slotId] && this.viewportIds[slotId] == viewportId) {
+                return this.slots.slot(slotId);
+            }
+        }
+        return null;
+    }
+
     public int viewportId(int slotId) {
         ClientSlots.requireSlotId(slotId);
         if (!this.presented[slotId]) {

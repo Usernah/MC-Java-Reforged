@@ -9,8 +9,9 @@ screen {
             y: 0
             w: ${viewport.width}
             h: ${viewport.height}
-            color: #D9131313
+            color: ::OPTIONS_CONTROLS.background_color
         }
+        blur: true
     }
 
     content {

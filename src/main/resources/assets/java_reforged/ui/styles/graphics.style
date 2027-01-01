@@ -75,6 +75,22 @@
     @surface(::ASSETS.background_panel, &x, &y, &w, &h, &anchor, &config)
 }
 
+@@blueprint separator(x, y, w, h, anchor) {
+    @separator_config(&x, &y, &w, &h, &anchor, if (${ui.fhd}) "fhd" else "hd")
+}
+
+@@blueprint separator_hd(x, y, w, h, anchor) {
+    @separator_config(&x, &y, &w, &h, &anchor, "hd")
+}
+
+@@blueprint separator_fhd(x, y, w, h, anchor) {
+    @separator_config(&x, &y, &w, &h, &anchor, "fhd")
+}
+
+@@blueprint separator_config(x, y, w, h, anchor, config) {
+    @surface(::ASSETS.separator, &x, &y, &w, &h, &anchor, &config)
+}
+
 @@blueprint menu_panel(w, body_height, title_height) {
     @background_panel(0, 4, &w, mat(&body_height + 16), bottom_center)
     @anchored_panel(0, 0, &w, &title_height, top_center)
@@ -260,12 +276,61 @@
     @surface(&texture, &x, &y, &w, &h, none, &config)
 }
 
-@@blueprint slot_highlight(w, h, border) {
-    rectangle { x: 0 y: 0 w: &w h: &h color: #4dffffff }
-    rectangle { x: 0 y: 0 w: &w h: &border color: #ffffff }
-    rectangle { x: 0 y: mat(&h - &border) w: &w h: &border color: #ffffff }
-    rectangle { x: 0 y: &border w: &border h: mat(&h - 2 * &border) color: #ffffff }
-    rectangle { x: mat(&w - &border) y: &border w: &border h: mat(&h - 2 * &border) color: #ffffff }
+@@blueprint slot_hover(x, y, w, h) {
+    if (${ui.fhd}) {
+        @slot_hover_fhd(&x, &y, &w, &h)
+    }
+    if (not ${ui.fhd}) {
+        @slot_hover_hd(&x, &y, &w, &h)
+    }
+}
+
+@@blueprint slot_hover_hd(x, y, w, h) {
+    @slot_hover_config(&x, &y, &w, &h, "hd")
+}
+
+@@blueprint slot_hover_fhd(x, y, w, h) {
+    @slot_hover_config(&x, &y, &w, &h, "fhd")
+}
+
+@@blueprint slot_hover_alt(x, y, w, h) {
+    if (${ui.fhd}) {
+        @slot_hover_alt_fhd(&x, &y, &w, &h)
+    }
+    if (not ${ui.fhd}) {
+        @slot_hover_alt_hd(&x, &y, &w, &h)
+    }
+}
+
+@@blueprint slot_hover_alt_hd(x, y, w, h) {
+    @slot_hover_config(&x, &y, &w, &h, "hd_alt")
+}
+
+@@blueprint slot_hover_alt_fhd(x, y, w, h) {
+    @slot_hover_config(&x, &y, &w, &h, "fhd_alt")
+}
+
+@@blueprint slot_hover_config(x, y, w, h, config) {
+    @surface(::ASSETS.slot_hover, &x, &y, &w, &h, none, &config)
+}
+
+@@blueprint item_slot() {
+    @item_slot_config(0, 0, ${this.width}, ${this.height}, if (${ui.fhd}) "fhd" else "hd")
+}
+
+@@blueprint item_slot_alt() {
+    @item_slot_config(0, 0, ${this.width}, ${this.height}, if (${ui.fhd}) "fhd_alt" else "hd_alt")
+}
+
+@@blueprint item_slot_config(x, y, w, h, config) {
+    background {
+        @slot_config(&x, &y, &w, &h, &config)
+    }
+    highlight {
+        below {
+            @slot_hover_config(&x, &y, &w, &h, &config)
+        }
+    }
 }
 
 @@blueprint toast_panel(x, y, w, h) {

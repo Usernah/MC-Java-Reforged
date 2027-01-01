@@ -37,6 +37,7 @@ container {
         item_slots {
             id: "menu"
             map: "survival_inventory"
+            ::GRAPHICS.item_slot_alt()
 
             grid {
                 group: "player_hotbar"
@@ -46,10 +47,6 @@ container {
                 width: 68
                 height: 68
                 item_size: 60
-
-                background {
-                ::GRAPHICS.slot_alt(0,0,${this.width},${this.height})
-                }
             }
         }
 

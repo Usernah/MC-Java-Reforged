@@ -230,8 +230,10 @@ public final class OptionWidgetBinding<T> {
 
     private void display(T value, OptionInstance.TooltipSupplier<T> tooltip) {
         Component label = this.option.toString.apply(value);
-        if (!(label.getContents() instanceof TranslatableContents contents
-            && contents.getKey().equals("options.generic_value"))) {
+        boolean includesCaption = label.getContents() instanceof TranslatableContents contents
+            && (contents.getKey().equals("options.generic_value")
+                || (contents.getArgs().length > 0 && this.option.caption.equals(contents.getArgs()[0])));
+        if (!includesCaption) {
             label = Options.genericValueLabel(this.option.caption, label);
         }
         this.widget.setMessage(label);

@@ -35,10 +35,6 @@
         columns: 9
         size: &slot_size
         item_size: &item_size
-
-        background {
-            ::GRAPHICS.slot(0,0,${this.width},${this.height})
-        }
     }
 }
 
@@ -50,10 +46,6 @@
         columns: 9
         size: &slot_size
         item_size: &item_size
-
-        background {
-            ::GRAPHICS.slot(0,0,${this.width},${this.height})
-        }
     }
 }
 
@@ -64,9 +56,5 @@
         y: &y
         size: &slot_size
         item_size: &item_size
-
-        background {
-            ::GRAPHICS.slot(0,0,${this.width},${this.height})
-        }
     }
 }

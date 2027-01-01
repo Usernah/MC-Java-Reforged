@@ -11,6 +11,7 @@ container {
         item_slots {
             id: "menu"
             map: "crafting_table"
+            ::GRAPHICS.item_slot()
 
             grid {
                 group: "crafting_grid_3x3"
@@ -20,7 +21,6 @@ container {
                 width: 52
                 height: 52
                 item_size: 48
-                background { ::GRAPHICS.slot(0,0,${this.width},${this.height}) }
             }
 
             point {
@@ -31,7 +31,7 @@ container {
                 width: 84
                 height: 84
                 item_size: 76
-                background { ::GRAPHICS.slot_alt(-2, -2, mat(${this.width} + 4), mat(${this.height} + 4)) }
+                ::GRAPHICS.item_slot_config(-2, -2, mat(${this.width} + 4), mat(${this.height} + 4), if (${ui.fhd}) "fhd_alt" else "hd_alt")
             }
 
             grid {
@@ -42,10 +42,6 @@ container {
                 width: 52
                 height: 52
                 item_size: 48
-
-                background {
-                ::GRAPHICS.slot(0,0,${this.width},${this.height})
-                }
             }
 
             grid {
@@ -56,10 +52,6 @@ container {
                 width: 52
                 height: 52
                 item_size: 48
-
-                background {
-                ::GRAPHICS.slot(0,0,${this.width},${this.height})
-                }
             }
         }
 

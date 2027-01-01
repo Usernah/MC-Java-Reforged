@@ -11,7 +11,7 @@ container {
         item_slots {
             id: "menu"
             map: "horse_inventory"
-            background { ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height}) }
+            ::GRAPHICS.item_slot()
 
             column {
                 group: "horse_equipment"

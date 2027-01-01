@@ -17,9 +17,7 @@
         group: &group
         index: &index
         x: &x y: &y size: &slot_size item_size: &icon_size
-        background {
-            ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height})
-        }
+        ::GRAPHICS.item_slot_alt()
     }
 }
 
@@ -52,6 +50,9 @@ container {
                     rectangle { x: 0 y: 0 w: entry.width h: entry.height color: #335e8dff }
                 }
 
+                if (entry.focused or entry.hovered) {
+                    ::GRAPHICS.slot_hover(0, 0, entry.width, entry.height)
+                }
                 @offer_item(entry.first, entry.first_count, 12)
                 @offer_item(entry.second, entry.second_count, 80)
                 ::GRAPHICS.sprite(
@@ -60,9 +61,6 @@ container {
                 )
                 @offer_item(entry.result, entry.result_count, 226)
 
-                if (entry.focused or entry.hovered) {
-                    ::CATALOG_CELLS.highlight_with_border(entry.width, entry.height, 2)
-                }
             }
         }
 
@@ -102,6 +100,7 @@ container {
         item_slots {
             id: "menu"
             map: "merchant"
+            ::GRAPHICS.item_slot()
 
             @trade_slot("merchant_payment", 0, 474, 158, 68, 60)
             @trade_slot("merchant_payment", 1, 556, 158, 68, 60)

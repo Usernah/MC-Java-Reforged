@@ -1,6 +1,7 @@
 package net.jr.mixin.accessors;
 
 import com.mojang.blaze3d.resource.CrossFrameResourcePool;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.GlobalSettingsUniform;
@@ -30,6 +31,9 @@ public interface GameRendererAccessor {
 
     @Accessor("resourcePool")
     CrossFrameResourcePool javaReforged$getResourcePool();
+
+    @Accessor("mainRenderTarget")
+    RenderTarget javaReforged$getMainRenderTarget();
 
     @Invoker("extractCamera")
     void javaReforged$extractCamera(DeltaTracker deltaTracker, float worldPartialTicks, float cameraEntityPartialTicks);

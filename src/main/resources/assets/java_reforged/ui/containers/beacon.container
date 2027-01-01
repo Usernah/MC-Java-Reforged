@@ -60,7 +60,7 @@ container {
         item_slots {
             id: "menu"
             map: "beacon"
-            background { ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height}) }
+            ::GRAPHICS.item_slot()
 
             point {
                 group: "beacon_payment"
@@ -69,7 +69,7 @@ container {
                 y: 280
                 size: 52
                 item_size: 48
-                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+                ::GRAPHICS.item_slot_alt()
             }
             grid {
                 group: "player_inventory"

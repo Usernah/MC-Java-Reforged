@@ -6,7 +6,7 @@
 
 screen {
     background {
-        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+        ::OPTIONS_CONTROLS.list_background()
     }
     content {
         ::OPTIONS_CONTROLS.page("options.multiplayer.title") {
@@ -60,6 +60,7 @@ screen {
             text {
                 literal: ${multiplayer.port_error}
                 anchor: top_center
+                safe_zone: true
                 x: ::OPTIONS_CONTROLS.grid_x
                 y: if (${is.small}) 82 else 47
                 align: center

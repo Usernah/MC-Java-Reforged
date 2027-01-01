@@ -15,6 +15,7 @@ container {
         item_slots {
             id: "menu"
             map: "crafter"
+            ::GRAPHICS.item_slot()
             grid {
                 group: "crafter_grid"
                 x: 52 y: 68 columns: 3 size: 52 item_size: 48
@@ -29,7 +30,7 @@ container {
                 group: "crafter_result"
                 index: 0
                 x: 406 y: 108 size: 72 item_size: 64
-                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+                ::GRAPHICS.item_slot_alt()
             }
             ::GENERIC_27.slot_inventory(26, 280, 52, 48)
             ::GENERIC_27.slot_hotbar(26, 450, 52, 48)

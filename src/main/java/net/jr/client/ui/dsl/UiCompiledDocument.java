@@ -301,6 +301,8 @@ public final class UiCompiledDocument {
         String id();
     }
 
+    public record BlurDefinition(String id, Expression<Boolean> enabled) implements EntryDefinition {}
+
     public record CollectionDefinition(
         String id, Expression<Object> source, CollectionInteraction interaction, List<EntryDefinition> entries
     ) implements EntryDefinition {

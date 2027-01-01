@@ -1,6 +1,6 @@
 screen {
     background {
-        rectangle { x: 0 y: 0 w: ${viewport.width} h: ${viewport.height} color: #d9131313 }
+        ::OPTIONS_CONTROLS.list_background()
     }
     content {
         ::OPTIONS_CONTROLS.page("options.mouse_settings.title") {

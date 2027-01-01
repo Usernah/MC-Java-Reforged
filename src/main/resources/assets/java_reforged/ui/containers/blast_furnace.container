@@ -46,10 +46,7 @@ container {
         item_slots {
             id: "menu"
             map: "furnace"
-
-            background {
-                ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height})
-            }
+            ::GRAPHICS.item_slot()
 
             point {
                 group: "furnace_ingredient"
@@ -58,9 +55,7 @@ container {
                 y: 62
                 size: 68
                 item_size: 60
-                background {
-                    ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height})
-                }
+                ::GRAPHICS.item_slot_alt()
             }
 
             point {
@@ -70,9 +65,7 @@ container {
                 y: 198
                 size: 68
                 item_size: 60
-                background {
-                    ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height})
-                }
+                ::GRAPHICS.item_slot_alt()
             }
 
             point {
@@ -82,9 +75,7 @@ container {
                 y: 116
                 size: 96
                 item_size: 92
-                background {
-                    ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height})
-                }
+                ::GRAPHICS.item_slot_alt()
             }
 
             grid {

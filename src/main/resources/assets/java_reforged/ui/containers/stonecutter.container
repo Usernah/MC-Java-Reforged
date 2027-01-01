@@ -26,6 +26,7 @@ container {
         item_slots {
             id: "menu"
             map: "stonecutter"
+            ::GRAPHICS.item_slot()
             ::RECIPE_WORKSTATION.work_slot("stonecutter_input", 0, 102)
             ::RECIPE_WORKSTATION.work_slot("stonecutter_result", 0, 286)
             ::RECIPE_WORKSTATION.inventory_slots()

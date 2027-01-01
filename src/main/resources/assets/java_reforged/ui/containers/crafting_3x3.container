@@ -55,10 +55,7 @@ container {
         item_slots {
             id: "menu"
             map: "crafting_table"
-
-            background {
-                ::GRAPHICS.slot_fhd(0, 0, ${this.width}, ${this.height})
-            }
+            ::GRAPHICS.item_slot_config(0, 0, ${this.width}, ${this.height}, "fhd")
 
             grid {
                 group: "crafting_grid_3x3"
@@ -76,9 +73,7 @@ container {
                 y: 453
                 size: 88
                 item_size: 80
-                background {
-                    ::GRAPHICS.slot_alt_fhd(-2, -2, mat(${this.width} + 4), mat(${this.height} + 4))
-                }
+                ::GRAPHICS.item_slot_config(-2, -2, mat(${this.width} + 4), mat(${this.height} + 4), "fhd_alt")
             }
 
             grid {

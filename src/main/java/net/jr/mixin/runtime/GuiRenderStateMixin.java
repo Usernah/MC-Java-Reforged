@@ -35,6 +35,11 @@ public abstract class GuiRenderStateMixin implements ViewportBlurAccess {
         return this.javaReforged$blur;
     }
 
+    @Override
+    public boolean javaReforged$hasBlurBoundary() {
+        return this.firstStratumAfterBlur != Integer.MAX_VALUE;
+    }
+
     @Inject(method = "blurBeforeThisStratum", at = @At("HEAD"), cancellable = true)
     private void javaReforged$collectViewportBlur(CallbackInfo ci) {
         if (ClientRuntime.INSTANCE.viewports().presentedCount() <= 1) {

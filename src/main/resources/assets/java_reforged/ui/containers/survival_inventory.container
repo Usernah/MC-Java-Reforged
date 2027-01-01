@@ -12,6 +12,7 @@ container {
         item_slots {
             id: "menu"
             map: "survival_inventory"
+            ::GRAPHICS.item_slot()
 
             grid {
                 group: "player_armor"
@@ -21,10 +22,6 @@ container {
                 width: 52
                 height: 52
                 item_size: 48
-
-                background {
-                ::GRAPHICS.slot(0,0,${this.width},${this.height})
-                }
             }
 
             point {
@@ -35,10 +32,6 @@ container {
                 width: 52
                 height: 52
                 item_size: 48
-
-                background {
-                ::GRAPHICS.slot(0,0,${this.width},${this.height})
-                }
             }
 
             grid {
@@ -49,10 +42,6 @@ container {
                 width: 52
                 height: 52
                 item_size: 48
-
-                background {
-                ::GRAPHICS.slot(0,0,${this.width},${this.height})
-                }
             }
 
             grid {
@@ -63,10 +52,6 @@ container {
                 width: 52
                 height: 52
                 item_size: 48
-
-                background {
-                ::GRAPHICS.slot(0,0,${this.width},${this.height})
-                }
             }
         }
     }

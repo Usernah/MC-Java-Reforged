@@ -38,23 +38,24 @@ container {
         item_slots {
             id: "menu"
             map: "cartography_table"
+            ::GRAPHICS.item_slot()
             point {
                 group: "cartography_input"
                 index: 0
                 x: 26 y: 76 size: 72 item_size: 64
-                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+                ::GRAPHICS.item_slot_alt()
             }
             point {
                 group: "cartography_input"
                 index: 1
                 x: 26 y: 162 size: 72 item_size: 64
-                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+                ::GRAPHICS.item_slot_alt()
             }
             point {
                 group: "cartography_result"
                 index: 0
                 x: 416 y: 124 size: 72 item_size: 64
-                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+                ::GRAPHICS.item_slot_alt()
             }
             ::GENERIC_27.slot_inventory(26, 300, 52, 48)
             ::GENERIC_27.slot_hotbar(26, 470, 52, 48)

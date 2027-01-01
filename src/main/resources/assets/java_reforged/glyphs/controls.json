@@ -6,11 +6,13 @@
   "BUTTON_DOWN": {
     "asset": "button_down.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 45,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     },
@@ -19,11 +21,13 @@
   "BUTTON_RIGHT": {
     "asset": "button_right.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 45,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     },
@@ -32,11 +36,13 @@
   "BUTTON_LEFT": {
     "asset": "button_left.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 45,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     },
@@ -45,11 +51,13 @@
   "BUTTON_UP": {
     "asset": "button_up.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 45,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     },
@@ -58,11 +66,13 @@
   "BUMPER_LEFT": {
     "asset": "bumper_left.png",
     "h": {
-      "default": 12,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 48,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     },
@@ -71,11 +81,13 @@
   "BUMPER_RIGHT": {
     "asset": "bumper_right.png",
     "h": {
-      "default": 12,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 48,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     },
@@ -84,11 +96,13 @@
   "TRIGGER_LEFT": {
     "asset": "trigger_left.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 15,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     },
@@ -97,11 +111,13 @@
   "TRIGGER_RIGHT": {
     "asset": "trigger_right.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 15,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     },
@@ -110,11 +126,13 @@
   "BUTTON_SELECT": {
     "asset": "button_select.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 33,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -122,11 +140,13 @@
   "BUTTON_START": {
     "asset": "button_start.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 33,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -134,23 +154,27 @@
   "BUTTON_GUIDE": {
     "asset": "button_guide.png",
     "h": {
-      "default": 15,
+      "default": 45,
       "generic_a": 45,
       "ps": 45,
       "ps_o": 45,
-      "steam": 33,
-      "xbox": 34,
-      "xbox_o": 34
+      "steam": 45,
+      "switch": 45,
+      "wii_u": 45,
+      "xbox": 45,
+      "xbox_o": 45
     }
   },
   "DPAD": {
     "asset": "dpad.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 19,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -158,11 +182,13 @@
   "DPAD_UP": {
     "asset": "dpad_up.png",
     "h": {
-      "default": 13.5,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 19,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -170,11 +196,13 @@
   "DPAD_DOWN": {
     "asset": "dpad_down.png",
     "h": {
-      "default": 13.5,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 19,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -182,11 +210,13 @@
   "DPAD_LEFT": {
     "asset": "dpad_left.png",
     "h": {
-      "default": 13.5,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 19,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -194,11 +224,13 @@
   "DPAD_RIGHT": {
     "asset": "dpad_right.png",
     "h": {
-      "default": 13.5,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 19,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -206,11 +238,13 @@
   "STICK_LEFT": {
     "asset": "stick_left.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 19,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -218,11 +252,13 @@
   "STICK_RIGHT": {
     "asset": "stick_right.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 19,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -230,11 +266,13 @@
   "STICK_LEFT_BUTTON": {
     "asset": "stick_left_button.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 22,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -242,11 +280,13 @@
   "STICK_RIGHT_BUTTON": {
     "asset": "stick_right_button.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 22,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -254,11 +294,13 @@
   "STICK_LEFT_MOVE_UP": {
     "asset": "stick_left_move_up.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 23,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -266,11 +308,13 @@
   "STICK_LEFT_MOVE_DOWN": {
     "asset": "stick_left_move_down.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 21,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -278,11 +322,13 @@
   "STICK_LEFT_MOVE_LEFT": {
     "asset": "stick_left_move_left.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 19,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -290,11 +336,13 @@
   "STICK_LEFT_MOVE_RIGHT": {
     "asset": "stick_left_move_right.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 19,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -302,11 +350,13 @@
   "STICK_RIGHT_MOVE_UP": {
     "asset": "stick_right_move_up.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 23,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -314,11 +364,13 @@
   "STICK_RIGHT_MOVE_DOWN": {
     "asset": "stick_right_move_down.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 21,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -326,11 +378,13 @@
   "STICK_RIGHT_MOVE_LEFT": {
     "asset": "stick_right_move_left.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 19,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -338,11 +392,13 @@
   "STICK_RIGHT_MOVE_RIGHT": {
     "asset": "stick_right_move_right.png",
     "h": {
-      "default": 15,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34,
-      "steam": 19,
+      "steam": 34,
+      "switch": 34,
+      "wii_u": 34,
       "xbox": 34,
       "xbox_o": 34
     }
@@ -350,7 +406,7 @@
   "TOUCHPAD": {
     "asset": "touchpad.png",
     "h": {
-      "default": 13.5,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34
@@ -359,7 +415,7 @@
   "TOUCHPAD_BUTTON": {
     "asset": "touchpad_button.png",
     "h": {
-      "default": 13.5,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34
@@ -368,7 +424,7 @@
   "TOUCHPAD_LEFT_BUTTON": {
     "asset": "touchpad_left_button.png",
     "h": {
-      "default": 13.5,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34
@@ -377,7 +433,7 @@
   "TOUCHPAD_RIGHT_BUTTON": {
     "asset": "touchpad_right_button.png",
     "h": {
-      "default": 13.5,
+      "default": 34,
       "generic_a": 34,
       "ps": 34,
       "ps_o": 34
@@ -386,67 +442,67 @@
   "MISC_1": {
     "asset": "misc_1.png",
     "h": {
-      "default": 15,
-      "steam": 33,
+      "default": 34,
+      "steam": 34,
       "xbox": 34
     }
   },
   "MISC_2": {
     "asset": "misc_2.png",
     "h": {
-      "default": 15
+      "default": 34
     }
   },
   "MISC_3": {
     "asset": "misc_3.png",
     "h": {
-      "default": 15
+      "default": 34
     }
   },
   "MISC_4": {
     "asset": "misc_4.png",
     "h": {
-      "default": 15
+      "default": 34
     }
   },
   "MISC_5": {
     "asset": "misc_5.png",
     "h": {
-      "default": 15
+      "default": 34
     }
   },
   "MISC_6": {
     "asset": "misc_6.png",
     "h": {
-      "default": 15
+      "default": 34
     }
   },
   "PADDLE_RIGHT_1": {
     "asset": "paddle_right_1.png",
     "h": {
-      "default": 15,
-      "steam": 16
+      "default": 34,
+      "steam": 34
     }
   },
   "PADDLE_LEFT_1": {
     "asset": "paddle_left_1.png",
     "h": {
-      "default": 15,
-      "steam": 16
+      "default": 34,
+      "steam": 34
     }
   },
   "PADDLE_RIGHT_2": {
     "asset": "paddle_right_2.png",
     "h": {
-      "default": 15,
-      "steam": 16
+      "default": 34,
+      "steam": 34
     }
   },
   "PADDLE_LEFT_2": {
     "asset": "paddle_left_2.png",
     "h": {
-      "default": 15,
-      "steam": 16
+      "default": 34,
+      "steam": 34
     }
   },
   "KEY": {

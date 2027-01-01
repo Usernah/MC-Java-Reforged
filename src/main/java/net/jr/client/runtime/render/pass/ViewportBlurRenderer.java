@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import net.jr.client.runtime.render.state.ViewportBlurState;
 import net.jr.client.runtime.render.target.TextureCopyBounds;
+import net.jr.client.ui.render.composition.GuiCompositionScope;
 import net.jr.mixin.accessors.GameRendererAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -28,17 +29,29 @@ public final class ViewportBlurRenderer implements AutoCloseable {
         });
     }
 
-    public void render(GameRenderer renderer, ViewportBlurState state) {
-        if (!state.isLocal()) {
+    public void render(GameRenderer renderer, ViewportBlurState state, boolean hasDrawsBeforeBlur) {
+        RenderTarget composition = GuiCompositionScope.activeRenderTargetOrNull();
+        if (!state.isLocal() && (composition == null || !hasDrawsBeforeBlur)) {
             renderer.processBlurEffect();
             return;
         }
         PostChain chain = Minecraft.getInstance().getShaderManager().getPostChain(BLUR, LevelTargetBundle.MAIN_TARGETS);
         if (chain == null) return;
 
-        RenderTarget main = renderer.mainRenderTarget();
+        var accessor = (GameRendererAccessor)renderer;
+        var pool = accessor.javaReforged$getResourcePool();
+        if (composition != null && hasDrawsBeforeBlur) {
+            // The vanilla effect targets the world, not the already drawn UI strata.
+            chain.process(composition, pool);
+        }
+        if (!state.isLocal()) {
+            renderer.processBlurEffect();
+            return;
+        }
+
+        // Viewport coordinates refer to the window, not the screen composition texture.
+        RenderTarget main = composition == null ? renderer.mainRenderTarget() : accessor.javaReforged$getMainRenderTarget();
         var mainColor = Objects.requireNonNull(main.getColorTexture());
-        var pool = ((GameRendererAccessor)renderer).javaReforged$getResourcePool();
         for (ViewportBlurState.Region requested : state.regions()) {
             ViewportBlurState.Region region = requested.clipTo(main.width, main.height);
             if (region.isEmpty()) continue;

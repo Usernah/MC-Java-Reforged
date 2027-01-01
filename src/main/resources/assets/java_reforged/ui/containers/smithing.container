@@ -25,7 +25,7 @@ container {
         item_slots {
             id: "menu"
             map: "smithing"
-            background { ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height}) }
+            ::GRAPHICS.item_slot()
 
             point {
                 group: "smithing_input"
@@ -34,7 +34,7 @@ container {
                 y: 122
                 size: 64
                 item_size: 56
-                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+                ::GRAPHICS.item_slot_alt()
             }
             point {
                 group: "smithing_input"
@@ -43,7 +43,7 @@ container {
                 y: 122
                 size: 64
                 item_size: 56
-                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+                ::GRAPHICS.item_slot_alt()
             }
             point {
                 group: "smithing_input"
@@ -52,7 +52,7 @@ container {
                 y: 122
                 size: 64
                 item_size: 56
-                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+                ::GRAPHICS.item_slot_alt()
             }
             point {
                 group: "smithing_result"
@@ -61,7 +61,7 @@ container {
                 y: 118
                 size: 72
                 item_size: 64
-                background { ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height}) }
+                ::GRAPHICS.item_slot_alt()
             }
             grid {
                 group: "player_inventory"

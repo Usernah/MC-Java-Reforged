@@ -12,13 +12,7 @@
 
 screen {
     background {
-        rectangle {
-            x: 0
-            y: 0
-            w: ${viewport.width}
-            h: ${viewport.height}
-            color: #D9131313
-        }
+        ::OPTIONS_CONTROLS.list_background()
     }
 
     content {

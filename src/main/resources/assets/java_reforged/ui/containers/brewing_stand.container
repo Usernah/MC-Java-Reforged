@@ -63,6 +63,7 @@ container {
         item_slots {
             id: "menu"
             map: "brewing_stand"
+            highlight { below { ::GRAPHICS.slot_hover_alt(0, 0, ${this.width}, ${this.height}) } }
 
             point {
                 group: "brewing_potions"
@@ -117,9 +118,7 @@ container {
                 size: 52
                 item_size: 48
 
-                background {
-                    ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height})
-                }
+                ::GRAPHICS.item_slot()
             }
 
             line {
@@ -129,9 +128,7 @@ container {
                 size: 52
                 item_size: 48
 
-                background {
-                    ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height})
-                }
+                ::GRAPHICS.item_slot()
             }
         }
     }

@@ -93,15 +93,10 @@
         true, false
     )
 
-    @content
-
     if (entry.focused or entry.hovered) {
-        ::GRAPHICS.slot_highlight(
-            entry.width,
-            entry.height,
-            2
-        )
+        ::GRAPHICS.slot_hover(0, 0, entry.width, entry.height)
     }
+    @content
 }
 
 @@blueprint inventory_slots() {
@@ -129,6 +124,9 @@
         size: ::RECIPE_WORKSTATION.work_slot_size
         item_size: ::RECIPE_WORKSTATION.work_item_size
 
+        highlight {
+            below { ::GRAPHICS.slot_hover_alt(0, 0, ${this.width}, ${this.height}) }
+        }
         background {
             ::GRAPHICS.slot_alt(
                 0, 0, ${this.width}, ${this.height}

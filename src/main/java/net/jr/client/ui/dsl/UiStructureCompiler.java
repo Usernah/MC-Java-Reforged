@@ -2,6 +2,7 @@ package net.jr.client.ui.dsl;
 
 import net.jr.api.client.ui.UiFileType;
 import net.jr.client.ui.dsl.UiCompiledDocument.BoundsDefinition;
+import net.jr.client.ui.dsl.UiCompiledDocument.BlurDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.ConditionalRenderableDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.ConditionalEntryDefinition;
 import net.jr.client.ui.dsl.UiCompiledDocument.EntryDefinition;
@@ -281,7 +282,16 @@ final class UiStructureCompiler {
             UiCompilationContext.Checkpoint checkpoint = this.context.state().checkpoint();
             int entryCount = entries.size();
             try {
-            if (statement instanceof Node node) {
+            if (statement instanceof Property property && property.name().equals("blur")) {
+                if (bounds == null) {
+                    throw this.error(document, property.position(),
+                        "Blur is only valid directly inside 'background'");
+                }
+                Value value = this.blueprints.substituteValue(document, property.value(), parameters);
+                String id = this.context.state().nextId("blur");
+                this.context.state().locate(document, property.position(), id);
+                entries.add(new BlurDefinition(id, this.expressions.bool(document, value, allowThis, 0)));
+            } else if (statement instanceof Node node) {
                 if (node.name().equals("@@collection")) {
                     var collection = this.compileCollection(document, node, parameters, expansionStack);
                     this.trackBlueprintArguments(document, collection.id());

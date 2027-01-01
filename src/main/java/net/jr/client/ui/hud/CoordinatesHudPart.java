@@ -6,6 +6,7 @@ import net.jr.api.client.render.gui.HudRenderObject;
 import net.jr.api.client.ui.UiDataValues;
 import net.jr.client.runtime.ClientRuntime;
 import net.jr.client.runtime.client.ClientInstance;
+import net.jr.client.runtime.viewport.ViewportSafeZone;
 import net.jr.registry.ModUi;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -26,8 +27,9 @@ public final class CoordinatesHudPart implements HudRenderObject {
             return;
         }
 
-        int x = this.data.integer("x");
-        int y = this.data.integer("y");
+        var safeZone = ViewportSafeZone.resolve(context.viewport(), context.graphics().guiWidth(), context.graphics().guiHeight());
+        int x = safeZone.left() + this.data.integer("x");
+        int y = safeZone.top() + this.data.integer("y");
         int width = this.data.integer("w");
         int height = this.data.integer("h");
         float size = this.data.decimal("size");
@@ -43,7 +45,7 @@ public final class CoordinatesHudPart implements HudRenderObject {
         Draw.text(coordinates, x, y)
             .scale(size)
             .color(this.data.color("color"))
-            .shadow(true)
+            .legacyShadow(true)
             .shadowColor(this.data.color("shadow_color"))
             .align(Draw.TextAlign.LEFT)
             .font(this.data.asset("font"))

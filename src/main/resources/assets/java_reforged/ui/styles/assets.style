@@ -99,6 +99,7 @@
 
 # textures/gui/containers
 @@import asset.local("textures/gui/containers/background_panel.png") as background_panel_asset
+@@import asset.local("textures/gui/containers/separator.png") as separator_asset
 @@import asset.local("textures/gui/containers/brewing_stand_slots.png") as brewing_stand_slots_asset
 @@import asset.local("textures/gui/containers/container_background.png") as container_background_asset
 @@import asset.local("textures/gui/containers/container_dark.png") as container_dark_asset
@@ -108,9 +109,11 @@
 @@import asset.local("textures/gui/containers/player_background.png") as player_background_asset
 @@import asset.local("textures/gui/containers/recipe_list_background.png") as recipe_list_background_asset
 @@import asset.local("textures/gui/containers/slot_gray.png") as slot_gray_asset
+@@import asset.local("textures/gui/containers/slot_hover.png") as slot_hover_asset
 @@import asset.local("textures/gui/containers/slot_gray_alpha.png") as slot_gray_alpha_asset
 
 @@def background_panel = @background_panel_asset
+@@def separator = @separator_asset
 @@def brewing_stand_slots = @brewing_stand_slots_asset
 @@def container_background = @container_background_asset
 @@def container_dark = @container_dark_asset
@@ -120,6 +123,7 @@
 @@def player_background = @player_background_asset
 @@def recipe_list_background = @recipe_list_background_asset
 @@def slot_gray = @slot_gray_asset
+@@def slot_hover = @slot_hover_asset
 @@def slot_gray_alpha = @slot_gray_alpha_asset
 
 # textures/gui/icons

@@ -27,10 +27,7 @@ container {
         item_slots {
             id: "menu"
             map: "grindstone"
-
-            background {
-                ::GRAPHICS.slot(0, 0, ${this.width}, ${this.height})
-            }
+            ::GRAPHICS.item_slot()
 
             point {
                 group: "grindstone_input"
@@ -39,9 +36,7 @@ container {
                 y: 76
                 size: 72
                 item_size: 64
-                background {
-                    ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height})
-                }
+                ::GRAPHICS.item_slot_alt()
             }
 
             point {
@@ -51,9 +46,7 @@ container {
                 y: 160
                 size: 72
                 item_size: 64
-                background {
-                    ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height})
-                }
+                ::GRAPHICS.item_slot_alt()
             }
 
             point {
@@ -63,9 +56,7 @@ container {
                 y: 124
                 size: 72
                 item_size: 64
-                background {
-                    ::GRAPHICS.slot_alt(0, 0, ${this.width}, ${this.height})
-                }
+                ::GRAPHICS.item_slot_alt()
             }
 
             grid {

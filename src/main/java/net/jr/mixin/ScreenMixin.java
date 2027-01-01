@@ -39,6 +39,14 @@ public abstract class ScreenMixin implements DslScreenBridge, DslHostBridge {
     @Shadow
     protected abstract <T extends GuiEventListener & NarratableEntry> T addWidget(T widget);
 
+    @Shadow
+    protected abstract void extractBlurredBackground(GuiGraphicsExtractor graphics);
+
+    @Override
+    public void javaReforged$extractBlurredBackground(GuiGraphicsExtractor graphics) {
+        this.extractBlurredBackground(graphics);
+    }
+
     @Override
     public DslScreenContext javaReforged$dslContext(UiScreenFile file) {
         if (this.javaReforged$dslContext == null) {

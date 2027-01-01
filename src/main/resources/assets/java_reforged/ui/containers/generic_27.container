@@ -12,6 +12,7 @@ container {
         item_slots {
             id: "menu"
             map: "chest_27"
+            ::GRAPHICS.item_slot()
 
             ::GENERIC_27.slot_container(22, 60, 52, 48)
             ::GENERIC_27.slot_inventory(22, 264, 52, 48)

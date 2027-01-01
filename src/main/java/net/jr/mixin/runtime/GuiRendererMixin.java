@@ -1,6 +1,7 @@
 package net.jr.mixin.runtime;
 
 import com.mojang.blaze3d.systems.RenderPass;
+import java.util.List;
 import net.jr.client.runtime.bridge.ViewportBlurAccess;
 import net.jr.client.runtime.render.pass.ViewportBlurRenderer;
 import net.jr.client.runtime.viewport.GuiScissorBounds;
@@ -26,6 +27,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class GuiRendererMixin {
     @Shadow @Final private CubeMap cubeMap;
     @Shadow @Final private GuiRenderState renderState;
+    @Shadow @Final private List<?> draws;
+    @Shadow private int firstDrawIndexAfterBlur;
     @Unique private final ViewportBlurRenderer javaReforged$blurRenderer = new ViewportBlurRenderer();
 
     @Inject(method = "render", at = @At("HEAD"))
@@ -38,7 +41,17 @@ public abstract class GuiRendererMixin {
 
     @Redirect(method = "draw", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;processBlurEffect()V"))
     private void javaReforged$blurRequestedViewports(GameRenderer renderer) {
-        this.javaReforged$blurRenderer.render(renderer, ((ViewportBlurAccess)this.renderState).javaReforged$viewportBlurState());
+        this.javaReforged$blurRenderer.render(renderer, ((ViewportBlurAccess)this.renderState).javaReforged$viewportBlurState(), this.firstDrawIndexAfterBlur > 0);
+    }
+
+    @Inject(method = "draw", at = @At("TAIL"))
+    private void javaReforged$blurFinalStratum(CallbackInfo ci) {
+        // Vanilla only calls processBlurEffect when there are draws after the boundary.
+        // A DSL background may end with blur and have no further visible elements.
+        var blur = (ViewportBlurAccess)this.renderState;
+        if (blur.javaReforged$hasBlurBoundary() && this.firstDrawIndexAfterBlur == this.draws.size()) {
+            this.javaReforged$blurRequestedViewports(Minecraft.getInstance().gameRenderer);
+        }
     }
 
     @Inject(method = "close", at = @At("TAIL"))
